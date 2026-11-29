@@ -1,5 +1,5 @@
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.85';
-import {groundAt,buildingCore} from './world.js?v=0.77.85';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.86';
+import {groundAt,buildingCore} from './world.js?v=0.77.86';
 export const MAX_GLASS_SHARDS=84;
 
 // FX pequeños, ligados a la posición real del choque; sin texturas adicionales.
@@ -15,7 +15,7 @@ export const EFFECT_MATERIALS=Object.freeze({
  road:{color:'#bec9d1',secondary:'#e4ebee',count:11,life:.32,spread:14,gravity:29,kind:'spark'},
  paving:{color:'#bcb5a5',secondary:'#e6dfd2',count:9,life:.32,spread:12,gravity:29,kind:'dust'},
  asphalt:{color:'#bec9d1',secondary:'#e4ebee',count:11,life:.32,spread:14,gravity:29,kind:'spark'},
- water:{color:'#83e1f2',secondary:'#d6fcff',count:13,life:.65,spread:12,gravity:25,kind:'splash'},
+ water:{color:'#82d9f0',secondary:'#f2ffff',count:44,life:1.0,spread:22,gravity:23,kind:'splash'},
  puddle:{color:'#91dfeb',secondary:'#e2fdff',count:11,life:.53,spread:9,gravity:23,kind:'splash'},
  swamp:{color:'#9ecaa2',secondary:'#d8e8b2',count:11,life:.55,spread:8,gravity:22,kind:'splash'},
  bat:{color:'#ffe2a3',secondary:'#fffef4',count:15,life:.31,spread:15,gravity:7,kind:'spark'}
@@ -94,9 +94,10 @@ export class ImpactEffects{
   }
   if(scale<.07)return;
   const seed=this.seed++;
-  const count=Math.min(18,Math.max(3,Math.round(style.count*(.40+.65*scale))));
+  const deep=material==='water',count=Math.min(deep?48:18,Math.max(deep?26:3,Math.round(style.count*(.40+.65*scale))));
   const life=style.life,spread=style.spread*(.28+.82*scale);
-  this.rings.push({x,y,z,age:0,life:style.kind==='splash'?.40:.30,material,color:style.color,strength:scale});
+  this.rings.push({x,y,z,age:0,life:deep?.88:style.kind==='splash'?.40:.30,material,color:style.color,strength:scale});
+  if(deep)this.rings.push({x,y:y+.02,z,age:0,life:1.15,material,color:'#e6fcff',strength:scale*.78});
   for(let i=0;i<count;i++){
    const a=hash(i+1,seed)*Math.PI*2,r=.32+.68*hash(i+61,seed),u=hash(i+111,seed);
    const vx=Math.cos(a)*spread*r+(normal.x||0)*spread*.42;
@@ -104,7 +105,7 @@ export class ImpactEffects{
    const vy=(style.kind==='splash'?5:style.kind==='spark'?2.5:1)+spread*(.35+u*.65)+Math.max(0,normal.y||0)*spread*.33;
    this.particles.push({
     x,y,z,vx,vy,vz,age:0,life:life*(.65+.65*u),gravity:style.gravity,
-    kind:style.kind,color:i%3===0?style.secondary:style.color,size:.7+1.5*u,
+    kind:style.kind,color:i%3===0?style.secondary:style.color,size:deep?1.2+2.8*u:.7+1.5*u,
     material
    });
   }
@@ -280,7 +281,7 @@ export class ImpactEffects{
   for(const f of this.particles){
    const p=project(vp,f.x,f.y,f.z,width,height);
    if(!p||p.x< -16||p.x>width+16||p.y< -16||p.y>height+16)continue;
-   const t=f.age/f.life,r=Math.max(.8,Math.min(5,f.size*(1-t)*Math.min(1.4,24/Math.sqrt(p.depth))));
+   const t=f.age/f.life,r=Math.max(.8,Math.min(f.kind==='splash'?8:5,f.size*(1-t)*Math.min(1.4,24/Math.sqrt(p.depth))));
    ctx.save();ctx.globalAlpha=Math.max(0,(1-t)*(f.kind==='soft'?.33:.76));
    ctx.fillStyle=f.color;ctx.beginPath();
    if(f.kind==='steam'){
@@ -307,7 +308,7 @@ export class ImpactEffects{
     ctx.quadraticCurveTo(p.x-r*1.6,p.y+r*1.25,tipX,p.y-r*2.5);ctx.closePath();
    }else if(f.kind==='ember'){
     ctx.moveTo(p.x,p.y-r*1.7);ctx.lineTo(p.x+r*.65,p.y);ctx.lineTo(p.x,p.y+r);ctx.lineTo(p.x-r*.65,p.y);ctx.closePath();
-   }else ctx.arc(p.x,p.y,r,0,Math.PI*2);
+   }else if(f.kind==='splash'){ctx.ellipse(p.x,p.y,r*.72,r*1.45,Math.atan2(f.vx,f.vy),0,Math.PI*2);}else ctx.arc(p.x,p.y,r,0,Math.PI*2);
    ctx.fill();ctx.restore();
   }
  }

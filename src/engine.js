@@ -1,6 +1,7 @@
-import {pitchBallSpin} from './ball-spin.js?v=0.77.85';
-import {drawPerfectFocus} from './perfect-focus.js?v=0.77.85';
-import {pitcherPose} from './pitcher.js?v=0.77.85';
+import {championFigureMesh} from './champion-figure.js?v=0.77.86';
+import {pitchBallSpin} from './ball-spin.js?v=0.77.86';
+import {drawPerfectFocus} from './perfect-focus.js?v=0.77.86';
+import {pitcherPose} from './pitcher.js?v=0.77.86';
 // Motor 3D propio WebGL2: sin modelos, texturas, fuentes externas ni dependencias.
 const VERT=`#version 300 es
 precision highp float;
@@ -32,12 +33,25 @@ uniform vec3 uFogColor;
 uniform float uOpacity;
 uniform float uTextureReady;
 uniform highp sampler2DArray uMaterialArray;
+uniform sampler2D uChampionTexture;
+uniform float uChampionReady;
 out vec4 fragColor;
 void main(){
  vec3 base=vCol;
  float alpha=uOpacity;
  // Glass is analytic, not a thirteenth atlas layer: one instance per pane.
- if(vMaterial==13){
+ if(vMaterial==14){
+  vec3 n=normalize(vNormal);
+  vec2 uv=vec2(.5-vLocal.x/5.72,(vLocal.y-2.23)/14.);
+  vec3 bronze=vec3(.54,.34,.18);
+  float fold=.88+.12*sin(vLocal.x*17.+vLocal.y*1.7);
+  bronze*=fold;
+  vec3 pigment=texture(uChampionTexture,clamp(uv,0.,1.)).rgb;
+  float front=smoothstep(.025,.18,-vLocal.z)*uChampionReady;
+  base=mix(bronze,pigment*1.25,front);
+  float sheen=pow(max(0.,dot(n,normalize(vec3(-.4,.8,-.6)+normalize(uCamPos-vWorld)))),24.);
+  base+=vec3(.21,.14,.065)*sheen;
+ }else if(vMaterial==13){
   vec3 normal=normalize(vNormal);
   vec2 uv=vec2(abs(normal.x)>abs(normal.z)?vLocal.z:vLocal.x,vLocal.y)+.5;
   float warm=step(vCol.b+.06,vCol.r);
@@ -241,7 +255,7 @@ function matrix(x,y,z,sx,sy,sz,ry=0,rx=0,rz=0){
  const a20=-syy*cz+cy*sxx*szz,a21=syy*szz+cy*sxx*cz,a22=cy*cx;
  return [a00*sx,a10*sx,a20*sx,0,a01*sy,a11*sy,a21*sy,0,a02*sz,a12*sz,a22*sz,0,x,y,z,1]
 }
-export const MATERIAL_IDS=Object.freeze({plain:0,grass:1,brick:2,asphalt:3,roof:4,wood:5,concrete:6,water:7,dirt:8,plaster:9,metal:10,paving:11,rubber:12,glass:13});
+export const MATERIAL_IDS=Object.freeze({plain:0,grass:1,brick:2,asphalt:3,roof:4,wood:5,concrete:6,water:7,dirt:8,plaster:9,metal:10,paving:11,rubber:12,glass:13,champion:14});
 export const GLASS_OPACITY=.75;
 // Instanced panes blend from far to near in camera depth, not world order.
 export function sortGlassInstances(data,view){
@@ -253,10 +267,19 @@ export function sortGlassInstances(data,view){
  return sorted;
 }
 export class Renderer{
- constructor(canvas){this.canvas=canvas;let gl=canvas.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance',depth:true,stencil:false,desynchronized:true});if(!gl)throw Error('Este dispositivo no admite WebGL2');this.gl=gl;this.program=makeProgram(gl);this.uniforms={};for(let n of ['uViewProj','uCamPos','uFogDistance','uFogColor','uOpacity','uTextureReady','uMaterialArray'])this.uniforms[n]=gl.getUniformLocation(this.program,n);
- this.meshes={};for(const [name,geom] of Object.entries({box:cube(),monumentRing:prism(32),fountainBowl:fountainBowl(),glassShard:glassShard(),windowShard:windowShard(),ball:sphere(),baseball:sphere(14,24),pole:prism(10),cone:prism(9,0,.5),hex:prism(6),field:plane(),carTire:wheelTire(),carRim:wheelAlloy(),carArch:wheelArch(),...Object.fromEntries(Object.keys(CAR_CABINS).flatMap(kind=>[['carBody_'+kind,carShell(kind)],['carGlass_'+kind,carCabin(kind,'glass')],['carRoof_'+kind,carCabin(kind,'roof')]]))})){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const vbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,geom,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);const instances=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,instances);gl.bufferData(gl.ARRAY_BUFFER,80*256,gl.DYNAMIC_DRAW);for(let i=0;i<4;i++){gl.enableVertexAttribArray(2+i);gl.vertexAttribPointer(2+i,4,gl.FLOAT,false,80,i*16);gl.vertexAttribDivisor(2+i,1)}gl.enableVertexAttribArray(6);gl.vertexAttribPointer(6,3,gl.FLOAT,false,80,64);gl.vertexAttribDivisor(6,1);gl.enableVertexAttribArray(7);gl.vertexAttribPointer(7,1,gl.FLOAT,false,80,76);gl.vertexAttribDivisor(7,1);this.meshes[name]={vao,instances,count:geom.length/6,arr:[],ghost:[],solid:[],glass:[],overlay:[]};}
+ constructor(canvas){this.canvas=canvas;let gl=canvas.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance',depth:true,stencil:false,desynchronized:true});if(!gl)throw Error('Este dispositivo no admite WebGL2');this.gl=gl;this.program=makeProgram(gl);this.uniforms={};for(let n of ['uViewProj','uCamPos','uFogDistance','uFogColor','uOpacity','uTextureReady','uMaterialArray','uChampionTexture','uChampionReady'])this.uniforms[n]=gl.getUniformLocation(this.program,n);
+ this.meshes={};for(const [name,geom] of Object.entries({box:cube(),monumentRing:prism(32),championFigure:championFigureMesh(),fountainBowl:fountainBowl(),glassShard:glassShard(),windowShard:windowShard(),ball:sphere(),baseball:sphere(14,24),pole:prism(10),cone:prism(9,0,.5),hex:prism(6),field:plane(),carTire:wheelTire(),carRim:wheelAlloy(),carArch:wheelArch(),...Object.fromEntries(Object.keys(CAR_CABINS).flatMap(kind=>[['carBody_'+kind,carShell(kind)],['carGlass_'+kind,carCabin(kind,'glass')],['carRoof_'+kind,carCabin(kind,'roof')]]))})){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const vbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,geom,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);const instances=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,instances);gl.bufferData(gl.ARRAY_BUFFER,80*256,gl.DYNAMIC_DRAW);for(let i=0;i<4;i++){gl.enableVertexAttribArray(2+i);gl.vertexAttribPointer(2+i,4,gl.FLOAT,false,80,i*16);gl.vertexAttribDivisor(2+i,1)}gl.enableVertexAttribArray(6);gl.vertexAttribPointer(6,3,gl.FLOAT,false,80,64);gl.vertexAttribDivisor(6,1);gl.enableVertexAttribArray(7);gl.vertexAttribPointer(7,1,gl.FLOAT,false,80,76);gl.vertexAttribDivisor(7,1);this.meshes[name]={vao,instances,count:geom.length/6,arr:[],ghost:[],solid:[],glass:[],overlay:[]};}
  gl.bindVertexArray(null);this.layer='opaque';this.materialId=0;
  this.materialTexture=null;this.textureReady=false;this.anisotropy=1;
+ this.championTexture=null;
+ if(typeof Image!=='undefined'&&gl.createTexture&&gl.texImage2D){
+  const img=new Image();img.onload=()=>{try{
+   const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex);
+   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.generateMipmap(gl.TEXTURE_2D);this.championTexture=tex;
+  }catch(e){console.warn('Champion texture unavailable',e)}finally{gl.activeTexture(gl.TEXTURE0)}};img.src='./assets/environment/champion-bronze.webp?v=0.77.86';
+ }
  // WebGL2 texture array: materials have independent mipmaps so no tile shimmer/bleeding.
  if(typeof gl.createTexture==='function'&&typeof gl.texImage3D==='function'&&
     typeof gl.texSubImage3D==='function'&&typeof gl.generateMipmap==='function'&&
@@ -333,7 +356,9 @@ export class Renderer{
    gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.materialTexture);
    gl.uniform1i(this.uniforms.uMaterialArray,0);
   }
-  const order=['field','box','monumentRing','fountainBowl','glassShard','windowShard','hex','cone','ball','baseball','pole','carBody_hatch','carBody_sedan','carBody_suv','carBody_pickup','carGlass_hatch','carGlass_sedan','carGlass_suv','carGlass_pickup','carRoof_hatch','carRoof_sedan','carRoof_suv','carRoof_pickup','carTire','carRim','carArch'];
+  gl.uniform1i?.(this.uniforms.uChampionTexture,1);gl.uniform1f(this.uniforms.uChampionReady,this.championTexture?1:0);
+  gl.activeTexture?.(gl.TEXTURE1);gl.bindTexture?.(gl.TEXTURE_2D,this.championTexture);gl.activeTexture?.(gl.TEXTURE0);
+  const order=['field','box','monumentRing','championFigure','fountainBowl','glassShard','windowShard','hex','cone','ball','baseball','pole','carBody_hatch','carBody_sedan','carBody_suv','carBody_pickup','carGlass_hatch','carGlass_sedan','carGlass_suv','carGlass_pickup','carRoof_hatch','carRoof_sedan','carRoof_suv','carRoof_pickup','carTire','carRim','carArch'];
   const draw=(layer)=>{
    for(const name of order){
     const m=this.meshes[name],data=m[layer];

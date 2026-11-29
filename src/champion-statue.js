@@ -61,6 +61,7 @@ export const CHAMPION_FORMS=Object.freeze(forms);
 export const CHAMPION_COLLIDERS=Object.freeze(forms.filter(p=>p.solid).map(p=>Object.freeze({kind:'champion-statue',material:p.material,min:[p.x-p.w/2,p.y-p.h/2,p.z-p.d/2],max:[p.x+p.w/2,p.y+p.h/2,p.z+p.d/2]})));
 export function drawChampionStatue(r){
  r.setLayer?.('solid');
- for(const p of CHAMPION_FORMS){r.setMaterial?.(p.material);r.add(p.shape,p.x,p.y,p.z,p.w,p.h,p.d,p.color,0,p.rx,p.rz);}
+ for(const p of CHAMPION_FORMS){if(p.y>2.23)continue;r.setMaterial?.(p.material);r.add(p.shape,p.x,p.y,p.z,p.w,p.h,p.d,p.color,0,p.rx,p.rz);}
+ r.setMaterial?.('champion');r.add('championFigure',CHAMPION_STATUE.x,-.10,CHAMPION_STATUE.z,1,1,1,'#a47749');
  r.setMaterial?.('plain');r.setLayer?.('opaque');
 }

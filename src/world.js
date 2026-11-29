@@ -1,9 +1,9 @@
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.85';
-import {lerp} from './engine.js?v=0.77.85';
-import {drawGulls} from './gulls.js?v=0.77.85';
-import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.85';
-import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.85';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt} from './biomes.js?v=0.77.85';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.86';
+import {lerp} from './engine.js?v=0.77.86';
+import {drawGulls} from './gulls.js?v=0.77.86';
+import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.86';
+import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.86';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt} from './biomes.js?v=0.77.86';
 // Mundo entero dibujado con primitivas low-poly, sin ningún asset externo.
 const PI=Math.PI;
 export const rand=(a,b=0)=>{let n=Math.sin(a*127.1+b*311.7+26.63)*43758.5453;return n-Math.floor(n)};
@@ -19,8 +19,8 @@ function tree(r,x,z,h=7,seed=1){
  r.setMaterial?.('plain');
 }
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export const RIVER_HALF_WIDTH=245;
-export function riverAt(z,x=0){return z>1620&&z<1740&&Math.abs(x)<=RIVER_HALF_WIDTH}
+export const RIVER_HALF_WIDTH=280,RIVER_START=1604,RIVER_END=1830,RIVER_CENTER=(RIVER_START+RIVER_END)/2;
+export function riverAt(z,x=0){return z>RIVER_START&&z<RIVER_END&&Math.abs(x-WORLD_CENTER_X)<=RIVER_HALF_WIDTH}
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 function worldHeight(x,z){if(z<1850)return 0;if(z<3600){const a=Math.sin(z*.004+x*.013)*.65+Math.sin(z*.015-x*.009)*.3;return Math.max(0,a*4)}return Math.max(0,(Math.sin(x*.009+z*.004)+Math.sin(x*.004-z*.007))*.8)}
@@ -480,6 +480,7 @@ export function surfaceBelowBall(ball){
  for(const box of CHAMPION_COLLIDERS){
   if(x>=box.min[0]&&x<=box.max[0]&&z>=box.min[2]&&z<=box.max[2]&&box.max[1]<=y+1.5&&box.max[1]>floor.y)floor={y:box.max[1],type:box.material};
  }
+ if(z>=1440)for(const p of farPropsNear({x,y:0,z},{x,y:0,z})){const q=farLocal(p,{x,y,z}),top=p.y+p.h/2;if(Math.abs(q.x)<=p.w/2&&Math.abs(q.z)<=p.d/2&&top<=y+1.5&&top>floor.y)floor={y:top,type:p.material};}
  // Las cubiertas de estos contenedores reciben las sombras a su altura.
  if(z>-15&&z<155)for(const container of STADIUM_CONTAINERS){
   if(Math.abs(x-container.x)>11||Math.abs(z-container.z)>11)continue;
@@ -671,7 +672,7 @@ export function urbanGroundTiles(band){
   if(z+14>z0&&z-14<z1)protectedRects.push({...area,z0:z-14,z1:z+14});
  }
  // Do not draw paving through the existing river/bank overlay.
- protectedRects.push({...area,z0:1620,z1:1740});
+ protectedRects.push({...area,z0:RIVER_START,z1:RIVER_END});
  const tiles=[],covered=[];
  const emit=(rect,p)=>tiles.push({...rect,x:(rect.x0+rect.x1)/2,z:(rect.z0+rect.z1)/2,
   w:rect.x1-rect.x0,d:rect.z1-rect.z0,material:p.material,color:p.color});
@@ -773,31 +774,79 @@ export function drawSideBoundaries(r,viewZ,viewY=0){
  for(const roadZ of ROAD_CENTERS)if(roadZ>=first*32-32&&roadZ<=last*32+64)for(const side of [-1,1])drawRoadTunnel(r,roadZ,side);
  r.setMaterial?.('plain');
 }
+// Deterministic solid scenery. The same rotated boxes drive rendering,
+ // swept impacts and support queries independently of camera/LOD.
+function farPropSite(j,k){
+ const z=j*40+20,transition=biomeTransitionAt(z);
+ const biome=transition.active&&rand(j*17+k*29,11)<transition.t?transition.to:transition.from;
+ const x=WORLD_CENTER_X+(-185+k*185)+rand(j*17+k*29,3)*30-15;
+ const n=j*59+k*197,h=worldHeight(x,z);
+ return {x,z,n,h,biome};
+}
+export function farSolidProps(j){
+ if(j<36)return [];
+ const out=[];
+ for(let k=0;k<3;k++){
+  const {x,z,n,h,biome}=farPropSite(j,k);let p=null;
+  if(['hills','valley','pines'].includes(biome.id)&&rand(n,5)>.70)p={x,y:h+2,z:z+14,w:8,h:4,d:8,color:'#8d987e',ry:0,material:'concrete',kind:'far-rock'};
+  else if(biome.id==='port')p={x,y:h+4,z,w:15,h:8,d:19,color:choose(n,['#537b87','#c7805b','#d8b66f']),ry:0,material:'metal',kind:'far-container'};
+  else if(['mountain','volcano','canyon'].includes(biome.id)){const height=12+rand(n,2)*15;p={x,y:h+height/2-.3,z,w:16+rand(n)*16,h:height,d:19,color:biome.id==='volcano'?'#444345':biome.id==='canyon'?'#bd7560':'#969b97',ry:rand(n,1),material:'concrete',kind:'far-rock'};}
+  else if(['tundra','glacier'].includes(biome.id))p={x,y:h+4.5,z,w:13,h:9,d:14,color:biome.id==='glacier'?'#b6dfed':'#d1d9d7',ry:rand(n,1),material:'concrete',kind:'far-rock'};
+  if(!p)continue;
+  const halfZ=Math.abs(Math.sin(p.ry))*p.w/2+Math.abs(Math.cos(p.ry))*p.d/2;
+  if(p.z+halfZ>RIVER_START&&p.z-halfZ<RIVER_END||ROAD_CENTERS.some(r=>Math.abs(r-p.z)<14+halfZ))continue;
+  out.push(p);
+ }
+ return out;
+}
+function farLocal(p,v){
+ const x=v.x-p.x,z=v.z-p.z,c=Math.cos(p.ry),s=Math.sin(p.ry);
+ return {x:c*x-s*z,y:v.y,z:s*x+c*z};
+}
+function farBox(p){return {kind:p.kind,material:p.material,min:[-p.w/2,p.y-p.h/2,-p.d/2],max:[p.w/2,p.y+p.h/2,p.d/2]};}
+function farPropsNear(a,b,radius=0){
+ const out=[];
+ for(let j=Math.max(36,Math.floor((Math.min(a.z,b.z)-42-radius)/40));j<=Math.floor((Math.max(a.z,b.z)+42+radius)/40);j++)
+  for(const p of farSolidProps(j)){
+   const extent=Math.hypot(p.w,p.d)/2+radius;
+   if(p.x+extent<Math.min(a.x,b.x)||p.x-extent>Math.max(a.x,b.x)||p.y+p.h/2+radius<Math.min(a.y,b.y))continue;
+   out.push(p);
+  }
+ return out;
+}
+export function traceFarSolidCollision(from,to,radius=1.45){
+ if(!from||!to||Math.max(from.z,to.z)<1440)return null;
+ let first=null;
+ for(const p of farPropsNear(from,to,radius)){
+  const a=farLocal(p,from),b=farLocal(p,to),hit=sweptSphereBox(a,b,radius,farBox(p));
+  if(!hit)continue;
+  const n=hit.normal;if((b.x-a.x)*n.x+(b.y-a.y)*n.y+(b.z-a.z)*n.z>=0)continue;
+  const c=Math.cos(p.ry),s=Math.sin(p.ry),v=hit.point;
+  hit.point={x:p.x+c*v.x+s*v.z,y:v.y,z:p.z-s*v.x+c*v.z};
+  hit.normal={x:c*n.x+s*n.z,y:n.y,z:-s*n.x+c*n.z};
+  if(!first||hit.t<first.t)first=hit;
+ }
+ return first;
+}
+export function farSolidObscuresPoint(cam,point){
+ if(!cam||!point)return false;
+ const from=Array.isArray(cam)?{x:cam[0],y:cam[1],z:cam[2]}:cam;
+ return farPropsNear(from,point).some(p=>segmentBlockedByBox(farLocal(p,from),farLocal(p,point),farBox(p)));
+}
 function drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree){
  const coverage=terrainCoverage(viewZ,viewY);
  const first=Math.max(36,Math.floor((viewZ-coverage.detail-150)/40));
  const last=Math.floor((viewZ+coverage.detail+150)/40);
  for(let j=first;j<=last;j++){
-  const z=j*40+20,transition=biomeTransitionAt(z);
+  for(const p of farSolidProps(j)){r.setLayer?.('solid');r.setMaterial?.(p.material);r.box(p.x,p.y,p.z,p.w,p.h,p.d,p.color,p.ry);r.setLayer?.('opaque');r.setMaterial?.('plain');}
   for(let k=0;k<3;k++){
-   // Mezcla espacial a escala de objetos, no una fila entera de golpe.
-   const biome=transition.active&&rand(j*17+k*29,11)<transition.t?transition.to:transition.from;
-   const x=WORLD_CENTER_X+(-185+k*185)+rand(j*17+k*29,3)*30-15;
-   const n=j*59+k*197,h=worldHeight(x,z);
-   if(biome.id==='hills'||biome.id==='valley'||biome.id==='pines'){
-    if(rand(n,7)>.28)drawTree(x,z,biome.id==='pines'?19:12,n);
-    if(rand(n,5)>.70)r.box(x,h+2,z+14,8,4,8,'#8d987e');
-   }else if(biome.id==='port'){
-    r.setMaterial?.('metal');r.box(x,h+4,z,15,8,19,choose(n,['#537b87','#c7805b','#d8b66f']));r.setMaterial?.('plain');
-   }else if(biome.id==='mountain'||biome.id==='volcano'||biome.id==='canyon'){
-    const c=biome.id==='volcano'?'#444345':biome.id==='canyon'?'#bd7560':'#969b97';
-    r.box(x,h+6,z,16+rand(n)*16,12+rand(n,2)*15,19,c,rand(n,1));
-   }else if(biome.id==='desert'){
+   const {x,z,n,h,biome}=farPropSite(j,k);
+   if(riverAt(z,x)||roadAt(z))continue;
+   if(['hills','valley','pines'].includes(biome.id)){if(rand(n,7)>.28)drawTree(x,z,biome.id==='pines'?19:12,n);}
+   else if(biome.id==='desert'){
     r.setMaterial?.('dirt');r.cone(x,h+3,z,11,6,'#d8b47c');
     if(rand(n,4)>.5){r.pole(x+12,h+3,z,1.1,6,'#65936e');r.ball(x+12,h+7,z,2,'#65936e')}
     r.setMaterial?.('plain');
-   }else if(biome.id==='tundra'||biome.id==='glacier'){
-    r.box(x,h+5,z,13,9,14,biome.id==='glacier'?'#b6dfed':'#d1d9d7',rand(n,1));
    }
   }
  }
@@ -838,12 +887,12 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
    }
    // El cauce ocupa 490 m dentro del corredor de 600 m.
    // Las orillas de tierra quedan alrededor, encima del césped.
-   if(chunk*200<1750&&(chunk+1)*200>1620){
-    r.field(WORLD_CENTER_X,-.07,1680,590,154,'#a49b72',0,'dirt');
-    r.field(WORLD_CENTER_X,-.015,1680,RIVER_HALF_WIDTH*2,118,'#3d9ab4',0,'water');
+   if(chunk===Math.floor(RIVER_CENTER/200)){
+    r.field(WORLD_CENTER_X,-.07,RIVER_CENTER,590,RIVER_END-RIVER_START+26,'#a49b72',0,'dirt');
+    r.field(WORLD_CENTER_X,-.015,RIVER_CENTER,RIVER_HALF_WIDTH*2,RIVER_END-RIVER_START,'#3d9ab4',0,'water');
    }
    if(Math.abs(mid-viewZ)>coverage.detail+160)continue;
-   if(chunk*200<1750&&(chunk+1)*200>1620){for(let x=-220;x<=220;x+=36)r.box(x,.035,1660+((x%4)*8),13,.025,2,'#9adfea');for(let i=0;i<4;i++){let xx=-250+i*155+Math.sin(time*.32+i)*24;r.box(xx,1.1,1690+i*6,11,2,6,'#f4e5c8');r.box(xx,2.8,1690+i*6,4,2,4,'#d06f64');r.pole(xx+4,6,1690+i*6,.2,7,'#fff5d5')}}
+   if(chunk===Math.floor(RIVER_CENTER/200)){for(let row=0;row<3;row++)for(let x=-250;x<=250;x+=36)r.box(x,.035,RIVER_START+38+row*66+((x%4)*8),13,.025,2,'#9adfea');for(let i=0;i<4;i++){let xx=-250+i*155+Math.sin(time*.32+i)*24,zz=RIVER_CENTER-20+i*13;r.box(xx,1.1,zz,11,2,6,'#f4e5c8');r.box(xx,2.8,zz,4,2,4,'#d06f64');r.pole(xx+4,6,zz,.2,7,'#fff5d5')}}
    if(chunk>0&&roadAt(chunk*200+65)){road(r,WORLD_CENTER_X,chunk*200+65,WORLD_WIDTH,28);for(let x=WORLD_CENTER_X-WORLD_HALF_WIDTH+8;x<WORLD_CENTER_X+WORLD_HALF_WIDTH-7;x+=32)r.box(x,.16,chunk*200+65,13,.06,1.5,'#f5cf92');
     // Los coches 3D se dibujan después del terreno y comparten su prueba de profundidad.
    }
@@ -1073,6 +1122,6 @@ export function drawWorld(r,cam,game){
  // El apuntado se dibuja en la brújula del HUD: no hay flechas en el estadio.
  }
  if(game.ball&&['flight','landing','rest'].includes(game.state)||game.ball&&game.state==='orbit'){const b=game.ball;
-  if(!game.sprites?.ballLoaded&&!stadiumContainersObscurePoint(cam,b)&&!championStatueObscuresPoint(cam,b)&&!b.waterState?.submerged)drawBaseball(r,b.x,b.y,b.z,b.spin?.angle||0);
+  if(!game.sprites?.ballLoaded&&!stadiumContainersObscurePoint(cam,b)&&!championStatueObscuresPoint(cam,b)&&!farSolidObscuresPoint(cam,b)&&!b.waterState?.submerged)drawBaseball(r,b.x,b.y,b.z,b.spin?.angle||0);
  }
 }
