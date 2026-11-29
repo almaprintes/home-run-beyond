@@ -1,9 +1,10 @@
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.86';
-import {groundAt,buildingCore} from './world.js?v=0.77.86';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.87';
+import {groundAt,buildingCore} from './world.js?v=0.77.87';
 export const MAX_GLASS_SHARDS=84;
 
 // FX pequeños, ligados a la posición real del choque; sin texturas adicionales.
 export const EFFECT_MATERIALS=Object.freeze({
+ ice:{color:'#a9dfef',secondary:'#f5ffff',count:14,life:.55,spread:13,gravity:18,kind:'shard'},
  glass:{color:'#a8e5f2',secondary:'#f5fdff',count:17,life:.62,spread:15,gravity:31,kind:'shard'},
  solid:{color:'#ffe6ae',secondary:'#fffaf0',count:12,life:.42,spread:14,gravity:30,kind:'spark'},
  concrete:{color:'#b9b8af',secondary:'#dfd8c5',count:10,life:.52,spread:10,gravity:21,kind:'dust'},
@@ -178,10 +179,10 @@ export class ImpactEffects{
   }
  }
  spawnSteam({x,y,z,strength=20,count=null}){
-  const power=fxStrength(strength),seed=this.seed++,n=count??Math.round(10+8*power);
+  const power=fxStrength(strength),seed=this.seed++,n=count??Math.round(15+11*power);
   for(let i=0;i<n;i++){
    const a=hash(i+2,seed)*Math.PI*2,r=hash(i+21,seed)*1.6;
-   this.particles.push({x:x+Math.cos(a)*r,y:y+.18,z:z+Math.sin(a)*r,vx:Math.cos(a)*.65,vy:1.8+hash(i+31,seed)*2.2,vz:Math.sin(a)*.65,age:0,life:1.35+hash(i+47,seed)*1.05,gravity:-.35,kind:'steam',color:'#e5eced',size:2+hash(i+53,seed)*2,material:'water'});
+   this.particles.push({x:x+Math.cos(a)*r,y:y+.18,z:z+Math.sin(a)*r,vx:Math.cos(a)*.65,vy:1.8+hash(i+31,seed)*2.2,vz:Math.sin(a)*.65,age:0,life:1.65+hash(i+47,seed)*1.15,gravity:-.35,kind:'steam',color:'#e5eced',size:2.5+hash(i+53,seed)*2.5,material:'water'});
   }
   if(this.particles.length>90)this.particles.splice(0,this.particles.length-90);
  }
@@ -213,7 +214,7 @@ export class ImpactEffects{
  }
  addSnowParticle({x,y,z,vx=0,vy=0,vz=0,life=.45,size=1.5,puff=false,index=0}){
   this.particles.push({x,y,z,vx,vy,vz,age:0,life,gravity:puff?.3:4.5,
-   kind:puff?'snowPuff':'snow',color:index%3===0?'#ccecff':'#fffefd',size,material:'snow'});
+   kind:puff?'snowPuff':'snow',color:index%3===0?'#ccecff':'#fffefd',size,material:'snow',angle:index*2.399963+this.seed*.17});
   if(this.particles.length>90)this.particles.splice(0,this.particles.length-90);
  }
  spawnSnowBurst({x,y,z,strength,normal={x:0,y:1,z:0}}){
@@ -285,8 +286,8 @@ export class ImpactEffects{
    ctx.save();ctx.globalAlpha=Math.max(0,(1-t)*(f.kind==='soft'?.33:.76));
    ctx.fillStyle=f.color;ctx.beginPath();
    if(f.kind==='steam'){
-    const radius=Math.max(3,Math.min(25,f.size*(2.5+5*t)*Math.min(1.4,24/Math.sqrt(p.depth))));
-    ctx.globalAlpha=(1-t)*.48;
+    const radius=Math.max(3,Math.min(31,f.size*(2.5+5*t)*Math.min(1.4,24/Math.sqrt(p.depth))));
+    ctx.globalAlpha=(1-t)*.53;
     if(ctx.createRadialGradient){const fog=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,radius);fog.addColorStop(0,'rgba(245,250,251,.95)');fog.addColorStop(.48,'rgba(218,229,232,.55)');fog.addColorStop(1,'rgba(211,224,228,0)');ctx.fillStyle=fog;}
     ctx.arc(p.x,p.y,radius,0,Math.PI*2);
    }else if(f.kind==='snowPuff'){
@@ -299,8 +300,20 @@ export class ImpactEffects{
     }
     ctx.arc(p.x,p.y,radius,0,Math.PI*2);
    }else if(f.kind==='snow'){
-    ctx.globalAlpha=(1-t)*.88;
-    ctx.arc(p.x,p.y,Math.max(.8,r),0,Math.PI*2);
+    // Six-branched crystal with two forks per arm, no font/emoji dependency.
+    ctx.globalAlpha=(1-t)*.93;
+    const radius=Math.max(2.4,Math.min(8,r*1.65)),angle=(f.angle||0)+f.age*2.4;
+    ctx.strokeStyle=f.color;ctx.lineWidth=Math.max(.8,radius*.15);ctx.lineCap='round';
+    for(let i=0;i<6;i++){
+     const a=angle+i*Math.PI/3,c=Math.cos(a),s=Math.sin(a);
+     ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+c*radius,p.y+s*radius);
+     for(const sign of [-1,1]){
+      const q=a+Math.PI+sign*.68;
+      ctx.moveTo(p.x+c*radius*.68,p.y+s*radius*.68);
+      ctx.lineTo(p.x+c*radius*.68+Math.cos(q)*radius*.36,p.y+s*radius*.68+Math.sin(q)*radius*.36);
+     }
+    }
+    ctx.stroke();ctx.restore();continue;
    }else if(f.kind==='shard'){const angle=f.age*11+f.vx;ctx.moveTo(p.x+Math.cos(angle)*r*1.7,p.y+Math.sin(angle)*r*1.7);ctx.lineTo(p.x+Math.cos(angle+2.1)*r,p.y+Math.sin(angle+2.1)*r);ctx.lineTo(p.x+Math.cos(angle+4.2)*r*1.3,p.y+Math.sin(angle+4.2)*r*1.3);ctx.closePath();}
    else if(f.kind==='flame'){
     const tipX=p.x+Math.sin(f.age*16+f.vx)*r*.6;

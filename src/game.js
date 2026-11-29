@@ -1,20 +1,20 @@
-import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.86';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.86';
-import {drawWorld,groundAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.86';
-import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.86';
-import {CAR_REWARD,GULL_REWARD,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,qualityNames,clamp} from './logic.js?v=0.77.86';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.86';
-import {GameAudio} from './audio.js?v=0.77.86';
-import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.86';
-import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.86';
-import {BatterSprites} from './sprites.js?v=0.77.86';
-import {bakedAssetUrl} from './baked-assets.js?v=0.77.86';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.86';
-import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.86';
-import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.86';
-import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.86';
-import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.86';
-import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.86';
+import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.87';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.87';
+import {drawWorld,groundAt,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.87';
+import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.87';
+import {CAR_REWARD,GULL_REWARD,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,qualityNames,clamp} from './logic.js?v=0.77.87';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.87';
+import {GameAudio} from './audio.js?v=0.77.87';
+import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.87';
+import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.87';
+import {BatterSprites} from './sprites.js?v=0.77.87';
+import {bakedAssetUrl} from './baked-assets.js?v=0.77.87';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.87';
+import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.87';
+import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.87';
+import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.87';
+import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.87';
+import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.87';
 const el=id=>document.getElementById(id);
 // Rozamiento continuo por segundo: una cola de rodadura algo más larga,
 // independiente de los FPS, sin alterar el vuelo ni la pérdida al rebotar.
@@ -25,6 +25,14 @@ export function groundRollRetention(type,dt){
 // Keep the launch composition while the ball departs in real simulation time.
 export const LAUNCH_VIEW_SECONDS=.65;
 export function flightTimeScale(speed,launchView=false){return launchView?1:clamp(speed/58,1,22)}
+export const ICE_SLOW_SECONDS=2,ICE_SLOW_RATE=.28,SNOW_TICK=1/120;
+// Wall-time presentation only. The snowball's physics ticks remain identical.
+export function snowPresentationDelta(ball,dt,enabled=true){
+ if(!enabled||!(ball?.iceSlowRemaining>0))return dt;
+ const slow=Math.min(dt,ball.iceSlowRemaining);
+ ball.iceSlowRemaining=Math.max(0,ball.iceSlowRemaining-slow);
+ return dt-slow+slow*ICE_SLOW_RATE;
+}
 export const SHOT_ORBIT_SECONDS=4;
 export function createShotOrbit(ball,camera,target){
  const angle=Math.atan2(camera[0]-ball.x,camera[2]-ball.z);
@@ -595,7 +603,7 @@ export class BaseballGame{
  emitCollision(material,point,strength,normal={x:0,y:1,z:0}){
   if(!Number.isFinite(strength)||strength<1.2)return;
   if(!this.save?.reducedEffects)this.impactFX?.spawn({x:point.x,y:point.y,z:point.z,material,strength,normal,ballId:this.save?.equippedBall});
-  if(this.audio?.impact)this.audio.impact(material,strength);
+  if(this.audio?.impact)this.audio.impact(material==='ice'?'road':material,strength);
   else this.audio?.land?.();
   if(!this.save?.reducedEffects)this.shake=Math.max(this.shake||0,Math.min(.13,.025+strength*.00085));
  }
@@ -740,9 +748,18 @@ export class BaseballGame{
     b.x=x;b.z=z;ground=contact;
    }
   }
+  let iceContact=false;
   if(b.y<=ground.y+radius){
    b.y=ground.y+radius;
-   const type=ground.type;
+   iceContact=this.save?.equippedBall==='nieve'&&['water','swamp','puddle'].includes(ground.type);
+   if(iceContact){
+    const first=freezeWaterAt(b);
+    (b.encounters??={}).water=true;
+    if(ground.type==='swamp')b.encounters.swamp=true;
+    if(first&&!this.save?.reducedEffects)b.iceSlowRemaining=ICE_SLOW_SECONDS;
+    b.wetTime=0;b.waterContact=false;
+   }
+   const type=iceContact?'road':ground.type;
    const wet=type==='water'||type==='swamp'||type==='puddle';
    const incomingSpeed=Math.hypot(b.vx,b.vy,b.vz);
    if(type==='water'){
@@ -766,7 +783,7 @@ export class BaseballGame{
    }else{
     const normalImpact=Math.abs(Math.min(0,b.vy));
     if(normalImpact>.9){
-     if(type==='road')(b.encounters??={}).road=true;
+     if(type==='road'&&!iceContact)(b.encounters??={}).road=true;
      b.vy=normalImpact*(type==='road'?.78:type==='paving'?.74:.39);
      const retention=type==='road'?.92:type==='paving'?.89:.70;
       b.vz*=retention;b.vx*=retention;
@@ -775,18 +792,18 @@ export class BaseballGame{
      // Compresión visual breve, independiente de la física acelerada.
      b.bounceVisual=1;
      onSpinImpact(b,{x:0,y:1,z:0},type);
-     this.emitCollision(type,{x:b.x,y:b.y,z:b.z},normalImpact,{x:0,y:1,z:0});
+     this.emitCollision(iceContact?'ice':type,{x:b.x,y:iceContact?ground.y+.08:b.y,z:b.z},normalImpact,{x:0,y:1,z:0});
     }else{
      b.vy=0;
      const drag=groundRollRetention(type,dt);
      b.vz*=drag;b.vx*=drag;
      touching=true;
     }
-    if(hit?.kind!=='glass'&&!hit?.kind?.startsWith('traffic-'))b.lastCollision=type==='road'?'ASFALTO':type==='paving'?'ADOQUINES':'CÉSPED';
+    if(hit?.kind!=='glass'&&!hit?.kind?.startsWith('traffic-'))b.lastCollision=iceContact?'¡AGUA CONGELADA!':type==='road'?'ASFALTO':type==='paving'?'ADOQUINES':'CÉSPED';
    }
   }
   b.spinContact=touching;
-  integratePhysicalSpin(b,prev,dt,touching,hit?.material||groundAt(b.x,b.z).type);
+  integratePhysicalSpin(b,prev,dt,touching,hit?.material||(iceContact?'road':groundAt(b.x,b.z).type));
   // No time, distance or bounce-count cap. Confirm actual surface support.
   const planarSpeed=Math.hypot(b.vx,b.vz);
   const planarMoved=Math.hypot(b.x-prev.x,b.z-prev.z);
@@ -853,7 +870,7 @@ export class BaseballGame{
    b.y=w.surface-(r+.12)*ease;
    b.vy=0;w.submerged=b.y+r<=w.surface;
    if(this.save?.equippedBall==='sol'&&!this.save?.reducedEffects){
-    w.steamClock+=dt;if(w.steamClock>=.17){w.steamClock%=.17;this.impactFX?.spawnSteam?.({x:b.x,y:w.surface+.05,z:b.z,strength:12,count:2});}
+    w.steamClock+=dt;if(w.steamClock>=.14){w.steamClock%=.14;this.impactFX?.spawnSteam?.({x:b.x,y:w.surface+.05,z:b.z,strength:16,count:3});}
    }
   }
   b.maxZ=Math.max(b.maxZ||0,b.z);b.spinContact=true;integratePhysicalSpin(b,prev,dt,true,'water');
@@ -890,7 +907,23 @@ export class BaseballGame{
  el('coin-breakdown').textContent='BASE '+formatInt(reward.baseCoins)+' · BONO +'+formatInt(reward.bonusCoins)+' · x'+reward.multiplier.toFixed(2);el('best-label').textContent='MEJOR MARCA: '+formatInt(this.save.best)+' M';el('result-total-meters').textContent=formatInt(this.save.totalMeters||0)+' m';el('record-badge').hidden=!reward.record;el('reward-note').textContent=reward.eventCoins?'🏅 ENCUENTRO CON GAVIOTA':reward.record?'🏆 NUEVO RÉCORD':reward.carCoins?'🚗 '+reward.carCount+' '+(reward.carCount===1?'COCHE':'COCHES')+' · +'+formatInt(reward.carCoins):'RECOMPENSA GANADA';el('result').hidden=false;el('upgrades').hidden=false;el('menu-return').hidden=false;el('controls').hidden=true;el('run-info').hidden=true;el('region').hidden=true;el('aim').hidden=true;
  this.drawUI();if(milestone.length)this.toast('🏅 '+milestone[milestone.length-1].at+' M · '+milestone[milestone.length-1].label); }
  resetAndPitch(){this.showDiscoveries([]);el('result').hidden=true;el('menu-return').hidden=true;this.impactFX?.clear();this.camera=[-6.7,7.5,-20.5];this.target=[-.8,3.5,12];this.startPitch()}
- update(dt){this.clock+=dt;
+ // Fixed virtual presentation ticks for snow shots. Changing wall-time playback
+ // cannot change the substep size, order, traffic timestamps or shot result.
+ advanceSnowFlight(dt){
+  const b=this.ball;
+  if(!b||this.state!=='flight')return;
+  b.snowFlightClock??=this.clock-dt;b.snowFlightElapsed??=0;
+  b.snowAccumulator=(b.snowAccumulator||0)+dt;
+  while(b.snowAccumulator+1e-10>=SNOW_TICK&&this.state==='flight'){
+   const start=b.snowFlightClock,departure=!!this.launchCamera&&b.snowFlightElapsed<LAUNCH_VIEW_SECONDS;
+   const total=SNOW_TICK*flightTimeScale(Math.hypot(b.vx,b.vz),departure),steps=Math.ceil(total/.026);
+   for(let i=0;i<steps&&this.state==='flight';i++)this.simulateStep(total/steps,start+SNOW_TICK*i/steps,start+SNOW_TICK*(i+1)/steps);
+   b.snowFlightClock+=SNOW_TICK;b.snowFlightElapsed+=SNOW_TICK;b.snowAccumulator=Math.max(0,b.snowAccumulator-SNOW_TICK);
+  }
+ }
+ update(dt){
+  if(this.state==='flight'&&this.save?.equippedBall==='nieve')dt=snowPresentationDelta(this.ball,dt,!this.save?.reducedEffects);
+  this.clock+=dt;
   if(this.state==='menu'&&this.save.music&&this.save.sound){
    this.musicClock=(this.musicClock||0)-dt;
    if(this.musicClock<=0){this.audio?.menuMusic?.();this.musicClock=6.2}
@@ -929,8 +962,11 @@ export class BaseballGame{
     this.visualSwingElapsed=Math.max(.05,this.swingElapsed-(this.contactHold||0));
     this.swing=.42+.58*clamp(this.visualSwingElapsed/.17,0,1);
    }
-   const speed=Math.hypot(this.ball.vx,this.ball.vz);const mult=flightTimeScale(speed,departure);const total=dt*mult;const substeps=Math.ceil(total/.026);
-   for(let i=0;i<substeps&&this.state==='flight';i++)this.simulateStep(total/substeps,this.clock-dt+dt*i/substeps,this.clock-dt+dt*(i+1)/substeps);
+   if(this.save?.equippedBall==='nieve')this.advanceSnowFlight(dt);
+   else{
+    const speed=Math.hypot(this.ball.vx,this.ball.vz);const mult=flightTimeScale(speed,departure);const total=dt*mult;const substeps=Math.ceil(total/.026);
+    for(let i=0;i<substeps&&this.state==='flight';i++)this.simulateStep(total/substeps,this.clock-dt+dt*i/substeps,this.clock-dt+dt*(i+1)/substeps);
+   }
    if(this.ball)this.ball.bounceVisual=Math.max(0,(this.ball.bounceVisual||0)-dt*5.5);
    // Always present spin at real display frame rate, not accelerated physics time.
    // First ground impact permanently switches the visible axis from backspin to

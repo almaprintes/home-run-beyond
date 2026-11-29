@@ -1,9 +1,9 @@
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.86';
-import {lerp} from './engine.js?v=0.77.86';
-import {drawGulls} from './gulls.js?v=0.77.86';
-import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.86';
-import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.86';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt} from './biomes.js?v=0.77.86';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.87';
+import {lerp} from './engine.js?v=0.77.87';
+import {drawGulls} from './gulls.js?v=0.77.87';
+import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.87';
+import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.87';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt} from './biomes.js?v=0.77.87';
 // Mundo entero dibujado con primitivas low-poly, sin ningún asset externo.
 const PI=Math.PI;
 export const rand=(a,b=0)=>{let n=Math.sin(a*127.1+b*311.7+26.63)*43758.5453;return n-Math.floor(n)};
@@ -180,6 +180,47 @@ export function groundAt(x,z){
  if(wet)return {y:worldHeight(x,z),type:wet};
  if(roadAt(z))return {y:0,type:'road'};
  return {y:worldHeight(x,z),type:pavedGroundAt(x,z)?'paving':biomeAt(z).ground};
+}
+// Ice is temporary, per shot, and confined to the actual water surface.
+export function freezeWaterAt(ball){
+ const {x,z}=ball,ground=groundAt(x,z);
+ if(!['water','puddle','swamp'].includes(ground.type))return false;
+ const fountain=fountainWaterAt(x,z),river=riverAt(z,x);
+ const wet=(!fountain&&!river)?WET_PATCHES.find(p=>((x-p.x)/p.rx)**2+((z-p.z)/p.rz)**2<1):null;
+ const id=fountain?'fountain':river?'river':wet?wet.type+':'+wet.z:null;
+ if(!id)return false;
+ const areas=ball.iceAreas??=new Set(),first=!areas.has(id);areas.add(id);
+ const tiles=ball.iceTiles??=new Map(),cell=6,radius=21;
+ // Keep tiles flat at the local waterline; clip rectangular bodies precisely.
+ const bounds=fountain?[FOUNTAIN.x-10,FOUNTAIN.x+10,FOUNTAIN.z-8,FOUNTAIN.z+8]:river?[WORLD_CENTER_X-RIVER_HALF_WIDTH,WORLD_CENTER_X+RIVER_HALF_WIDTH,RIVER_START,RIVER_END]:[wet.x-wet.rx,wet.x+wet.rx,wet.z-wet.rz,wet.z+wet.rz];
+ const ix=Math.floor(x/cell),iz=Math.floor(z/cell);
+ const centerKey=id+':'+ix+':'+iz;
+ if(tiles.has(centerKey)&&!first)return false;
+ for(let j=iz-4;j<=iz+4;j++)for(let i=ix-4;i<=ix+4;i++){
+  const a=Math.max(i*cell,bounds[0]),b=Math.min((i+1)*cell,bounds[1]),c=Math.max(j*cell,bounds[2]),d=Math.min((j+1)*cell,bounds[3]);
+  if(b<=a||d<=c)continue;
+  const tx=(a+b)/2,tz=(c+d)/2;
+  if(Math.hypot(tx-x,tz-z)>radius)continue;
+  if(wet&&![[a,c],[a,d],[b,c],[b,d]].every(([u,v])=>wetAreaAt(u,v)===wet.type))continue;
+  const key=id+':'+i+':'+j;
+  if(!tiles.has(key))tiles.set(key,{x:tx,z:tz,y:groundAt(tx,tz).y,w:b-a,d:d-c,seed:i*73+j*129});
+ }
+ return first;
+}
+export function drawFrozenWater(r,ball,cam){
+ if(!ball?.iceTiles?.size)return;
+ r.setLayer?.('solid');r.setMaterial?.('plain');
+ for(const p of ball.iceTiles.values()){
+  if(Math.abs(p.z-cam[2])>550||Math.abs(p.x-cam[0])>450)continue;
+  const color=choose(p.seed,['#c3e8ef','#c8edf2','#bde4ec','#d0eff3']);
+  r.field(p.x,p.y+.035,p.z,p.w+.005,p.d+.005,color,0,'plain');
+  if(rand(p.seed,5)<.42){
+   const a=p.x-p.w*.41,b=p.z-p.d*.39,c=p.x+p.w*.28,d=p.z+p.d*.30;
+   line(r,a,b,c,d,p.y+.076,.065,'#76b8cb');
+   line(r,c,d,p.x+p.w*.44,p.z-p.d*.16,p.y+.076,.045,'#efffff');
+  }
+ }
+ r.setLayer?.('opaque');r.setMaterial?.('plain');
 }
 function buildingData(i,j){
  const n=i*89+j*791,h=10+rand(n+1)*39,w=18+rand(n+2)*15,d=17+rand(n+3)*23;
@@ -1113,6 +1154,7 @@ export function drawWorld(r,cam,game){
  if(!game.worldStudio)sky(r,z,x,cam[1]);
  if(!game.worldStudio&&game.state!=='menu'&&!game.sprites?.images?.gull)drawGulls(r,cam,game);
  drawTerrain(r,z,x,game.worldStudio?200:cam[1],game.clock||0,(['flight','landing','rest'].includes(game.state)||game.state==='orbit')?game.ball:null,game.brokenWindows);
+ if(!game.worldStudio)drawFrozenWater(r,game.ball,cam);
  if(!game.worldStudio&&!game.save?.reducedEffects)game.impactFX?.drawGlassShards?.(r,cam);
  // Tráfico volumétrico: misma matriz, misma profundidad, 4 ruedas por coche.
  if(game.state!=='menu')drawProceduralTraffic(r,visibleRoadTraffic(z,game.clock||0,410),cam);if(z<460&&(game.worldStudio||cam[1]<340)){stadium(r);if(!game.worldStudio){if(game.state==='flight'&&game.launchView)drawActors(r,(game.pitchElapsed||0)/(game.pitchDuration||1.52),game.swing||0,game.batColor,!!game.spriteReady,true,game.ballStyleColor||'#fffefa',pitcherPose(game),!!(game.sprites?.images?.pitcher&&game.sprites?.ctx));
