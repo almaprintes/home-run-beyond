@@ -33,6 +33,6 @@ test('unique car and gull encounters announce rewards immediately and keep speci
  assert.match(game,/if\(registerTrafficHit\(b,hit\)\)this\.showEncounterReward\?\.\('car',b\.hitCars\.size\)/);
  assert.match(game,/if\(newGull\)this\.showEncounterReward\?\.\('gull',gulls\.size\)/);
  assert.match(game,/this\.renderEncounterRewards\?\.\(reward\)/);
- assert.match(game,/this\.encounterTimer=gull\?2\.5:1\.65/);
+ assert.match(game,/this\.encounterTimer=glass\?2\.4:gull\?2\.5:1\.65/);
  for(const id of ['encounter-pop','car-reward','gull-reward','car-reward-amount','gull-reward-amount'])assert.ok(html.includes('id="'+id+'"'));
 });
