@@ -25,7 +25,7 @@ export function riverBanks(x){
  const u=(x-WORLD_CENTER_X)/RIVER_HALF_WIDTH;
  return [RIVER_START+16+14*Math.sin(u*5.2)+8*Math.sin(u*11),RIVER_END-22+15*Math.sin(u*4.1+.7)+7*Math.cos(u*9)];
 }
-export function riverAt(z,x=0){const [a,b]=riverBanks(x);return z>a&&z<b&&Math.abs(x-WORLD_CENTER_X)<=RIVER_HALF_WIDTH}
+export function riverAt(z,x=0){const [a,b]=riverBanks(x);return z>a&&z<b&&Math.abs(x-WORLD_CENTER_X)<RIVER_HALF_WIDTH}
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 function worldHeight(x,z){if(z<1850||ROAD_CENTERS.some(c=>Math.abs(z-c)<=16))return 0;if(z<3600){const a=Math.sin(z*.004+x*.013)*.65+Math.sin(z*.015-x*.009)*.3;return Math.max(0,a*4)}return Math.max(0,(Math.sin(x*.009+z*.004)+Math.sin(x*.004-z*.007))*.8)}
@@ -836,7 +836,7 @@ export function farSolidProps(j){
  for(let k=0;k<3;k++){
   const {x,z,n,h,biome}=farPropSite(j,k);let p=null;
   if(['hills','valley','pines'].includes(biome.id)&&rand(n,5)>.70)p={x,y:h+2,z:z+14,w:8,h:4,d:8,color:'#8d987e',ry:0,material:'concrete',kind:'far-rock'};
-  else if(z>1890&&z<3600&&rand(n,19)>.76&&!wetAreaAt(x,z))p={x,y:h+3.5,z,w:10+rand(n)*5,h:7,d:10,color:choose(n,walls),ry:0,material:'concrete',kind:'far-building'};
+  else if(biome.id!=='port'&&z>1890&&z<3600&&rand(n,19)>.76&&!wetAreaAt(x,z))p={x,y:h+3.5,z,w:10+rand(n)*5,h:7,d:10,color:choose(n,walls),ry:0,material:'concrete',kind:'far-building'};
   else if(biome.id==='port')p={x,y:h+4,z,w:15,h:8,d:19,color:choose(n,['#537b87','#c7805b','#d8b66f']),ry:0,material:'metal',kind:'far-container'};
   else if(['mountain','volcano','canyon'].includes(biome.id)){const height=12+rand(n,2)*15;p={x,y:h+height/2-.3,z,w:16+rand(n)*16,h:height,d:19,color:biome.id==='volcano'?'#444345':biome.id==='canyon'?'#bd7560':'#969b97',ry:rand(n,1),material:'concrete',kind:'far-rock'};}
   else if(['tundra','glacier'].includes(biome.id))p={x,y:h+4.5,z,w:13,h:9,d:14,color:biome.id==='glacier'?'#b6dfed':'#d1d9d7',ry:rand(n,1),material:'concrete',kind:'far-rock'};
@@ -951,8 +951,8 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
    if(chunk===Math.floor(RIVER_CENTER/200)){
     for(let i=0;i<70;i++){
      const x=WORLD_CENTER_X-RIVER_HALF_WIDTH+4+i*8,[a,b]=riverBanks(x);
-     r.field(x,-.07,(a+b)/2,8.05,b-a+18,'#a49b72',0,'dirt');
-     r.field(x,-.015,(a+b)/2,8.05,b-a,'#3d9ab4',0,'water');
+     r.field(x,-.07,(a+b)/2,8,b-a+18,'#a49b72',0,'dirt');
+     r.field(x,-.015,(a+b)/2,8,b-a,'#3d9ab4',0,'water');
     }
    }
    if(Math.abs(mid-viewZ)>coverage.detail+160)continue;
