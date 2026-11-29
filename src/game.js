@@ -566,7 +566,7 @@ export class BaseballGame{
   el('result').hidden=false;el('upgrades').hidden=false;el('controls').hidden=true;
   el('run-info').hidden=true;el('region').hidden=true;el('aim').hidden=true;
   el('record-badge').hidden=true;el('menu-return').hidden=false;el('result-quality').textContent='¡STRIKE!';
-  el('result-meters').textContent='0';el('result-coins').textContent='+0';el('coin-breakdown').textContent='SIN CONTACTO · x0';
+  el('result-meters').textContent='0';el('result-coins').textContent='+0';el('coin-breakdown').textContent='SIN CONTACTO · x0';if(el('glass-breakdown'))el('glass-breakdown').hidden=true;if(el('net-reward'))el('net-reward').hidden=true;
   el('best-label').textContent='MEJOR MARCA: '+formatInt(this.save.best)+' M';el('result-total-meters').textContent=formatInt(this.save.totalMeters||0)+' m';
   el('reward-note').textContent='SIN CONTACTO · SIN MONEDAS';
   this.showDiscoveries([]);this.drawUI();
@@ -576,14 +576,14 @@ export class BaseballGame{
  showEncounterReward(kind,count){
   if(typeof document==='undefined')return;
   const pop=el('encounter-pop');if(!pop)return;
-  const gull=kind==='gull',glass=kind==='glass',amount=(glass?GLASS_COST:gull?GULL_REWARD:CAR_REWARD)*count;
+  const gull=kind==='gull',glass=kind==='glass',amount=glass?GLASS_COST:(gull?GULL_REWARD:CAR_REWARD)*count;
   const icon=el('encounter-icon'),title=el('encounter-title'),value=el('encounter-amount');
   icon.textContent=glass?'🪟':gull?'🪽':'🚗';
-  title.textContent=glass?(count===1?'1 CRISTAL ROTO':count+' CRISTALES ROTOS'):gull?(count===1?'¡GAVIOTA GOLPEADA!':count+' GAVIOTAS GOLPEADAS'):(count===1?'¡COCHE GOLPEADO!':count+' COCHES GOLPEADOS');
+  title.textContent=glass?'¡CRISTAL ROTO!':gull?(count===1?'¡GAVIOTA GOLPEADA!':count+' GAVIOTAS GOLPEADAS'):(count===1?'¡COCHE GOLPEADO!':count+' COCHES GOLPEADOS');
   value.textContent=(glass?'−':'+')+formatInt(amount)+' MONEDAS';
   pop.classList.toggle('is-glass',glass);pop.classList.toggle('is-gull',gull);pop.classList.toggle('reduced',!!this.save?.reducedEffects);
   pop.hidden=false;pop.classList.remove('reward-pop-in');void pop.offsetWidth;pop.classList.add('reward-pop-in');
-  this.encounterTimer=gull?2.5:1.65;
+  this.encounterTimer=glass?2.4:gull?2.5:1.65;
   if(!glass)this.audio?.cash?.();
   if(!glass&&this.save?.vibration!==false&&typeof navigator!=='undefined')navigator.vibrate?.(gull?[45,55,60]:35);
  }
@@ -906,7 +906,9 @@ export class BaseballGame{
   el('hud').hidden=false;el('app').classList.add('resting');el('again').hidden=false;
   this.renderEncounterRewards?.(reward);
   this.showDiscoveries(newly);this.audio.cash();if(reward.record)this.audio.record();el('result-quality').textContent=qualityNames[this.pendingShot.quality];el('result-meters').textContent=formatInt(reward.meters);el('result-coins').textContent='+'+formatInt(reward.coins);
- el('coin-breakdown').textContent='BASE '+formatInt(reward.baseCoins)+' · BONO +'+formatInt(reward.bonusCoins)+' · x'+reward.multiplier.toFixed(2)+(reward.glassCount?' · CRISTALES '+reward.glassCount+' (−'+formatInt(reward.glassDeduction)+')':'');el('best-label').textContent='MEJOR MARCA: '+formatInt(this.save.best)+' M';el('result-total-meters').textContent=formatInt(this.save.totalMeters||0)+' m';el('record-badge').hidden=!reward.record;el('reward-note').textContent=reward.eventCoins?'🏅 ENCUENTRO CON GAVIOTA':reward.record?'🏆 NUEVO RÉCORD':reward.carCoins?'🚗 '+reward.carCount+' '+(reward.carCount===1?'COCHE':'COCHES')+' · +'+formatInt(reward.carCoins):'RECOMPENSA GANADA';el('result').hidden=false;el('upgrades').hidden=false;el('menu-return').hidden=false;el('controls').hidden=true;el('run-info').hidden=true;el('region').hidden=true;el('aim').hidden=true;
+ el('coin-breakdown').textContent='BASE '+formatInt(reward.baseCoins)+' · BONO +'+formatInt(reward.bonusCoins)+' · x'+reward.multiplier.toFixed(2);
+ const glassLine=el('glass-breakdown');if(glassLine){glassLine.hidden=!reward.glassCount;glassLine.textContent=reward.glassCount?'CRISTALES '+reward.glassCount+' × '+GLASS_COST+' · −'+formatInt(reward.glassDeduction)+' MONEDAS':'';}
+ const net=el('net-reward');if(net){net.hidden=!reward.glassCount;net.textContent='TOTAL +'+formatInt(reward.coins);}el('best-label').textContent='MEJOR MARCA: '+formatInt(this.save.best)+' M';el('result-total-meters').textContent=formatInt(this.save.totalMeters||0)+' m';el('record-badge').hidden=!reward.record;el('reward-note').textContent=reward.eventCoins?'🏅 ENCUENTRO CON GAVIOTA':reward.record?'🏆 NUEVO RÉCORD':reward.carCoins?'🚗 '+reward.carCount+' '+(reward.carCount===1?'COCHE':'COCHES')+' · +'+formatInt(reward.carCoins):'RECOMPENSA GANADA';el('result').hidden=false;el('upgrades').hidden=false;el('menu-return').hidden=false;el('controls').hidden=true;el('run-info').hidden=true;el('region').hidden=true;el('aim').hidden=true;
  this.drawUI();if(milestone.length)this.toast('🏅 '+milestone[milestone.length-1].at+' M · '+milestone[milestone.length-1].label); }
  resetAndPitch(){this.showDiscoveries([]);el('result').hidden=true;el('menu-return').hidden=true;this.impactFX?.clear();this.camera=[-6.7,7.5,-20.5];this.target=[-.8,3.5,12];this.startPitch()}
  // Fixed virtual presentation ticks for snow shots. Changing wall-time playback
