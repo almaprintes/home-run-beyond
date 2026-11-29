@@ -15,7 +15,10 @@ test('glass falls outside the correct facade, bounces, settles and expires',()=>
  assert.ok(fx.glassShards.every(s=>s.settled&&s.bounces>=1));
  assert.ok(fx.glassShards.every(s=>Math.abs(s.y-groundAt(s.x,s.z).y-.075)<1e-8&&s.z<b.z-b.d/2&&s.z>=b.z-b.d/2-5.5));
  assert.ok(chimes>0&&chimes<fx.glassShards.length);
- for(let i=0;i<300;i++)fx.update(.016);
+ assert.ok(fx.glassShards.every(s=>s.restLife>=5&&s.restLife<=6.5&&s.size>=.34*1.45));
+ for(let i=0;i<180;i++)fx.update(.016);
+ assert.ok(fx.glassShards.length>0,'debris still visible after the old expiry');
+ for(let i=0;i<450;i++)fx.update(.016);
  assert.equal(fx.glassShards.length,0);
 });
 test('all facade directions use the exterior, independent of incoming ball direction',()=>{

@@ -1,8 +1,8 @@
-import {lerp} from './engine.js?v=0.77.82';
-import {drawGulls} from './gulls.js?v=0.77.82';
-import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.82';
-import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS} from './traffic.js?v=0.77.82';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt} from './biomes.js?v=0.77.82';
+import {lerp} from './engine.js?v=0.77.83';
+import {drawGulls} from './gulls.js?v=0.77.83';
+import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.83';
+import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS} from './traffic.js?v=0.77.83';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt} from './biomes.js?v=0.77.83';
 // Mundo entero dibujado con primitivas low-poly, sin ningún asset externo.
 const PI=Math.PI;
 export const rand=(a,b=0)=>{let n=Math.sin(a*127.1+b*311.7+26.63)*43758.5453;return n-Math.floor(n)};
@@ -513,6 +513,35 @@ function treeObscuresBall(cam,ball,x,z,h){
  return segmentBlockedByBox(cam,ball,{min:[x-radius,0,z-radius],max:[x+radius,h*1.48,z+radius]});
 }
 export const GLASS_INTERIOR_DISTANCE=190;
+// Render-only jagged remnants; the original collision box stays removed.
+export function drawBrokenWindow(r,w,ghost=false){
+ const along=w.axis==='z'?0:2,normal=w.axis==='z'?2:0;
+ const lo=w.min[along],hi=w.max[along],bottom=w.min[1],top=w.max[1];
+ const width=hi-lo,height=top-bottom,plane=(w.min[normal]+w.max[normal])/2;
+ const ry=w.axis==='z'?0:-Math.PI/2;
+ const pos=(u,y)=>w.axis==='z'?[u,y,plane]:[plane,y,u];
+ const frame=Math.min(.12,width*.045,height*.055),fc=w.category==='warm'?'#665644':'#384b53';
+ r.setLayer?.(ghost?'ghost':'opaque');r.setMaterial?.('plain');
+ for(const y of [bottom+frame/2,top-frame/2])r.box(...pos((lo+hi)/2,y),width,frame,.12,fc,ry);
+ for(const u of [lo+frame/2,hi-frame/2])r.box(...pos(u,(bottom+top)/2),frame,height,.12,fc,ry);
+ let seed=0;for(const ch of w.id)seed=(Math.imul(seed,31)+ch.charCodeAt(0))|0;
+ r.setLayer?.(ghost?'ghost':'glass');
+ const colors=['#9acddd','#c6eaf2',w.color];
+ const tooth=(u,y,base,depth,angle,i)=>r.add?.('windowShard',...pos(u,y),base,depth,.025,colors[i%3],ry,0,angle,'plain');
+ for(let edge=0;edge<4;edge++){
+  const horizontal=edge<2,span=horizontal?width:height,count=edge===0?3:2;
+  for(let i=0;i<count;i++){
+   const t=(i+.32+.36*rand(seed+edge*71,i+13))/count;
+   const base=span*(.12+.075*rand(seed+edge*91,i+31));
+   const depth=Math.min(width,height)*(.13+.13*rand(seed+edge*19,i+43));
+   if(edge===0)tooth(lo+span*t,bottom+frame+depth/2,base,depth,0,i+edge);
+   if(edge===1)tooth(lo+span*t,top-frame-depth/2,base,depth,Math.PI,i+edge);
+   if(edge===2)tooth(lo+frame+depth/2,bottom+span*t,base,depth,-Math.PI/2,i+edge);
+   if(edge===3)tooth(hi-frame-depth/2,bottom+span*t,base,depth,Math.PI/2,i+edge);
+  }
+ }
+ r.setMaterial?.('glass');r.setLayer?.(ghost?'ghost':'glass');
+}
 function city(r,x,z,idx,row,lod,ghost=false,brokenWindows=null,focusBall=null,cam=null){
  const b=buildingAt(idx,row);if(!b)return;
  if(ghost)r.setLayer?.('ghost');
@@ -530,7 +559,7 @@ function city(r,x,z,idx,row,lod,ghost=false,brokenWindows=null,focusBall=null,ca
  r.setMaterial?.('glass');
  if(detailed&&!ghost)r.setLayer?.('glass');
  for(const w of f.windows){
-  if(brokenWindows?.has(w.id))continue;
+  if(brokenWindows?.has(w.id)){drawBrokenWindow(r,w,ghost);continue;}
   if(!detailed&&lod>=2&&Number(w.id.split(':').at(-1))%2!==0)continue;
   const [a,c,d]=w.min,[e,g,h]=w.max;
   const shift=detailed?0:w.side*.31;

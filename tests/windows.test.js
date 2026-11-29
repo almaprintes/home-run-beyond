@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildingAt,buildingFacade,traceBuildingCollision,windowAppearance,drawWorld,GLASS_INTERIOR_DISTANCE} from '../src/world.js';
+import {buildingAt,buildingFacade,traceBuildingCollision,windowAppearance,drawWorld,GLASS_INTERIOR_DISTANCE,drawBrokenWindow} from '../src/world.js';
 import {BaseballGame} from '../src/game.js';
 import {synthImpulse} from '../src/audio.js';
 import {materialEffect} from '../src/impact-fx.js';
@@ -69,4 +69,16 @@ test('near-camera windows reveal the hollow shell even before the ball approache
  assert.equal(GLASS_INTERIOR_DISTANCE,190);
  assert.ok(calls.some(c=>c.layer==='glass'&&c.material==='glass'&&Math.abs(c.a[0]-p.x)<1e-6&&Math.abs(c.a[1]-p.y)<1e-6&&Math.abs(c.a[2]-p.z)<1e-6));
  assert.ok(!calls.some(c=>Math.abs(c.a[0]-b.x)<1e-6&&Math.abs(c.a[2]-b.z)<1e-6&&c.a[3]===b.w&&c.a[4]===b.h&&c.a[5]===b.d),'solid core would block transmission');
+});
+
+test('broken pane retains deterministic jagged glass and frame',()=>{
+ for(const w of buildingFacade(b).windows){
+  const boxes=[],shards=[],layers=[];let material;
+  const r={box(...a){boxes.push(a)},add(...a){shards.push(a)},setMaterial(m){material=m},setLayer(l){layers.push(l)}};
+  drawBrokenWindow(r,w);assert.equal(boxes.length,4);assert.equal(shards.length,9);
+  assert.ok(shards.every(s=>s[0]==='windowShard'&&s.slice(1,7).every(Number.isFinite)));
+  assert.ok(layers.includes('glass')&&material==='glass');
+  const again=[];drawBrokenWindow({...r,add(...a){again.push(a)}},w);assert.deepEqual(again,shards);
+  const p=center(w),axis=w.axis;assert.equal(traceBuildingCollision({...p,[axis]:p[axis]+w.side*6},{...p,[axis]:p[axis]-w.side*2},1.45,new Set([w.id])),null);
+ }
 });

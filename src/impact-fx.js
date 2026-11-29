@@ -1,5 +1,5 @@
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.82';
-import {groundAt,buildingCore} from './world.js?v=0.77.82';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.83';
+import {groundAt,buildingCore} from './world.js?v=0.77.83';
 export const MAX_GLASS_SHARDS=84;
 
 // FX pequeños, ligados a la posición real del choque; sin texturas adicionales.
@@ -124,7 +124,7 @@ export class ImpactEffects{
    const u=hash(i+3,seed),v=hash(i+43,seed),w=hash(i+83,seed);
    const p={x:0,z:0,y:Math.max(.25,hit.point.y+(u-.5)*1.1),vx:0,vz:0,vy:1+v*(2+power*3),
     axis,side,plane,center,span,age:0,settled:false,settledAge:0,bounces:0,
-    restLife:2.4+w*1.4,size:.34+u*.83,aspect:.5+v*.55,
+    restLife:5.0+w*1.5,size:(.34+u*.83)*(i%3===0?1.8:1.45),aspect:.5+v*.55,
     rx:u*6.28,ry:v*6.28,rz:w*6.28,spin:3+u*9,
     color:['#a8dce9','#d4f5fb','#75b9ce','#edfaff'][i%4]};
    p[axis]=plane+side*(.28+v*.38);
@@ -169,7 +169,7 @@ export class ImpactEffects{
   r.setLayer?.('opaque');r.setMaterial?.('plain');
   for(const p of this.glassShards){
    if(Math.hypot(p.x-cam[0],p.z-cam[2])>260)continue;
-   const fade=p.settled?Math.min(1,Math.max(0,(p.restLife-p.settledAge)/.7)):1;
+   const fade=p.settled?Math.min(1,Math.max(0,(p.restLife-p.settledAge)/1.2)):1;
    const size=p.size*fade;
    if(size<.025)continue;
    r.add?.('glassShard',p.x,p.y,p.z,size,.045*fade,size*p.aspect,p.color,p.ry,p.rx,p.rz,'plain');
