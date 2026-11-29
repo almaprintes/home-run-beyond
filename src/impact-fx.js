@@ -1,5 +1,5 @@
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.83';
-import {groundAt,buildingCore} from './world.js?v=0.77.83';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.84';
+import {groundAt,buildingCore} from './world.js?v=0.77.84';
 export const MAX_GLASS_SHARDS=84;
 
 // FX pequeños, ligados a la posición real del choque; sin texturas adicionales.
@@ -87,7 +87,8 @@ export class ImpactEffects{
  spawn({x=0,y=0,z=0,material='concrete',strength=20,normal={x:0,y:1,z:0},ballId=null}={}){
   const style=materialEffect(material),scale=fxStrength(strength);
   if(ballId==='nieve'&&scale>=.07)this.spawnSnowBurst({x,y,z,strength,normal});
-  if(ballId==='sol'){
+  if(ballId==='sol'&&material==='water'){this.spawnSteam({x,y,z,strength});}
+  else if(ballId==='sol'){
    if(scale>=.07)this.spawnSolarBurst({x,y,z,strength,normal});
    return;
   }
@@ -174,6 +175,14 @@ export class ImpactEffects{
    if(size<.025)continue;
    r.add?.('glassShard',p.x,p.y,p.z,size,.045*fade,size*p.aspect,p.color,p.ry,p.rx,p.rz,'plain');
   }
+ }
+ spawnSteam({x,y,z,strength=20,count=null}){
+  const power=fxStrength(strength),seed=this.seed++,n=count??Math.round(10+8*power);
+  for(let i=0;i<n;i++){
+   const a=hash(i+2,seed)*Math.PI*2,r=hash(i+21,seed)*1.6;
+   this.particles.push({x:x+Math.cos(a)*r,y:y+.18,z:z+Math.sin(a)*r,vx:Math.cos(a)*.65,vy:1.8+hash(i+31,seed)*2.2,vz:Math.sin(a)*.65,age:0,life:1.35+hash(i+47,seed)*1.05,gravity:-.35,kind:'steam',color:'#e5eced',size:2+hash(i+53,seed)*2,material:'water'});
+  }
+  if(this.particles.length>90)this.particles.splice(0,this.particles.length-90);
  }
  addSolarParticle(x,y,z,vx,vy,vz,life,size,seed,index,flame){
   this.particles.push({x,y,z,vx,vy,vz,age:0,life,gravity:flame?-3:9,kind:flame?'flame':'ember',color:['#fff1a2','#ffcc4b','#ff8427','#f64b1d'][Math.floor(hash(index+71,seed)*4)],size,material:'solar'});
@@ -274,7 +283,12 @@ export class ImpactEffects{
    const t=f.age/f.life,r=Math.max(.8,Math.min(5,f.size*(1-t)*Math.min(1.4,24/Math.sqrt(p.depth))));
    ctx.save();ctx.globalAlpha=Math.max(0,(1-t)*(f.kind==='soft'?.33:.76));
    ctx.fillStyle=f.color;ctx.beginPath();
-   if(f.kind==='snowPuff'){
+   if(f.kind==='steam'){
+    const radius=Math.max(3,Math.min(25,f.size*(2.5+5*t)*Math.min(1.4,24/Math.sqrt(p.depth))));
+    ctx.globalAlpha=(1-t)*.48;
+    if(ctx.createRadialGradient){const fog=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,radius);fog.addColorStop(0,'rgba(245,250,251,.95)');fog.addColorStop(.48,'rgba(218,229,232,.55)');fog.addColorStop(1,'rgba(211,224,228,0)');ctx.fillStyle=fog;}
+    ctx.arc(p.x,p.y,radius,0,Math.PI*2);
+   }else if(f.kind==='snowPuff'){
     const radius=Math.max(2,Math.min(13,f.size*(2.4+3*t)*Math.min(1.4,24/Math.sqrt(p.depth))));
     ctx.globalAlpha=(1-t)*.30;
     if(ctx.createRadialGradient){

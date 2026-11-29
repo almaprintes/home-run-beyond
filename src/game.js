@@ -1,20 +1,20 @@
-import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.83';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.83';
-import {drawWorld,groundAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.83';
-import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.83';
-import {CAR_REWARD,GULL_REWARD,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,qualityNames,clamp} from './logic.js?v=0.77.83';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.83';
-import {GameAudio} from './audio.js?v=0.77.83';
-import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.83';
-import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.83';
-import {BatterSprites} from './sprites.js?v=0.77.83';
-import {bakedAssetUrl} from './baked-assets.js?v=0.77.83';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.83';
-import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.83';
-import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.83';
-import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.83';
-import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.83';
-import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.83';
+import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.84';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.84';
+import {drawWorld,groundAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.84';
+import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.84';
+import {CAR_REWARD,GULL_REWARD,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,qualityNames,clamp} from './logic.js?v=0.77.84';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.84';
+import {GameAudio} from './audio.js?v=0.77.84';
+import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.84';
+import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.84';
+import {BatterSprites} from './sprites.js?v=0.77.84';
+import {bakedAssetUrl} from './baked-assets.js?v=0.77.84';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.84';
+import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.84';
+import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.84';
+import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.84';
+import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.84';
+import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.84';
 const el=id=>document.getElementById(id);
 // Rozamiento continuo por segundo: una cola de rodadura algo más larga,
 // independiente de los FPS, sin alterar el vuelo ni la pérdida al rebotar.
@@ -604,10 +604,12 @@ export class BaseballGame{
   if(!b||this.state!=='flight')return;
   const radius=1.45,prev={x:b.x,y:b.y,z:b.z};
   b.impactAge=(b.impactAge??99)+dt;
+  if(b.waterState){this.advanceWaterBall(dt);return;}
   b.vy-=9.81*dt;
   const next={x:b.x+b.vx*dt,y:b.y+b.vy*dt,z:b.z+b.vz*dt};
   const buildingHit=traceBuildingCollision(prev,next,radius,this.brokenWindows);
   const fountainHit=traceFountainCollision(prev,next,radius);
+  const statueHit=traceChampionStatueCollision(prev,next,radius);
   const boundaryHit=traceSideBoundary(prev,next,radius);
   const containerHit=traceStadiumContainerCollision(prev,next,radius);
   const fenceHit=traceStadiumFenceCollision(prev,next,radius);
@@ -615,7 +617,7 @@ export class BaseballGame{
   const gullHit=traceAirTraffic(prev,next,trafficStart,trafficEnd,radius,this.gullHits,b.hitGulls);
   // Resolver el primer contacto real de la trayectoria, no un solapamiento
   // del siguiente fotograma: edificios, muros y contenedores compiten por t.
-  const hit=[buildingHit,fountainHit,boundaryHit,containerHit,fenceHit,carHit,gullHit].filter(Boolean)
+  const hit=[buildingHit,fountainHit,statueHit,boundaryHit,containerHit,fenceHit,carHit,gullHit].filter(Boolean)
    .reduce((first,candidate)=>!first||candidate.t<first.t?candidate:first,null);
   let touching=false;
   if(hit?.kind==='gull'){
@@ -705,13 +707,14 @@ export class BaseballGame{
    b.lastCollision=stadiumHit?(n.y>.5?'REBOTE EN CONTENEDOR':'CHOQUE CON CONTENEDOR'):
     hit.kind?.startsWith('stadium-fence-')?'CHOQUE CON VALLA':
     hit.kind==='fountain-stone'?'CHOQUE CON FUENTE':
+    hit.kind==='champion-statue'?'CHOQUE CON ESTATUA':
     sideHit?'CHOQUE CON '+hit.obstacle.toUpperCase():
     hit.kind==='interior-floor'?'REBOTE EN SUELO INTERIOR':
     n.y>.5?(mat==='rubber'?'TEJADO DE GOMA':'REBOTE EN TEJADO'):
     hit.kind==='vent'?'CASETA DE AZOTEA':'CHOQUE CON FACHADA';
    if(!slabRolling&&inward>(roofTop?.9:1)){
     if(roofTop)b.bounceVisual=1;
-    if(!sideHit&&hit.kind!=='fountain-stone'&&hit.kind!=='interior-floor'&&!hit.kind?.startsWith('stadium-fence-')&&n.y>.5)(b.encounters??={}).roof=true;
+    if(!sideHit&&hit.kind!=='fountain-stone'&&hit.kind!=='champion-statue'&&hit.kind!=='interior-floor'&&!hit.kind?.startsWith('stadium-fence-')&&n.y>.5)(b.encounters??={}).roof=true;
     b.impactAge=0;b.impactMaterial=mat;
     b.bounces++;
     onSpinImpact(b,n,mat);
@@ -740,6 +743,9 @@ export class BaseballGame{
    const type=ground.type;
    const wet=type==='water'||type==='swamp'||type==='puddle';
    const incomingSpeed=Math.hypot(b.vx,b.vy,b.vz);
+   if(type==='water'){
+    this.enterDeepWater(ground,dt,incomingSpeed);return;
+   }
    if(wet){
     (b.encounters??={}).water=true;
     if(type==='swamp')(b.encounters??={}).swamp=true;
@@ -801,6 +807,53 @@ export class BaseballGame{
     this.finishShot();return;
    }
   }else b.restTime=0;
+ }
+ // Deep water: buoyant beach ball versus compact sinking balls.
+ // Shallow puddles and swamp retain the established ground behaviour.
+ enterDeepWater(ground,dt,incomingSpeed){
+  const b=this.ball,r=1.45,beach=this.save?.equippedBall==='playa',solar=this.save?.equippedBall==='sol';
+  const inward=Math.max(0,-b.vy);
+  (b.encounters??={}).water=true;b.lastCollision='¡AL AGUA!';b.impactMaterial='water';b.impactAge=0;
+  if(inward>1.2||!b.waterContact){
+   onSpinImpact(b,{x:0,y:1,z:0},'water');
+   this.emitCollision('water',{x:b.x,y:ground.y+.05,z:b.z},Math.max(2,incomingSpeed),{x:0,y:1,z:0});
+  }
+  b.waterContact=true;
+  if(beach&&inward>2){
+   b.vx*=.79;b.vz*=.79;b.vy=Math.min(15,inward*.53);b.y=ground.y+r+.001;
+   b.bounces++;b.bounceVisual=1;b.wetTime=0;b.spinContact=false;return;
+  }
+  b.vx*=beach?.75:.035;b.vz*=beach?.75:.035;b.vy=0;
+  b.waterState={mode:beach?'float':'sink',surface:ground.y,age:0,steamClock:0,submerged:false};
+  b.wetTime=dt;b.spinContact=true;
+  if(solar)b.lastCollision='¡MINI SOL AL AGUA!';
+ }
+ advanceWaterBall(dt){
+  const b=this.ball,w=b.waterState,r=1.45,prev={x:b.x,y:b.y,z:b.z},floating=w.mode==='float';
+  w.age+=dt;b.wetTime=(b.wetTime||0)+dt;this.simElapsed=(this.simElapsed||0)+dt;
+  const drag=floating?1.75:4.2,ret=Math.exp(-drag*dt),travel=(1-ret)/drag;
+  const next={x:clamp(b.x+b.vx*travel,WORLD_CENTER_X-WORLD_HALF_WIDTH+r,WORLD_CENTER_X+WORLD_HALF_WIDTH-r),y:b.y,z:b.z+b.vz*travel};
+  const obstacle=traceFountainCollision(prev,next,r)||traceChampionStatueCollision(prev,next,r);
+  if(obstacle){b.vx=0;b.vz=0;}else{b.x=next.x;b.z=next.z;b.vx*=ret;b.vz*=ret;}
+  const ground=groundAt(b.x,b.z);
+  if(ground.type!=='water'){
+   b.waterState=null;b.wetTime=0;b.waterContact=false;b.y=Math.max(b.y,ground.y+r);b.vy=0;return;
+  }
+  w.surface=ground.y;
+  if(floating){
+   b.y=w.surface+r*(.56+.44*Math.exp(-w.age*4))+.065*Math.sin(w.age*6)*Math.exp(-w.age);
+   b.vy=0;b.lastCollision='¡FLOTANDO!';
+  }else{
+   b.y=w.surface+r-Math.min(2*r+.12,w.age*1.25);
+   b.vy=0;w.submerged=b.y+r<=w.surface;
+   if(this.save?.equippedBall==='sol'&&!this.save?.reducedEffects){
+    w.steamClock+=dt;if(w.steamClock>=.17){w.steamClock%=.17;this.impactFX?.spawnSteam?.({x:b.x,y:w.surface+.05,z:b.z,strength:12,count:2});}
+   }
+  }
+  b.maxZ=Math.max(b.maxZ||0,b.z);b.spinContact=true;integratePhysicalSpin(b,prev,dt,true,'water');
+  if((floating?w.age>=.55&&Math.hypot(b.vx,b.vz)<.20:w.submerged&&w.age>=2.4)){
+   b.vx=b.vy=b.vz=0;this.finishShot();
+  }
  }
  finishShot(){if(this.state!=='flight')return;this.clearTransientToast();this.audio?.stopFlightWind?.();this.launchView=false;this.launchCamera=null;this.clearEncounterReward?.();const b=this.ball;freezeBallSpin(b);this.state='rest';el('pitch-surface').hidden=true;const reward=settleShot(this.save,forwardDistance(b),{gull:b.encounters?.gull===true,gulls:b.hitGulls?.size||0,cars:b.hitCars?.size||0});
  const newly=recordDiscoveryShot(this.save,{quality:this.pendingShot?.quality,record:reward.record,
@@ -878,7 +931,7 @@ export class BaseballGame{
    // rolling topspin, including small airborne hops between bounces.
    if(this.state==='flight'){
     advanceVisualSpin(this.ball,dt);
-    if(this.save?.equippedBall==='sol'&&!this.save?.reducedEffects)this.impactFX?.spawnSolarTrail(this.ball,dt);
+    if(this.save?.equippedBall==='sol'&&!this.ball.waterState&&!this.save?.reducedEffects)this.impactFX?.spawnSolarTrail(this.ball,dt);
     if(this.save?.equippedBall==='nieve'&&!this.save?.reducedEffects)this.impactFX?.spawnSnowTrail(this.ball,dt);
    }
    this.launchView=this.state==='flight'&&!!this.launchCamera&&this.liveSeconds<LAUNCH_VIEW_SECONDS;

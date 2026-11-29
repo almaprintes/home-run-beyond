@@ -1,8 +1,9 @@
-import {lerp} from './engine.js?v=0.77.83';
-import {drawGulls} from './gulls.js?v=0.77.83';
-import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.83';
-import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS} from './traffic.js?v=0.77.83';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt} from './biomes.js?v=0.77.83';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.84';
+import {lerp} from './engine.js?v=0.77.84';
+import {drawGulls} from './gulls.js?v=0.77.84';
+import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.84';
+import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS} from './traffic.js?v=0.77.84';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt} from './biomes.js?v=0.77.84';
 // Mundo entero dibujado con primitivas low-poly, sin ningún asset externo.
 const PI=Math.PI;
 export const rand=(a,b=0)=>{let n=Math.sin(a*127.1+b*311.7+26.63)*43758.5453;return n-Math.floor(n)};
@@ -36,6 +37,17 @@ export function wetAreaAt(x,z){
  return null;
 }
 export const FOUNTAIN=Object.freeze({x:90,z:1110,width:24,depth:20,waterY:.10});
+export function traceChampionStatueCollision(from,to,radius=1.45){
+ if(!from||!to||Math.min(from.y,to.y)>CHAMPION_STATUE.height+radius||Math.min(from.x,to.x)>126+radius||Math.max(from.x,to.x)<114-radius||Math.min(from.z,to.z)>1116+radius||Math.max(from.z,to.z)<1104-radius)return null;
+ let nearest=null;
+ for(const box of CHAMPION_COLLIDERS){const hit=sweptSphereBox(from,to,radius,box);if(!hit)continue;const n=hit.normal;if((to.x-from.x)*n.x+(to.y-from.y)*n.y+(to.z-from.z)*n.z>=0)continue;if(!nearest||hit.t<nearest.t)nearest=hit;}
+ return nearest;
+}
+export function championStatueObscuresPoint(cam,point){
+ if(!cam||!point)return false;const from=Array.isArray(cam)?{x:cam[0],y:cam[1],z:cam[2]}:cam;
+ if(Math.min(from.x,point.x)>126||Math.max(from.x,point.x)<114||Math.min(from.z,point.z)>1116||Math.max(from.z,point.z)<1104||Math.min(from.y,point.y)>16.2)return false;
+ return CHAMPION_COLLIDERS.some(box=>segmentBlockedByBox(cam,point,box));
+}
 export function fountainWaterAt(x,z){
  return Math.abs(x-FOUNTAIN.x)<10&&Math.abs(z-FOUNTAIN.z)<8;
 }
@@ -465,6 +477,9 @@ export function surfaceBelowBall(ball){
   const top=p.y+p.h/2;
   if(Math.abs(x-p.x)<=p.w/2&&Math.abs(z-p.z)<=p.d/2&&top<=y+1.5&&top>floor.y)floor={y:top,type:'concrete'};
  }
+ for(const box of CHAMPION_COLLIDERS){
+  if(x>=box.min[0]&&x<=box.max[0]&&z>=box.min[2]&&z<=box.max[2]&&box.max[1]<=y+1.5&&box.max[1]>floor.y)floor={y:box.max[1],type:box.material};
+ }
  // Las cubiertas de estos contenedores reciben las sombras a su altura.
  if(z>-15&&z<155)for(const container of STADIUM_CONTAINERS){
   if(Math.abs(x-container.x)>11||Math.abs(z-container.z)>11)continue;
@@ -813,7 +828,7 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
   if(focusBall&&treeObscuresBall(cam,focusBall,x,z,32))r.setLayer?.('ghost');
   r.cone(x,y+11,z,20,32,'#879a74');r.setLayer?.('opaque');
  }}}}
- if(Math.abs(viewZ-FOUNTAIN.z)<coverage.detail+160)drawFountain(r,time);
+ if(Math.abs(viewZ-FOUNTAIN.z)<coverage.detail+160){drawFountain(r,time);drawChampionStatue(r);}
  drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree);
  drawSideBoundaries(r,viewZ,viewY);
  // Una vista al horizonte no tiene por qué cargar el mundo completo.
@@ -1016,6 +1031,6 @@ export function drawWorld(r,cam,game){
  // El apuntado se dibuja en la brújula del HUD: no hay flechas en el estadio.
  }
  if(game.ball&&['flight','landing','rest'].includes(game.state)||game.ball&&game.state==='orbit'){const b=game.ball;
-  if(!game.sprites?.ballLoaded&&!stadiumContainersObscurePoint(cam,b))drawBaseball(r,b.x,b.y,b.z,b.spin?.angle||0);
+  if(!game.sprites?.ballLoaded&&!stadiumContainersObscurePoint(cam,b)&&!championStatueObscuresPoint(cam,b)&&!b.waterState?.submerged)drawBaseball(r,b.x,b.y,b.z,b.spin?.angle||0);
  }
 }
