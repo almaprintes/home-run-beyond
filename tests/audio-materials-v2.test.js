@@ -46,7 +46,7 @@ test('audio de bate y materiales usa buffers de ruido filtrado, no pitidos de os
 
 test('mundo sin z-fighting de césped superpuesto y con las nuevas superficies',()=>{
  const world=readFileSync(new URL('../src/world.js',import.meta.url),'utf8');
- assert.match(world,/r\.field\(WORLD_CENTER_X,worldHeight\(WORLD_CENTER_X,zz\)-\.18,zz,WORLD_WIDTH,50\.3,/);
+ assert.match(world,/r\.field\(WORLD_CENTER_X,worldHeight\(WORLD_CENTER_X,mz\)-\.18,mz,WORLD_WIDTH,p\.z1-p\.z0,/);
  assert.doesNotMatch(world,/r\.field\(0,h-\.22,mid,300,199/);
  assert.match(world,/r\.field\(0,\.15,z,285,11/);
  assert.match(world,/setMaterial\?\.\(rand\(idx\*17,row\*13\)<\.60\?'plaster':'brick'\)/);
