@@ -1,5 +1,5 @@
-import {BaseballGame} from './game.js?v=0.77.84';
-import {installWorldStudio} from './world-studio.js?v=0.77.84';
+import {BaseballGame} from './game.js?v=0.77.85';
+import {installWorldStudio} from './world-studio.js?v=0.77.85';
 const game=new BaseballGame();
 installWorldStudio(game);
 // Exponer diagnóstico en ?debug=1 para pruebas, sin contaminar el modo jugador.

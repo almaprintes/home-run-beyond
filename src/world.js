@@ -1,9 +1,9 @@
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.84';
-import {lerp} from './engine.js?v=0.77.84';
-import {drawGulls} from './gulls.js?v=0.77.84';
-import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.84';
-import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS} from './traffic.js?v=0.77.84';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt} from './biomes.js?v=0.77.84';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.85';
+import {lerp} from './engine.js?v=0.77.85';
+import {drawGulls} from './gulls.js?v=0.77.85';
+import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.85';
+import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.85';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt} from './biomes.js?v=0.77.85';
 // Mundo entero dibujado con primitivas low-poly, sin ningún asset externo.
 const PI=Math.PI;
 export const rand=(a,b=0)=>{let n=Math.sin(a*127.1+b*311.7+26.63)*43758.5453;return n-Math.floor(n)};
@@ -700,6 +700,47 @@ export function groundVisualMaterial(z){
  return selected.ground==='sand'?'dirt':selected.ground==='rock'?'concrete':
         selected.ground==='snow'?'plain':'grass';
 }
+// Cut the visual wall only. traceSideBoundary remains an unbroken physics plane.
+export function tunnelWallSections(z,depth=32.15){
+ const lo=z-depth/2,hi=z+depth/2,parts=[];
+ let cursor=lo;
+ for(const roadZ of ROAD_CENTERS){
+  const a=Math.max(lo,roadZ-TUNNEL_HALF_WIDTH),b=Math.min(hi,roadZ+TUNNEL_HALF_WIDTH);
+  if(b<=a)continue;
+  if(a>cursor)parts.push({z:(cursor+a)/2,d:a-cursor,bottom:0});
+  parts.push({z:(a+b)/2,d:b-a,bottom:TUNNEL_HEIGHT});
+  cursor=b;
+ }
+ if(cursor<hi)parts.push({z:(cursor+hi)/2,d:hi-cursor,bottom:0});
+ return parts;
+}
+export function drawRoadTunnel(r,roadZ,side){
+ const edge=WORLD_CENTER_X+side*WORLD_HALF_WIDTH,depth=TUNNEL_DEPTH,half=TUNNEL_HALF_WIDTH,h=TUNNEL_HEIGHT;
+ const x=edge+side*depth/2;
+ r.setLayer?.('solid');
+ r.setMaterial?.('asphalt');r.box(x,.035,roadZ,depth,.09,28,'#364f5c');
+ r.setMaterial?.('plain');
+ // A short physical-looking corridor; cars are hidden by depth, not fading.
+ r.box(x,h+.32,roadZ,depth,.64,half*2,'#303e46');
+ r.box(x,h/2,roadZ-half-.4,depth,h,.8,'#47545b');
+ r.box(x,h/2,roadZ+half+.4,depth,h,.8,'#47545b');
+ r.box(edge+side*(depth-.2),h/2,roadZ,.5,h,half*2,'#141b22');
+ r.box(x,.16,roadZ,depth,.06,1.1,'#d1b88a');
+ r.setMaterial?.('concrete');
+ const face=edge-side*.20;
+ for(const k of [-1,1]){
+  r.box(face,h/2,roadZ+k*(half+.85),1.3,h+1.4,1.7,'#c1c4bd');
+  r.box(face, h-.65,roadZ+k*(half-.5),1.35,2.1,2.1,'#a6aaa4',0,k*.64);
+ }
+ r.box(face,h+.7,roadZ,1.45,1.4,half*2+3.4,'#b9bdb8');
+ r.setMaterial?.('plain');
+ r.box(face-side*.06,h+1.50,roadZ,1.6,.30,half*2+4,'#516672');
+ for(const k of [-1,1]){
+  r.box(edge+side*2,h-.23,roadZ+k*6.0,2,.14,2.4,'#fff0b5');
+  r.box(edge+side*9,h-.23,roadZ+k*6.0,2,.14,2.4,'#fff0b5');
+ }
+ r.setLayer?.('opaque');r.setMaterial?.('plain');
+}
 // Paredes contextuales: x fijo ±300, transición de color y altura por smoothstep.
 export function drawSideBoundaries(r,viewZ,viewY=0){
  const coverage=terrainCoverage(viewZ,viewY);
@@ -712,10 +753,10 @@ export function drawSideBoundaries(r,viewZ,viewY=0){
    const edge=WORLD_CENTER_X+side*WORLD_HALF_WIDTH;
    const x=edge+side*profile.thickness/2,h=profile.height;
    r.setMaterial?.(profile.material);
-   r.box(x,h/2,z,profile.thickness,h,32.15,profile.color);
+   for(const p of tunnelWallSections(z)){if(h>p.bottom)r.box(x,(h+p.bottom)/2,p.z,profile.thickness,h-p.bottom,p.d,profile.color);}
    r.setMaterial?.('plain');
    r.box(x,h+.65,z,profile.thickness+1,1.15,32,profile.trim);
-   if(Math.abs(z-viewZ)>coverage.detail+170)continue;
+   if(Math.abs(z-viewZ)>coverage.detail+170||ROAD_CENTERS.some(roadZ=>Math.abs(z-roadZ)<30))continue;
    // Alternar detalles viejos/nuevos en la transición evita un corte decorativo.
    const decor=rand(j*13,side*73)<profile.blend?profile.decorTo:profile.decorFrom;
    if(decor==='stands')r.box(x,h*.75,z,profile.thickness+3,4,23,'#385668');
@@ -729,6 +770,7 @@ export function drawSideBoundaries(r,viewZ,viewY=0){
    }else if(decor==='cliff')r.box(x-side*(profile.thickness*.22),h*.46,z+8,6,h*.22,14,profile.trim);
   }
  }
+ for(const roadZ of ROAD_CENTERS)if(roadZ>=first*32-32&&roadZ<=last*32+64)for(const side of [-1,1])drawRoadTunnel(r,roadZ,side);
  r.setMaterial?.('plain');
 }
 function drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree){
@@ -802,7 +844,7 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
    }
    if(Math.abs(mid-viewZ)>coverage.detail+160)continue;
    if(chunk*200<1750&&(chunk+1)*200>1620){for(let x=-220;x<=220;x+=36)r.box(x,.035,1660+((x%4)*8),13,.025,2,'#9adfea');for(let i=0;i<4;i++){let xx=-250+i*155+Math.sin(time*.32+i)*24;r.box(xx,1.1,1690+i*6,11,2,6,'#f4e5c8');r.box(xx,2.8,1690+i*6,4,2,4,'#d06f64');r.pole(xx+4,6,1690+i*6,.2,7,'#fff5d5')}}
-   if(chunk>0&&roadAt(chunk*200+65)){road(r,WORLD_CENTER_X,chunk*200+65,560,24);for(let x=-270;x<270;x+=32)r.box(x,.16,chunk*200+65,13,.06,1.5,'#f5cf92');
+   if(chunk>0&&roadAt(chunk*200+65)){road(r,WORLD_CENTER_X,chunk*200+65,WORLD_WIDTH,28);for(let x=WORLD_CENTER_X-WORLD_HALF_WIDTH+8;x<WORLD_CENTER_X+WORLD_HALF_WIDTH-7;x+=32)r.box(x,.16,chunk*200+65,13,.06,1.5,'#f5cf92');
     // Los coches 3D se dibujan después del terreno y comparten su prueba de profundidad.
    }
  }

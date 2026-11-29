@@ -6,6 +6,7 @@ import {TRAFFIC_VEHICLES,ROAD_CENTERS,TRAFFIC_HALF_SPAN,roadTraffic,
 import {opaqueBaseballPixels,BALL_SURFACE_SIZE,BatterSprites} from '../src/sprites.js';
 import {BaseballGame,groundRollRetention} from '../src/game.js';
 import {groundAt} from '../src/world.js';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from '../src/biomes.js';
 
 test('seis coches procedimentales 3D, sin sprites ni vehículos de TDR',()=>{
  assert.equal(TRAFFIC_VEHICLES.length,6);
@@ -34,11 +35,11 @@ test('dos sentidos, carriles rectos y rodadura física independiente de los FPS'
   assert.equal(before.length,6);
   for(let i=0;i<6;i++){
    const a=before[i],b=after[i];
-   assert.ok(a.x>=-TRAFFIC_HALF_SPAN&&a.x<TRAFFIC_HALF_SPAN);
+   assert.ok(a.x>=WORLD_CENTER_X-TRAFFIC_HALF_SPAN&&a.x<WORLD_CENTER_X+TRAFFIC_HALF_SPAN);
    assert.equal(b.z,a.z);
    assert.equal(a.dir,i%2===0?1:-1);
    assert.ok(a.speed>=12&&a.speed<=25);
-   assert.ok(Math.abs(wrap(a.x+TRAFFIC_HALF_SPAN+a.dir*a.speed*.01,span)-TRAFFIC_HALF_SPAN-b.x)<1e-8);
+   assert.ok(Math.abs(WORLD_CENTER_X+wrap(a.x-WORLD_CENTER_X+TRAFFIC_HALF_SPAN+a.dir*a.speed*.01,span)-TRAFFIC_HALF_SPAN-b.x)<1e-8);
    assert.equal(a.wheelSpeed,a.speed/a.radius);
    const spin=wrap(b.wheelAngle-a.wheelAngle,Math.PI*2);
    const expected=wrap(-a.speed*.01/a.radius,Math.PI*2);
@@ -87,7 +88,8 @@ test('cada vehículo tiene carrocería 3D, lunas, techo, cuatro neumáticos y ll
  const far={...right,x:200,z:500};
  assert.equal(drawProceduralTraffic(r,[far],[0,9,265]),1);
  assert.equal(calls.slice(countBefore).filter(c=>c[1]==='carRim').length,0,'LOD de ruedas lejanas');
- assert.equal(drawProceduralTraffic(r,[{...right,x:300}],[0,9,265]),0);
+ assert.equal(drawProceduralTraffic(r,[{...right,x:300}],[0,9,265]),1);
+ assert.equal(drawProceduralTraffic(r,[{...right,x:WORLD_CENTER_X+TRAFFIC_HALF_SPAN-.1}],[0,9,265]),0);
 });
 test('el cuero de la pelota se extiende hasta el borde de la copia UV sin agujeros',()=>{
  const w=24,h=24,source=new Uint8ClampedArray(w*h*4);

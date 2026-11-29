@@ -1,3 +1,4 @@
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.85';
 // Tráfico propio de Home Run Beyond: automóviles PROCEDIMENTALES en 3D.
 // Ni sprites cenitales ni imágenes importadas de Top Down RACE.
 // Calzada transversal al vuelo (+/-X). Eje del vehículo: X, rueda: Z.
@@ -10,8 +11,12 @@ export const TRAFFIC_VEHICLES=Object.freeze([
  {id:'sedan_negro',kind:'sedan',color:'#292d38',length:8.1,width:3.65,radius:.96}
 ]);
 export const ROAD_CENTERS=Object.freeze([265,465,665,865,1065,1265,1465,1865]);
-// El punto de reciclaje queda fuera de la calzada, cuyo límite es +/-280.
-export const TRAFFIC_HALF_SPAN=322;
+// Cars travel through both portals before being recycled behind the tunnel caps.
+export const TUNNEL_DEPTH=16;
+export const TRAFFIC_HALF_SPAN=WORLD_HALF_WIDTH+TUNNEL_DEPTH+9;
+export const TUNNEL_HALF_WIDTH=12;
+export const TUNNEL_HEIGHT=8;
+export function trafficInTunnelRange(car){return Math.abs(car.x-WORLD_CENTER_X)-car.length/2<=WORLD_HALF_WIDTH+TUNNEL_DEPTH;}
 const TAU=Math.PI*2,wrap=(n,span)=>((n%span)+span)%span;
 export function roadTraffic(roadZ,elapsedSeconds){
  if(!ROAD_CENTERS.includes(roadZ))return [];
@@ -22,7 +27,7 @@ export function roadTraffic(roadZ,elapsedSeconds){
   // This guarantees clearance at every time, including offscreen recycling.
   const speed=14+lane*3+(Math.floor(roadZ/200)%3)*1.5;
   const offset=Math.floor(i/2)*(TRAFFIC_HALF_SPAN*2/3)+lane*91+Math.floor(roadZ/200)*67;
-  const x=wrap(offset+dir*t*speed,TRAFFIC_HALF_SPAN*2)-TRAFFIC_HALF_SPAN;
+  const x=WORLD_CENTER_X+wrap(offset+dir*t*speed,TRAFFIC_HALF_SPAN*2)-TRAFFIC_HALF_SPAN;
   const car=TRAFFIC_VEHICLES[(i+Math.floor(roadZ/200))%TRAFFIC_VEHICLES.length];
   cars.push({...car,x,z:roadZ+(lane===0?-5.5:5.5),dir,speed,lane,roadZ,
    // Ángulo local alrededor del eje Z: v=r*omega. R_y(pi) invierte
@@ -107,7 +112,7 @@ export function traceTrafficCollision(from,to,t0,t1,radius=1.45,physicsDt=t1-t0)
   for(const car of cars){
    const endX=car.x+car.dir*car.speed*Math.max(0,t1-t0);
    // Recycling is outside the rendered road; never sweep across a teleport.
-   if(Math.min(Math.abs(car.x),Math.abs(endX))>284)continue;
+   if(Math.min(car.x,endX)-car.length/2>WORLD_CENTER_X+WORLD_HALF_WIDTH+radius||Math.max(car.x,endX)+car.length/2<WORLD_CENTER_X-WORLD_HALF_WIDTH-radius)continue;
    if(Math.min(from.x,to.x)>Math.max(car.x,endX)+car.length*.5+radius||
       Math.max(from.x,to.x)<Math.min(car.x,endX)-car.length*.5-radius)continue;
    const hit=traceVehicleCollision(from,to,car,car.x,endX,radius);
@@ -135,7 +140,7 @@ export function drawProceduralTraffic(r,vehicles,cam=[0,15,0]){
  r.setMaterial?.('plain');
  for(const car of vehicles||[]){
   // Recorte 3D independiente de la tasa de fotogramas; LOD mecánico cercano.
-  if(Math.abs(car.x)>284||Math.abs(car.x-cam[0])>320||Math.abs(car.z-cam[2])>425)continue;
+  if(!trafficInTunnelRange(car)||Math.abs(car.x-cam[0])>640||Math.abs(car.z-cam[2])>425)continue;
   const x=car.x,z=car.z,L=car.length,W=car.width,dir=car.dir,
    yaw=dir===1?0:Math.PI,wheelY=car.radius+.14,
    wheelSpan=L*.306,thick=.46;

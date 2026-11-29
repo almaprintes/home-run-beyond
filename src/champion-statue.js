@@ -8,7 +8,8 @@ function form(shape,x,y,z,w,h,d,color,material='metal',solid=false,rz=0,rx=0){
 const S=(x,y,z,w,h,d,c=bronze,solid=false,rz=0,rx=0)=>form('baseball',x,y,z,w,h,d,c,'metal',solid,rz,rx);
 const B=(x,y,z,w,h,d,c=dark,solid=false,rz=0)=>form('box',x,y,z,w,h,d,c,'metal',solid,rz);
 const P=(y,w,h,c,material='metal',solid=false)=>form('monumentRing',0,y,0,w,h,w,c,material,solid);
-P(.25,11,.5,marble,'concrete',true);P(.58,10.7,.16,gold);P(1.18,10.1,1.05,marble,'concrete',true);P(1.78,10.4,.16,gold);P(2.01,8.9,.30,marble,'concrete',true);P(2.19,8.9,.10,gold);
+// Extend the bottom into the rendered paving (-.18) and overlap the tiers.
+P(.12,11,.64,marble,'concrete',true);P(.51,10.7,.20,gold,'metal',true);P(1.12,10.1,1.14,marble,'concrete',true);P(1.76,10.4,.18,gold,'metal',true);P(2.01,8.9,.34,marble,'concrete',true);P(2.20,8.9,.12,gold,'metal',true);
 B(0,1.22,-5.02,4.6,.77,.18,gold);B(0,1.22,-5.13,4.35,.60,.06,'#946535');
 const glyphs={C:['111','100','100','100','111'],H:['101','101','111','101','101'],A:['010','101','111','101','101'],M:['101','111','111','101','101'],P:['110','101','110','100','100'],I:['111','010','010','010','111'],O:['111','101','101','101','111'],N:['101','111','111','111','101']};
 for(let j=0;j<8;j++){const rows=glyphs['CHAMPION'[j]];for(let y=0;y<5;y++)for(let x=0;x<3;x++)if(rows[y][x]==='1')B(-1.91+j*.54+x*.13,1.47-y*.105,-5.18,.105,.086,.035,'#382921');}
