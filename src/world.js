@@ -947,7 +947,8 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
       const bandRect={x0:WORLD_CENTER_X-WORLD_HALF_WIDTH,x1:WORLD_CENTER_X+WORLD_HALF_WIDTH,z0:zz-25.15,z1:zz+25.15};
       let pieces=[bandRect];
       for(const c of ROAD_CENTERS)pieces=pieces.flatMap(p=>subtractRect(p,{...bandRect,z0:c-14,z1:c+14}));
-      for(const p of pieces){
+      for(const p of pieces){const mz=(p.z0+p.z1)/2;
+       if(!RURAL_LANES.some(l=>p.z0<l.z1&&p.z1>l.z0)){r.field(WORLD_CENTER_X,worldHeight(WORLD_CENTER_X,mz)-.18,mz,WORLD_WIDTH,p.z1-p.z0,terrainBaseColor(mz),0,groundVisualMaterial(mz));continue;}
        let tiles=[p];for(const l of RURAL_LANES)tiles=tiles.flatMap(q=>subtractRect(q,{x0:l.x-l.w/2,x1:l.x+l.w/2,z0:l.z0,z1:l.z1}));
        for(const q of tiles){const mz=(q.z0+q.z1)/2,mx=(q.x0+q.x1)/2;
         if(q.x0===bandRect.x0&&q.x1===bandRect.x1)r.field(WORLD_CENTER_X,worldHeight(WORLD_CENTER_X,mz)-.18,mz,WORLD_WIDTH,q.z1-q.z0,terrainBaseColor(mz),0,groundVisualMaterial(mz));
