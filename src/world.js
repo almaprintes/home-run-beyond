@@ -28,7 +28,11 @@ export function riverBanks(x){
 export function riverAt(z,x=0){const [a,b]=riverBanks(x);return z>a&&z<b&&Math.abs(x-WORLD_CENTER_X)<RIVER_HALF_WIDTH}
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
-export const RURAL_LANES=[{x:-125,z0:1850,z1:3200,w:42},{x:135,z0:1850,z1:3200,w:42}];
+// Short overlapping road sections follow two independent, gently winding routes.
+export const RURAL_LANES=Array.from({length:2},(_,i)=>Array.from({length:68},(_,j)=>{
+ const z0=1850+j*20,z1=z0+20,z=(z0+z1)/2,t=z-1850;
+ return {x:(i?145:-145)+Math.sin(t*.008+i*2)*32+Math.sin(t*.003+i)*18,z0,z1,w:32+9*Math.sin(t*.011+i)};
+})).flat();
 export function ruralLaneAt(x,z){return RURAL_LANES.some(p=>z>=p.z0&&z<=p.z1&&Math.abs(x-p.x)<=p.w/2);}
 function worldHeight(x,z){if(ruralLaneAt(x,z))return 0;if(z<1850||ROAD_CENTERS.some(c=>Math.abs(z-c)<=16))return 0;if(z<3600){const a=Math.sin(z*.004+x*.013)*.65+Math.sin(z*.015-x*.009)*.3;return Math.max(0,a*4)}return Math.max(0,(Math.sin(x*.009+z*.004)+Math.sin(x*.004-z*.007))*.8)}
 const WET_PATCHES=[
@@ -922,7 +926,7 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
  const cam=[viewX,viewY,viewZ];
  for(const lane of RURAL_LANES){
   const a=Math.max(lane.z0,viewZ-900),b=Math.min(lane.z1,viewZ+2400);
-  if(b>a)r.field(lane.x,.035,(a+b)/2,lane.w,b-a,'#686e70',0,'asphalt');
+  if(b>a){r.setMaterial?.('asphalt');r.box(lane.x,.035,(a+b)/2,lane.w,.09,b-a,'#364f5c');r.setMaterial?.('plain');}
  }
  const drawTree=(x,z,h,seed)=>{
   if(focusBall&&treeObscuresBall(cam,focusBall,x,z,h))r.setLayer?.('ghost');
@@ -949,7 +953,7 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
       for(const c of ROAD_CENTERS)pieces=pieces.flatMap(p=>subtractRect(p,{...bandRect,z0:c-14,z1:c+14}));
       for(const p of pieces){const mz=(p.z0+p.z1)/2;
        if(!RURAL_LANES.some(l=>p.z0<l.z1&&p.z1>l.z0)){r.field(WORLD_CENTER_X,worldHeight(WORLD_CENTER_X,mz)-.18,mz,WORLD_WIDTH,p.z1-p.z0,terrainBaseColor(mz),0,groundVisualMaterial(mz));continue;}
-       let tiles=[p];for(const l of RURAL_LANES)tiles=tiles.flatMap(q=>subtractRect(q,{x0:l.x-l.w/2,x1:l.x+l.w/2,z0:l.z0,z1:l.z1}));
+       let tiles=[p];for(const l of RURAL_LANES.filter(l=>p.z0<l.z1&&p.z1>l.z0))tiles=tiles.flatMap(q=>subtractRect(q,{x0:l.x-l.w/2,x1:l.x+l.w/2,z0:l.z0,z1:l.z1}));
        for(const q of tiles){const mz=(q.z0+q.z1)/2,mx=(q.x0+q.x1)/2;
         if(q.x0===bandRect.x0&&q.x1===bandRect.x1)r.field(WORLD_CENTER_X,worldHeight(WORLD_CENTER_X,mz)-.18,mz,WORLD_WIDTH,q.z1-q.z0,terrainBaseColor(mz),0,groundVisualMaterial(mz));
         else r.field(mx,worldHeight(mx,mz)-.18,mz,q.x1-q.x0,q.z1-q.z0,terrainBaseColor(mz),0,groundVisualMaterial(mz));}
@@ -962,7 +966,7 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
      if(chunk>=9)for(const p of terrainParcels(chunk)){
       const rect=bounds(p);let pieces=[rect];
       for(const c of ROAD_CENTERS)pieces=pieces.flatMap(q=>subtractRect(q,{...rect,z0:c-14,z1:c+14}));
-      pieces=pieces.flatMap(q=>subtractRect(q,{...rect,z0:RIVER_START,z1:RIVER_END}));for(const l of RURAL_LANES)pieces=pieces.flatMap(q=>subtractRect(q,{x0:l.x-l.w/2,x1:l.x+l.w/2,z0:l.z0,z1:l.z1}));
+      pieces=pieces.flatMap(q=>subtractRect(q,{...rect,z0:RIVER_START,z1:RIVER_END}));for(const l of RURAL_LANES.filter(l=>rect.z0<l.z1&&rect.z1>l.z0))pieces=pieces.flatMap(q=>subtractRect(q,{x0:l.x-l.w/2,x1:l.x+l.w/2,z0:l.z0,z1:l.z1}));
       for(const q of pieces){const mz=(q.z0+q.z1)/2;r.field((q.x0+q.x1)/2,worldHeight(WORLD_CENTER_X,mz)+p.offset,mz,q.x1-q.x0,q.z1-q.z0,p.color,0,p.material);}
      }
      else if(chunk===0)for(const p of terrainParcels(chunk)){
@@ -1016,10 +1020,10 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
     patch.type==='swamp'?'#779b75':'#8bcaca');
   r.setMaterial?.('plain');
  }
- if(viewZ>1800&&viewZ<6600){let startJ=Math.max(0,Math.floor((viewZ-500-1900)/70)),endJ=Math.floor((viewZ+500-1900)/70);for(let j=startJ;j<=endJ;j++){const z=1900+j*70;if(z>6100)continue;for(let i=-3;i<=3;i++){const x=i*80;const y=worldHeight(x,z);if(rand(i,j)>.28)drawTree(x,z,z>3600?12:8,i*99+j);
+ if(viewZ>1800&&viewZ<6600){let startJ=Math.max(0,Math.floor((viewZ-500-1900)/70)),endJ=Math.floor((viewZ+500-1900)/70);for(let j=startJ;j<=endJ;j++){const z=1900+j*70;if(z>6100)continue;for(let i=-3;i<=3;i++){const x=i*80+(rand(i*13,j*7)-.5)*48,zz=z+(rand(i*17,j*11)-.5)*40;const y=worldHeight(x,zz);if(ruralLaneAt(x,zz)||riverAt(zz,x)||roadAt(zz)||wetAreaAt(x,zz))continue;if(rand(i,j)>.28)drawTree(x,zz,zz>3600?12:8,i*99+j);
  if(rand(i*31,j*19)>.87){
   if(focusBall&&treeObscuresBall(cam,focusBall,x,z,32))r.setLayer?.('ghost');
-  r.cone(x,y+11,z,20,32,'#879a74');r.setLayer?.('opaque');
+  r.add('ball',x,y-1,zz,38,14,32,'#879a74');r.setLayer?.('opaque');
  }}}}
  if(Math.abs(viewZ-FOUNTAIN.z)<coverage.detail+160){drawFountain(r,time);drawChampionStatue(r);}
  drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree,time);
