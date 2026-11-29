@@ -1,7 +1,7 @@
-import {championFigureMesh} from './champion-figure.js?v=0.77.87';
-import {pitchBallSpin} from './ball-spin.js?v=0.77.87';
-import {drawPerfectFocus} from './perfect-focus.js?v=0.77.87';
-import {pitcherPose} from './pitcher.js?v=0.77.87';
+import {championFigureMesh} from './champion-figure.js?v=0.77.88';
+import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
+import {drawPerfectFocus} from './perfect-focus.js?v=0.77.88';
+import {pitcherPose} from './pitcher.js?v=0.77.88';
 // Motor 3D propio WebGL2: sin modelos, texturas, fuentes externas ni dependencias.
 const VERT=`#version 300 es
 precision highp float;
@@ -278,7 +278,7 @@ export class Renderer{
    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.generateMipmap(gl.TEXTURE_2D);this.championTexture=tex;
-  }catch(e){console.warn('Champion texture unavailable',e)}finally{gl.activeTexture(gl.TEXTURE0)}};img.src='./assets/environment/champion-bronze.webp?v=0.77.87';
+  }catch(e){console.warn('Champion texture unavailable',e)}finally{gl.activeTexture(gl.TEXTURE0)}};img.src='./assets/environment/champion-bronze.webp?v=0.77.88';
  }
  // WebGL2 texture array: materials have independent mipmaps so no tile shimmer/bleeding.
  if(typeof gl.createTexture==='function'&&typeof gl.texImage3D==='function'&&

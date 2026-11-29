@@ -445,3 +445,6 @@
 /* Swing card shows the base contact window before equipment and slow motion. */
 #up-swing .swing-window{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:29px;line-height:1.05;white-space:nowrap;font-variant-numeric:tabular-nums}
 #swing-current{color:#ffdc87;font-size:13px;font-weight:900}#swing-next{color:#b7ead7;font-size:8px;font-weight:800}
+
+/* Small repair bill, visually distinct from positive encounter rewards. */
+.encounter-pop.is-glass{background:linear-gradient(145deg,#edf6f9,#bfdce5);color:#284957;border-color:#eafaff;box-shadow:0 4px 0 #577b8a,0 6px 16px #06192c55;padding:6px 12px;gap:8px}.encounter-pop.is-glass .encounter-icon{font-size:23px}.encounter-pop.is-glass .encounter-title{font-size:10px}.encounter-pop.is-glass .encounter-amount{font-size:19px;color:#81483e}

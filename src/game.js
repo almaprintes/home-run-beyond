@@ -1,20 +1,20 @@
-import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.87';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.87';
-import {drawWorld,groundAt,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.87';
-import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.87';
-import {CAR_REWARD,GULL_REWARD,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,qualityNames,clamp} from './logic.js?v=0.77.87';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.87';
-import {GameAudio} from './audio.js?v=0.77.87';
-import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.87';
-import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.87';
-import {BatterSprites} from './sprites.js?v=0.77.87';
-import {bakedAssetUrl} from './baked-assets.js?v=0.77.87';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.87';
-import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.87';
-import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.87';
-import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.87';
-import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.87';
-import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.87';
+import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.88';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.88';
+import {drawWorld,groundAt,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.88';
+import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
+import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,qualityNames,clamp} from './logic.js?v=0.77.88';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.88';
+import {GameAudio} from './audio.js?v=0.77.88';
+import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
+import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.88';
+import {BatterSprites} from './sprites.js?v=0.77.88';
+import {bakedAssetUrl} from './baked-assets.js?v=0.77.88';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.88';
+import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
+import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
+import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.88';
+import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.88';
+import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.88';
 const el=id=>document.getElementById(id);
 // Rozamiento continuo por segundo: una cola de rodadura algo más larga,
 // independiente de los FPS, sin alterar el vuelo ni la pérdida al rebotar.
@@ -576,16 +576,16 @@ export class BaseballGame{
  showEncounterReward(kind,count){
   if(typeof document==='undefined')return;
   const pop=el('encounter-pop');if(!pop)return;
-  const gull=kind==='gull',amount=(gull?GULL_REWARD:CAR_REWARD)*count;
+  const gull=kind==='gull',glass=kind==='glass',amount=(glass?GLASS_COST:gull?GULL_REWARD:CAR_REWARD)*count;
   const icon=el('encounter-icon'),title=el('encounter-title'),value=el('encounter-amount');
-  icon.textContent=gull?'🪽':'🚗';
-  title.textContent=gull?(count===1?'¡GAVIOTA GOLPEADA!':count+' GAVIOTAS GOLPEADAS'):(count===1?'¡COCHE GOLPEADO!':count+' COCHES GOLPEADOS');
-  value.textContent='+'+formatInt(amount)+' MONEDAS';
-  pop.classList.toggle('is-gull',gull);pop.classList.toggle('reduced',!!this.save?.reducedEffects);
+  icon.textContent=glass?'🪟':gull?'🪽':'🚗';
+  title.textContent=glass?(count===1?'1 CRISTAL ROTO':count+' CRISTALES ROTOS'):gull?(count===1?'¡GAVIOTA GOLPEADA!':count+' GAVIOTAS GOLPEADAS'):(count===1?'¡COCHE GOLPEADO!':count+' COCHES GOLPEADOS');
+  value.textContent=(glass?'−':'+')+formatInt(amount)+' MONEDAS';
+  pop.classList.toggle('is-glass',glass);pop.classList.toggle('is-gull',gull);pop.classList.toggle('reduced',!!this.save?.reducedEffects);
   pop.hidden=false;pop.classList.remove('reward-pop-in');void pop.offsetWidth;pop.classList.add('reward-pop-in');
   this.encounterTimer=gull?2.5:1.65;
-  this.audio?.cash?.();
-  if(this.save?.vibration!==false&&typeof navigator!=='undefined')navigator.vibrate?.(gull?[45,55,60]:35);
+  if(!glass)this.audio?.cash?.();
+  if(!glass&&this.save?.vibration!==false&&typeof navigator!=='undefined')navigator.vibrate?.(gull?[45,55,60]:35);
  }
  clearEncounterReward(){
   this.encounterTimer=0;
@@ -641,7 +641,9 @@ export class BaseballGame{
   }else if(hit?.kind==='glass'){
    // Break only the struck pane. Keep the direction; lose 8% speed.
    const n=hit.normal,inward=Math.max(0,-(b.vx*n.x+b.vy*n.y+b.vz*n.z));
-   (this.brokenWindows??=new Set()).add(hit.windowId);
+   const panes=this.brokenWindows??=new Set(),before=panes.size;
+   panes.add(hit.windowId);
+   if(panes.size>before)this.showEncounterReward?.('glass',panes.size);
    b.x=hit.point.x-n.x*.045;b.y=hit.point.y-n.y*.045;b.z=hit.point.z-n.z*.045;
    b.vx*=.92;b.vy*=.92;b.vz*=.92;
    b.lastCollision='¡CRISTAL ROTO!';b.impactAge=0;b.impactMaterial='glass';
@@ -878,7 +880,7 @@ export class BaseballGame{
    b.vx=b.vy=b.vz=0;this.finishShot();
   }
  }
- finishShot(){if(this.state!=='flight')return;this.clearTransientToast();this.audio?.stopFlightWind?.();this.launchView=false;this.launchCamera=null;this.clearEncounterReward?.();const b=this.ball;freezeBallSpin(b);this.state='rest';el('pitch-surface').hidden=true;const reward=settleShot(this.save,forwardDistance(b),{gull:b.encounters?.gull===true,gulls:b.hitGulls?.size||0,cars:b.hitCars?.size||0});
+ finishShot(){if(this.state!=='flight')return;this.clearTransientToast();this.audio?.stopFlightWind?.();this.launchView=false;this.launchCamera=null;this.clearEncounterReward?.();const b=this.ball;freezeBallSpin(b);this.state='rest';el('pitch-surface').hidden=true;const reward=settleShot(this.save,forwardDistance(b),{gull:b.encounters?.gull===true,gulls:b.hitGulls?.size||0,cars:b.hitCars?.size||0,glass:this.brokenWindows?.size||0});
  const newly=recordDiscoveryShot(this.save,{quality:this.pendingShot?.quality,record:reward.record,
   peakZ:b.maxZ||0,road:!!b.encounters?.road,roof:!!b.encounters?.roof,
   water:!!b.encounters?.water,swamp:!!b.encounters?.swamp});
@@ -904,7 +906,7 @@ export class BaseballGame{
   el('hud').hidden=false;el('app').classList.add('resting');el('again').hidden=false;
   this.renderEncounterRewards?.(reward);
   this.showDiscoveries(newly);this.audio.cash();if(reward.record)this.audio.record();el('result-quality').textContent=qualityNames[this.pendingShot.quality];el('result-meters').textContent=formatInt(reward.meters);el('result-coins').textContent='+'+formatInt(reward.coins);
- el('coin-breakdown').textContent='BASE '+formatInt(reward.baseCoins)+' · BONO +'+formatInt(reward.bonusCoins)+' · x'+reward.multiplier.toFixed(2);el('best-label').textContent='MEJOR MARCA: '+formatInt(this.save.best)+' M';el('result-total-meters').textContent=formatInt(this.save.totalMeters||0)+' m';el('record-badge').hidden=!reward.record;el('reward-note').textContent=reward.eventCoins?'🏅 ENCUENTRO CON GAVIOTA':reward.record?'🏆 NUEVO RÉCORD':reward.carCoins?'🚗 '+reward.carCount+' '+(reward.carCount===1?'COCHE':'COCHES')+' · +'+formatInt(reward.carCoins):'RECOMPENSA GANADA';el('result').hidden=false;el('upgrades').hidden=false;el('menu-return').hidden=false;el('controls').hidden=true;el('run-info').hidden=true;el('region').hidden=true;el('aim').hidden=true;
+ el('coin-breakdown').textContent='BASE '+formatInt(reward.baseCoins)+' · BONO +'+formatInt(reward.bonusCoins)+' · x'+reward.multiplier.toFixed(2)+(reward.glassCount?' · CRISTALES '+reward.glassCount+' (−'+formatInt(reward.glassDeduction)+')':'');el('best-label').textContent='MEJOR MARCA: '+formatInt(this.save.best)+' M';el('result-total-meters').textContent=formatInt(this.save.totalMeters||0)+' m';el('record-badge').hidden=!reward.record;el('reward-note').textContent=reward.eventCoins?'🏅 ENCUENTRO CON GAVIOTA':reward.record?'🏆 NUEVO RÉCORD':reward.carCoins?'🚗 '+reward.carCount+' '+(reward.carCount===1?'COCHE':'COCHES')+' · +'+formatInt(reward.carCoins):'RECOMPENSA GANADA';el('result').hidden=false;el('upgrades').hidden=false;el('menu-return').hidden=false;el('controls').hidden=true;el('run-info').hidden=true;el('region').hidden=true;el('aim').hidden=true;
  this.drawUI();if(milestone.length)this.toast('🏅 '+milestone[milestone.length-1].at+' M · '+milestone[milestone.length-1].label); }
  resetAndPitch(){this.showDiscoveries([]);el('result').hidden=true;el('menu-return').hidden=true;this.impactFX?.clear();this.camera=[-6.7,7.5,-20.5];this.target=[-.8,3.5,12];this.startPitch()}
  // Fixed virtual presentation ticks for snow shots. Changing wall-time playback
