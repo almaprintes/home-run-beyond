@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {drawTerrain,terrainBaseColor,terrainPatchMaterial,riverAt,groundAt,RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER} from '../src/world.js';
+import {drawTerrain,terrainBaseColor,terrainPatchMaterial,riverBanks,riverAt,groundAt,RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER} from '../src/world.js';
 import {WORLD_CENTER_X,WORLD_WIDTH,BIOMES,biomeColorAt,biomeTransitionAt} from '../src/biomes.js';
 function snapshot(z=700,y=60,x=0){
  const fields=[],stats={detail:0};
@@ -26,14 +26,14 @@ test('el cauce y sus orillas no se salen del ancho disponible',()=>{
  const water=fields.filter(p=>p.material==='water'&&p.z!==1110);
  assert.ok(water.length>0);
  assert.ok(water.every(p=>p.w<=RIVER_HALF_WIDTH*2));
- assert.ok(water.every(p=>p.z===RIVER_CENTER&&p.d===RIVER_END-RIVER_START));
+ assert.ok(water.every(p=>{const [a,b]=riverBanks(p.x);return Math.abs(p.z-(a+b)/2)<1e-8&&Math.abs(p.d-(b-a))<1e-8;}));
  assert.ok(!water.some(p=>inside(p,0,704)));
- assert.ok(!water.some(p=>inside(p,280,1680)),'agua fuera de la orilla');
- const bank=fields.filter(p=>p.material==='dirt'&&p.z===RIVER_CENTER);
- assert.ok(bank.some(p=>p.w===590));
+ assert.ok(!water.some(p=>inside(p,WORLD_CENTER_X+281,1680)),'agua fuera de la orilla');
+ const bank=fields.filter(p=>p.material==='dirt'&&p.z>RIVER_START&&p.z<RIVER_END);
+ assert.ok(bank.length>=70);
  assert.equal(groundAt(0,1680).type,'water');
- assert.equal(groundAt(280,1680).type,'grass');
- assert.equal(riverAt(1680,280),false);
+ assert.equal(groundAt(WORLD_CENTER_X+281,1680).type,'grass');
+ assert.equal(riverAt(1680,WORLD_CENTER_X+281),false);
 });
 test('ciudad contiene diferentes materiales sin exceder corredor ni FPS',()=>{
  const {fields,detail}=snapshot(700,55,0);
