@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {championFigureMesh} from '../src/champion-figure.js';
-import {RIVER_START,RIVER_END,RIVER_CENTER,RIVER_HALF_WIDTH,riverAt,groundAt,drawTerrain,farSolidProps,traceFarSolidCollision,farSolidObscuresPoint,surfaceBelowBall} from '../src/world.js';
+import {RIVER_START,RIVER_END,RIVER_CENTER,RIVER_HALF_WIDTH,riverBanks,riverAt,groundAt,drawTerrain,farSolidProps,traceFarSolidCollision,farSolidObscuresPoint,surfaceBelowBall} from '../src/world.js';
 import {WORLD_CENTER_X} from '../src/biomes.js';
 test('champion has the reference silhouette, closed front/back geometry and an actual WebP texture',()=>{
  const mesh=championFigureMesh();assert.ok(mesh.length>100000&&mesh.length%18===0);
@@ -15,14 +15,14 @@ test('champion has the reference silhouette, closed front/back geometry and an a
  assert.match(engine,/championFigure:championFigureMesh\(\)/);
  assert.match(engine,/const order=\[[^\]]*'championFigure'/);
 });
-test('river is 226 m long and 560 m across, with a single matching physical and drawn water surface',()=>{
+test('river has variable banks and matching physical and drawn water surfaces',()=>{
  assert.equal(RIVER_END-RIVER_START,226);assert.equal(RIVER_HALF_WIDTH*2,560);
- for(const z of [RIVER_START+1,RIVER_CENTER,RIVER_END-1])for(const x of [WORLD_CENTER_X-279,WORLD_CENTER_X,WORLD_CENTER_X+279])assert.equal(groundAt(x,z).type,'water');
+ for(const x of [WORLD_CENTER_X-276,WORLD_CENTER_X,WORLD_CENTER_X+276]){const [a,b]=riverBanks(x);assert.equal(groundAt(x,(a+b)/2).type,'water');assert.equal(riverAt(a-1,x),false);assert.equal(riverAt(b+1,x),false);}
  assert.equal(riverAt(RIVER_END+1),false);assert.equal(riverAt(RIVER_START-1),false);assert.equal(riverAt(RIVER_CENTER,WORLD_CENTER_X+281),false);
  const calls=[],r={field(...a){calls.push(a)},box(){},add(){},ball(){},pole(){},cone(){},setLayer(){},setMaterial(){}};
  drawTerrain(r,RIVER_CENTER,0,60,0,null);
- const water=calls.filter(a=>a[7]==='water'&&a[2]===RIVER_CENTER);
- assert.equal(water.length,1);assert.equal(water[0][3],560);assert.equal(water[0][4],226);
+ const water=calls.filter(a=>a[7]==='water');
+ assert.equal(water.length,70);assert.ok(new Set(water.map(a=>a[4])).size>10);for(const a of water){const [lo,hi]=riverBanks(a[0]);assert.ok(Math.abs(a[2]-(lo+hi)/2)<1e-8);assert.ok(Math.abs(a[4]-(hi-lo))<1e-8);assert.equal(groundAt(a[0],a[2]).type,'water');}
 });
 test('rocks, ice and port blocks have swept rotated collision boxes and block sight',()=>{
  let checked=0;
