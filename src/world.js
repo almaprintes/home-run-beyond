@@ -13,17 +13,22 @@ const walls=['#e8cfac','#f2dab2','#bdcdd5','#dfb9a9','#d6d8c4','#b7cdda','#f1b59
 const treeColors=['#4e9c6c','#72bd77','#398f77','#57ab86','#9abf61'];
 function line(r,ax,az,bx,bz,y,width,col){let dx=bx-ax,dz=bz-az;r.box((ax+bx)/2,y,(az+bz)/2,width,.06,Math.hypot(dx,dz),col,Math.atan2(dx,dz))}
 function tree(r,x,z,h=7,seed=1){
- r.setMaterial?.('wood');r.pole(x,h*.25,z,.55,h*.5,'#815a42');
+ const base=worldHeight(x,z);
+ r.setMaterial?.('wood');r.pole(x,base+h*.25,z,.55,h*.5,'#815a42');
  r.setMaterial?.('grass');const c=choose(seed,treeColors);
- r.cone(x,h*.64,z,h*.28,h*.66,c);r.cone(x,h*.91,z,h*.24,h*.55,c);
+ r.cone(x,base+h*.64,z,h*.28,h*.66,c);r.cone(x,base+h*.91,z,h*.24,h*.55,c);
  r.setMaterial?.('plain');
 }
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
 export const RIVER_HALF_WIDTH=280,RIVER_START=1604,RIVER_END=1830,RIVER_CENTER=(RIVER_START+RIVER_END)/2;
-export function riverAt(z,x=0){return z>RIVER_START&&z<RIVER_END&&Math.abs(x-WORLD_CENTER_X)<=RIVER_HALF_WIDTH}
+export function riverBanks(x){
+ const u=(x-WORLD_CENTER_X)/RIVER_HALF_WIDTH;
+ return [RIVER_START+16+14*Math.sin(u*5.2)+8*Math.sin(u*11),RIVER_END-22+15*Math.sin(u*4.1+.7)+7*Math.cos(u*9)];
+}
+export function riverAt(z,x=0){const [a,b]=riverBanks(x);return z>a&&z<b&&Math.abs(x-WORLD_CENTER_X)<=RIVER_HALF_WIDTH}
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
-function worldHeight(x,z){if(z<1850)return 0;if(z<3600){const a=Math.sin(z*.004+x*.013)*.65+Math.sin(z*.015-x*.009)*.3;return Math.max(0,a*4)}return Math.max(0,(Math.sin(x*.009+z*.004)+Math.sin(x*.004-z*.007))*.8)}
+function worldHeight(x,z){if(z<1850||ROAD_CENTERS.some(c=>Math.abs(z-c)<=16))return 0;if(z<3600){const a=Math.sin(z*.004+x*.013)*.65+Math.sin(z*.015-x*.009)*.3;return Math.max(0,a*4)}return Math.max(0,(Math.sin(x*.009+z*.004)+Math.sin(x*.004-z*.007))*.8)}
 const WET_PATCHES=[
  {x:15,z:2140,rx:72,rz:55,type:'swamp'},
  {x:-95,z:2520,rx:34,rz:22,type:'puddle'},
@@ -201,6 +206,7 @@ export function freezeWaterAt(ball){
   if(b<=a||d<=c)continue;
   const tx=(a+b)/2,tz=(c+d)/2;
   if(Math.hypot(tx-x,tz-z)>radius)continue;
+  if(river&&![[a,c],[a,d],[b,c],[b,d]].every(([u,v])=>riverAt(v,u)))continue;
   if(wet&&![[a,c],[a,d],[b,c],[b,d]].every(([u,v])=>wetAreaAt(u,v)===wet.type))continue;
   const key=id+':'+i+':'+j;
   if(!tiles.has(key))tiles.set(key,{x:tx,z:tz,y:groundAt(tx,tz).y,w:b-a,d:d-c,seed:i*73+j*129});
@@ -830,6 +836,7 @@ export function farSolidProps(j){
  for(let k=0;k<3;k++){
   const {x,z,n,h,biome}=farPropSite(j,k);let p=null;
   if(['hills','valley','pines'].includes(biome.id)&&rand(n,5)>.70)p={x,y:h+2,z:z+14,w:8,h:4,d:8,color:'#8d987e',ry:0,material:'concrete',kind:'far-rock'};
+  else if(z>1890&&z<3600&&rand(n,19)>.76&&!wetAreaAt(x,z))p={x,y:h+3.5,z,w:10+rand(n)*5,h:7,d:10,color:choose(n,walls),ry:0,material:'concrete',kind:'far-building'};
   else if(biome.id==='port')p={x,y:h+4,z,w:15,h:8,d:19,color:choose(n,['#537b87','#c7805b','#d8b66f']),ry:0,material:'metal',kind:'far-container'};
   else if(['mountain','volcano','canyon'].includes(biome.id)){const height=12+rand(n,2)*15;p={x,y:h+height/2-.3,z,w:16+rand(n)*16,h:height,d:19,color:biome.id==='volcano'?'#444345':biome.id==='canyon'?'#bd7560':'#969b97',ry:rand(n,1),material:'concrete',kind:'far-rock'};}
   else if(['tundra','glacier'].includes(biome.id))p={x,y:h+4.5,z,w:13,h:9,d:14,color:biome.id==='glacier'?'#b6dfed':'#d1d9d7',ry:rand(n,1),material:'concrete',kind:'far-rock'};
@@ -879,10 +886,14 @@ function drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree){
  const first=Math.max(36,Math.floor((viewZ-coverage.detail-150)/40));
  const last=Math.floor((viewZ+coverage.detail+150)/40);
  for(let j=first;j<=last;j++){
-  for(const p of farSolidProps(j)){r.setLayer?.('solid');r.setMaterial?.(p.material);r.box(p.x,p.y,p.z,p.w,p.h,p.d,p.color,p.ry);r.setLayer?.('opaque');r.setMaterial?.('plain');}
+  for(const p of farSolidProps(j)){r.setLayer?.('solid');r.setMaterial?.(p.material);r.box(p.x,p.y,p.z,p.w,p.h,p.d,p.color,p.ry);if(p.kind==='far-building'){r.box(p.x,p.y+p.h/2-.2,p.z,p.w+.3,.4,p.d+.3,'#a65f4b');r.box(p.x,p.y,p.z-p.d/2-.02,2.4,2.1,.04,'#54798b');}r.setLayer?.('opaque');r.setMaterial?.('plain');}
   for(let k=0;k<3;k++){
    const {x,z,n,h,biome}=farPropSite(j,k);
    if(riverAt(z,x)||roadAt(z))continue;
+   if(z>1840&&z<3600){
+    for(let q=0;q<3;q++){const tx=x+(rand(n,q+20)-.5)*100,tz=z+(rand(n,q+30)-.5)*28;
+     if(Math.abs(tx-WORLD_CENTER_X)<WORLD_HALF_WIDTH-12&&!riverAt(tz,tx)&&!ROAD_CENTERS.some(c=>Math.abs(tz-c)<22)&&!wetAreaAt(tx,tz))drawTree(tx,tz,6+rand(n,q+40)*8,n+q);}
+   }
    if(['hills','valley','pines'].includes(biome.id)){if(rand(n,7)>.28)drawTree(x,z,biome.id==='pines'?19:12,n);}
    else if(biome.id==='desert'){
     r.setMaterial?.('dirt');r.cone(x,h+3,z,11,6,'#d8b47c');
@@ -913,13 +924,22 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
      const urbanBand=chunk*4+band;
      if(urbanBand>=URBAN_FIRST&&urbanBand<=URBAN_LAST&&(Math.abs(zz-viewZ)<=coverage.detail+25||(focusBall&&Math.abs(zz-focusBall.z)<=coverage.detail+25))){
       for(const p of urbanGroundTiles(urbanBand))r.field(p.x,-.18,p.z,p.w,p.d,p.color,0,p.material);
-     }else r.field(WORLD_CENTER_X,worldHeight(WORLD_CENTER_X,zz)-.18,zz,WORLD_WIDTH,50.3,
-      terrainBaseColor(zz),0,groundVisualMaterial(zz));
+      }else{
+      const bandRect={x0:WORLD_CENTER_X-WORLD_HALF_WIDTH,x1:WORLD_CENTER_X+WORLD_HALF_WIDTH,z0:zz-25.15,z1:zz+25.15};
+      let pieces=[bandRect];
+      for(const c of ROAD_CENTERS)pieces=pieces.flatMap(p=>subtractRect(p,{...bandRect,z0:c-14,z1:c+14}));
+      for(const p of pieces){const mz=(p.z0+p.z1)/2;r.field(WORLD_CENTER_X,worldHeight(WORLD_CENTER_X,mz)-.18,mz,WORLD_WIDTH,p.z1-p.z0,terrainBaseColor(mz),0,groundVisualMaterial(mz));}
+     }
     }
     // Cerca de la cámara, el césped alterna tierra seca y solares pavimentados.
     // Pocas parcelas grandes: más legibles que cientos de puntitos con shimmer.
     if(Math.abs(mid-viewZ)<coverage.detail+320 && !riverAt(mid)){
-     if(chunk>=9)for(const p of terrainParcels(chunk))r.field(p.x,h+p.offset,p.z,p.w,p.d,p.color,0,p.material);
+     if(chunk>=9)for(const p of terrainParcels(chunk)){
+      const rect=bounds(p);let pieces=[rect];
+      for(const c of ROAD_CENTERS)pieces=pieces.flatMap(q=>subtractRect(q,{...rect,z0:c-14,z1:c+14}));
+      pieces=pieces.flatMap(q=>subtractRect(q,{...rect,z0:RIVER_START,z1:RIVER_END}));
+      for(const q of pieces){const mz=(q.z0+q.z1)/2;r.field((q.x0+q.x1)/2,worldHeight(WORLD_CENTER_X,mz)+p.offset,mz,q.x1-q.x0,q.z1-q.z0,p.color,0,p.material);}
+     }
      else if(chunk===0)for(const p of terrainParcels(chunk)){
       const clipped=intersection(bounds(p),{x0:WORLD_CENTER_X-WORLD_HALF_WIDTH,x1:WORLD_CENTER_X+WORLD_HALF_WIDTH,z0:0,z1:150});
       if(clipped)r.field((clipped.x0+clipped.x1)/2,h+p.offset,(clipped.z0+clipped.z1)/2,clipped.x1-clipped.x0,clipped.z1-clipped.z0,p.color,0,p.material);
@@ -929,11 +949,27 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
    // El cauce ocupa 490 m dentro del corredor de 600 m.
    // Las orillas de tierra quedan alrededor, encima del césped.
    if(chunk===Math.floor(RIVER_CENTER/200)){
-    r.field(WORLD_CENTER_X,-.07,RIVER_CENTER,590,RIVER_END-RIVER_START+26,'#a49b72',0,'dirt');
-    r.field(WORLD_CENTER_X,-.015,RIVER_CENTER,RIVER_HALF_WIDTH*2,RIVER_END-RIVER_START,'#3d9ab4',0,'water');
+    for(let i=0;i<70;i++){
+     const x=WORLD_CENTER_X-RIVER_HALF_WIDTH+4+i*8,[a,b]=riverBanks(x);
+     r.field(x,-.07,(a+b)/2,8.05,b-a+18,'#a49b72',0,'dirt');
+     r.field(x,-.015,(a+b)/2,8.05,b-a,'#3d9ab4',0,'water');
+    }
    }
    if(Math.abs(mid-viewZ)>coverage.detail+160)continue;
-   if(chunk===Math.floor(RIVER_CENTER/200)){for(let row=0;row<3;row++)for(let x=-250;x<=250;x+=36)r.box(x,.035,RIVER_START+38+row*66+((x%4)*8),13,.025,2,'#9adfea');for(let i=0;i<4;i++){let xx=-250+i*155+Math.sin(time*.32+i)*24,zz=RIVER_CENTER-20+i*13;r.box(xx,1.1,zz,11,2,6,'#f4e5c8');r.box(xx,2.8,zz,4,2,4,'#d06f64');r.pole(xx+4,6,zz,.2,7,'#fff5d5')}}
+   if(chunk===Math.floor(RIVER_CENTER/200)){
+    for(let i=0;i<4;i++){
+     const x=WORLD_CENTER_X-205+i*135+Math.sin(time*.32+i)*22,[a,b]=riverBanks(x),z=a+(b-a)*(.30+i*.12),dir=i%2?-1:1;
+     r.setMaterial?.('plain');
+     r.add('ball',x,.45,z,14,1.7,5.4,i%2?'#b85b48':'#e7e2cf');
+     r.add('ball',x+dir*2,1.05,z,11,.45,4.5,'#f5e7c9');
+     r.box(x-dir*1.8,1.9,z,4.5,1.7,3.5,'#f4f0dd');
+     r.box(x-dir*1.8,2.35,z+1.78,3.2,.7,.12,'#426879');
+     r.box(x-dir*1.8,2.35,z-1.78,3.2,.7,.12,'#426879');
+     r.box(x-dir*1.8,2.85,z,5,.24,3.9,i%2?'#c25e46':'#376b85');
+     r.pole(x-dir*3,3.7,z,.10,2.2,'#e8e8d8');
+     for(let k=0;k<3;k++){const wx=x-dir*(9+k*3.5);r.add('ball',wx,.045,z,3.5,.025,1.2+k*.8,'#85c6d1');}
+    }
+   }
    if(chunk>0&&roadAt(chunk*200+65)){road(r,WORLD_CENTER_X,chunk*200+65,WORLD_WIDTH,28);for(let x=WORLD_CENTER_X-WORLD_HALF_WIDTH+8;x<WORLD_CENTER_X+WORLD_HALF_WIDTH-7;x+=32)r.box(x,.16,chunk*200+65,13,.06,1.5,'#f5cf92');
     // Los coches 3D se dibujan después del terreno y comparten su prueba de profundidad.
    }
