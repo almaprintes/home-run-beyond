@@ -3,12 +3,12 @@
   "generator": "tools/build_cosmetics.py",
   "counts": {
     "outfits": 33,
-    "outfitFrames": 330,
-    "uniformAlphaValidated": 330,
+    "outfitFrames": 332,
+    "uniformAlphaValidated": 332,
     "bats": 36,
     "balls": 32,
     "ballsValidated": 32,
-    "total": 398
+    "total": 400
   },
   "poses": [
     "ready",
@@ -17,6 +17,11 @@
     "contact",
     "follow"
   ],
+  "extraOutfitPoses": {
+    "cricket": [
+      "sweep"
+    ]
+  },
   "outfits": [
     "red",
     "blue",
