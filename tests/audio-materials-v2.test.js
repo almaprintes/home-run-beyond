@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GameAudio,synthImpulse,soundProfile,contactProfile} from '../src/audio.js';
 import {readFileSync} from 'node:fs';
-import {buildingAt,buildingBoxes,drawWorld,drawTerrain,farSolidProps} from '../src/world.js';
+import {buildingAt,buildingBoxes,drawWorld,drawTerrain,farSolidProps,portContainerUnits,traceFarSolidCollision} from '../src/world.js';
 
 test('samples de impactos poseen ataques, decaimiento y perfiles acústicos diferentes',()=>{
  const names=['swing','concrete','brick','metal','roof','rubber','grass','dirt','asphalt','water','puddle','swamp'];
@@ -73,7 +73,13 @@ test('mundo sin z-fighting de césped superpuesto y con las nuevas superficies',
  assert.ok(containers.length>0,'no port containers');
  for(const p of containers){
   assert.equal(p.material,'metal');
-  assert.ok(calls.some(q=>q.material==='metal'&&[p.x,p.y,p.z,p.w,p.h,p.d,p.color,p.ry].every((v,i)=>v===q.a[i])),'missing metallic port container at '+p.z);
+  for(const u of portContainerUnits(p)){
+   // The old single cuboid has been replaced by steel body, ribs and rails.
+   assert.ok(calls.some(q=>q.material==='metal'&&[u.x,u.y,u.z,u.w-.34,u.h-.38,u.d-.34,u.color,0].every((v,i)=>Math.abs(v-q.a[i])<1e-7||v===q.a[i])),'missing metallic container body at '+u.z);
+   assert.ok(calls.some(q=>q.material==='metal'&&q.a[3]===.13&&q.a[5]===.064&&Math.abs(q.a[0]-u.x)<u.w/2&&Math.abs(q.a[1]-u.y)<1e-7&&Math.abs(q.a[2]-(u.z-u.d/2+.032))<1e-7),'missing metallic door rods');
+  }
+  const hit=traceFarSolidCollision({x:p.x,y:p.y+p.h/2+12,z:p.z},{x:p.x,y:p.y,z:p.z});
+  assert.equal(hit?.material,'metal');
  }
  assert.match(world,/'paving'/);
 });
