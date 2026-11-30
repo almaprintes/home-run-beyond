@@ -33,15 +33,17 @@ test('the golden cue indicates actual perfect timing and is absent before releas
  assert.equal(drawPerfectFocus(ctx,160,320,28,g),true);assert.equal(arcs.length,5);
  assert.equal(labels[0][0],'¡AHORA!');assert.ok(arcs.every(a=>a[0]===160&&a[1]===320&&a[2]>14));
 });
-test('input sampling uses the same slowed clock as the visible ball; whole screen remains the input surface',()=>{
+test('input locks the visible pitch frame; whole screen remains the input surface',()=>{
  const g=Object.create(BaseballGame.prototype),nodes=new Map(),old=globalThis.document;
  globalThis.document={getElementById(id){if(!nodes.has(id))nodes.set(id,{hidden:true,style:{},classList:{add(){},remove(){}}});return nodes.get(id)}};
  try{
   const w=focusWindow(1.52,0);
-  Object.assign(g,{state:'pitching',pitchDuration:1.52,pitchElapsed:w.start,last:1000,save:initialSave()});
-  g.freezeSwing(false,1010);
+  Object.assign(g,{state:'pitching',pitchDuration:1.52,pitchElapsed:w.center,last:1000,save:initialSave()});
+  g.freezeSwing(false,1012);
   assert.equal(g.state,'aiming');assert.equal(g.pendingShot.quality,'perfect');
-  assert.ok(Math.abs(g.pitchElapsed-(w.start+.01*FOCUS_RATE))<1e-9);
+  assert.equal(g.pitchElapsed,w.center);
+  assert.equal(g.aimElapsed,-.012);
+  assert.equal(timingQuality(pitchTimingDeltaMs(advanceFocusTime(w.center,.012,1.52),1.52)),'excellent');
   assert.ok(Math.abs(g.pendingShot.deltaMs-pitchTimingDeltaMs(g.pitchElapsed,1.52))<1e-9);
  }finally{if(old===undefined)delete globalThis.document;else globalThis.document=old}
  const css=readFileSync(new URL('../style.css',import.meta.url),'utf8');
@@ -66,4 +68,31 @@ test('Swing and outfit precision widen exactly the same timing window in scoring
    assert.ok(Math.abs(advanceFocusTime(w.start,2*w.half/FOCUS_RATE,1.52,precision,true,level)-w.end)<1e-9);
   }
  }
+});
+
+test('visible AHORA and touch result agree across frame intervals, both window edges and equipment levels',()=>{
+ const old=globalThis.document,nodes=new Map();
+ globalThis.document={getElementById(id){if(!nodes.has(id))nodes.set(id,{hidden:true,style:{},classList:{add(){},remove(){}}});return nodes.get(id)}};
+ try{
+  for(const level of [1,5,20,50])for(const precision of [0,.25])for(const reducedEffects of [false,true])for(const fps of [30,60,120]){
+   const save=initialSave();save.levels.swing=level;save.reducedEffects=reducedEffects;
+   if(precision){save.ownedOutfits.push('robot');save.equippedOutfit='robot';}
+   const w=focusWindow(1.52,precision,level);
+   for(const elapsed of [w.start-.001,w.start+.001,w.center,w.end-.001,w.end+.001]){
+    for(const fraction of [0,.5,.99]){
+     const g=Object.create(BaseballGame.prototype);
+     Object.assign(g,{state:'pitching',pitchDuration:1.52,pitchElapsed:elapsed,last:1000,save});
+     const visible=!!focusCue(g)?.perfect;
+     const expected=calculateShot(save.levels,pitchTimingDeltaMs(elapsed,1.52),{precision}).quality;
+     g.freezeSwing(false,1000+1000/fps*fraction);
+     assert.equal(g.pendingShot.quality,expected);
+     assert.equal(g.pendingShot.quality==='perfect',visible);
+     assert.equal(g.pitchElapsed,elapsed);
+    }
+   }
+  }
+  const g=Object.create(BaseballGame.prototype),save=initialSave();save.showHints=false;
+  Object.assign(g,{state:'pitching',pitchDuration:1.52,pitchElapsed:focusWindow(1.52).center,last:1000,save});
+  assert.equal(focusCue(g),null);g.freezeSwing(false,1032);assert.equal(g.pendingShot.quality,'perfect');
+ }finally{if(old===undefined)delete globalThis.document;else globalThis.document=old}
 });

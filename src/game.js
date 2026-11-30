@@ -561,7 +561,10 @@ export class BaseballGame{
  freezeSwing(auto=false,time){
   if(this.state!=='pitching'||this.strikeCalled||this.pitchElapsed<0)return;
   const extra=this.inputRemainder(time);
-  const sampled=advanceFocusTime(this.pitchElapsed,extra,this.pitchDuration,equipmentBonuses(this.save).precision,focusSlowEnabled(this),this.save?.levels?.swing||1);
+  // The pitch clock is updated once per rendered frame. Lock the pose and
+  // timing the player actually sees, not the next undisplayed fraction.
+  // Event-time interpolation remains exclusively for the direction compass.
+  const sampled=this.pitchElapsed;
   this.pitchElapsed=sampled;this.pitch=clamp(sampled/this.pitchDuration,0,1);
   const deltaMs=pitchTimingDeltaMs(sampled,this.pitchDuration);
   this.pendingShot=calculateShot(this.save.levels,auto?999:deltaMs,equipmentBonuses(this.save));

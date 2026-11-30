@@ -58,3 +58,6 @@ Cada geometría volumétrica debe exponer su soporte real y un centro de masas a
 Desde 0.77.106, el asentamiento angular tiene velocidad limitada a 0,32 rad/s como máximo, adaptada a la rodadura visual previa, y rampas cosenoidales de inicio y final. La duración depende del recorrido angular, sin comprimir vuelcos grandes en una animación corta.
 
 Desde 0.77.107, la velocidad de asentamiento ya no es constante: se calcula por tramos a partir de la caída del centro de masas, con amortiguación, cambios de apoyo y frenada antes de la pose final. El máximo de seguridad es 1,55 rad/s, no una velocidad objetivo. Se mantiene la física traslacional y el apoyo real.
+
+## Sincronización de contacto visible (0.77.110)
+La calidad del golpe se fija con el reloj del último fotograma de lanzamiento dibujado, sin extrapolar el tiempo entre fotogramas al tocar. «AHORA» y el resultado deben coincidir, incluso en los bordes de la ventana perfecta. La interpolación del evento se conserva para el tiempo de apuntado. No se modifica la ventana de Swing ni la ralentización. La cuantización visual sigue dependiendo de los FPS.
