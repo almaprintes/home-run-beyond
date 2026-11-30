@@ -1,10 +1,11 @@
+import {ballShapeProfile} from './ball-shapes.js?v=0.77.99';
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
 import {drawPerfectFocus} from './perfect-focus.js?v=0.77.88';
-import {drawCinematicAccents} from './impact-fx.js?v=0.77.95';
+import {drawCinematicAccents} from './impact-fx.js?v=0.77.99';
 import {GULL_ATLAS,GULL_CELL,visibleGulls,gullFrame} from './gulls.js?v=0.77.88';
 import {lookAt,perspective,mul4} from './engine.js?v=0.77.94';
-import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint} from './world.js?v=0.77.95';
+import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint} from './world.js?v=0.77.99';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
 import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.96';
 import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.96';
@@ -318,16 +319,44 @@ const PUMPKIN_PARTS=(()=>{
  parts.push(pumpkinShape([-.16,.52,-.13],[-.65,.35,0],[.19,.046,.11],2));
  return parts;
 })();
+// The approved snowball is slightly oblong, with raised compacted snow
+// on its crown and scattered smaller lumps, not a sphere painted white.
+const snowPart=(c,r,part=0)=>({c,axes:[[1,0,0],[0,1,0],[0,0,1]],r,part});
+const SNOW_PARTS=[
+ snowPart([-.018,-.015,0],[.845,.875,.805]),
+ snowPart([-.19,.68,-.08],[.39,.24,.31],1),
+ snowPart([.19,.70,.06],[.35,.24,.32],1),
+ snowPart([.49,.47,.12],[.27,.30,.24],1),
+ snowPart([-.64,-.34,-.16],[.27,.23,.26],1),
+ snowPart([-.72,-.19,-.36],[.16,.14,.15],1),
+ snowPart([.53,.28,-.55],[.13,.13,.14],1),
+ snowPart([.26,-.33,.68],[.24,.19,.19],1),
+ snowPart([-.36,.23,.66],[.21,.19,.20],1)
+];
+const METEOR_PARTS=[
+ snowPart([0,0,0],[.86,.79,.80]),
+ snowPart([.43,.34,.18],[.47,.40,.42],1),
+ snowPart([-.46,-.32,-.16],[.44,.45,.43],1),
+ snowPart([-.20,.50,-.40],[.38,.36,.38],1),
+ snowPart([.15,-.43,.45],[.42,.39,.39],1)
+];
+const BOMB_PARTS=[
+ snowPart([0,-.08,0],[.85,.85,.85]),
+ snowPart([0,.72,0],[.21,.15,.20],1),
+ pumpkinShape([.11,.84,0],[1,.65,0],[.23,.057,.058],2),
+ snowPart([.32,.94,0],[.085,.085,.085],3)
+];
+const LOBED_PARTS={pumpkin:PUMPKIN_PARTS,snow:SNOW_PARTS,meteor:METEOR_PARTS,bomb:BOMB_PARTS};
 function pumpkinView(spin,camera,target){
  const m=lookAt(camera,target),q=spin?.visualOrientation||spin?.orientation||[0,0,0,1],x=-q[0],y=-q[1],z=-q[2],w=q[3];
  const rotate=v=>{const a=2*(y*v[2]-z*v[1]),b=2*(z*v[0]-x*v[2]),c=2*(x*v[1]-y*v[0]);return [v[0]+w*a+y*c-z*b,v[1]+w*b+z*a-x*c,v[2]+w*c+x*b-y*a]};
  return [rotate([m[0],m[4],m[8]]),rotate([m[1],m[5],m[9]]),rotate([m[2],m[6],m[10]])];
 }
 // Presentation only: keep actual lower silhouette on the existing contact point.
-export function pumpkinVisibleRadius(spin,camera,target){
+export function pumpkinVisibleRadius(spin,camera,target,kind='pumpkin'){
  const [,up]=pumpkinView(spin,camera,target);
  let bottom=0;
- for(const p of PUMPKIN_PARTS){
+ for(const p of LOBED_PARTS[kind]||PUMPKIN_PARTS){
   const extent=Math.hypot(...p.axes.map((a,i)=>pumpkinDot(a,up)*p.r[i]));
   bottom=Math.max(bottom,extent-pumpkinDot(p.c,up));
  }
@@ -346,9 +375,11 @@ function pumpkinCarving(x,y,poly){
  }
  return inside?edge:-edge;
 }
-export function shadePumpkinVolume(spin,camera,target,output,size=80){
+export function shadePumpkinVolume(spin,camera,target,output,size=80){return shadeLobedVolume(spin,camera,target,output,size,'pumpkin');}
+export function shadeSnowVolume(spin,camera,target,output,size=80){return shadeLobedVolume(spin,camera,target,output,size,'snow');}
+function shadeLobedVolume(spin,camera,target,output,size,kind){
  const [X,Y,Z]=pumpkinView(spin,camera,target),d=Z.map(v=>-v);
- const shapes=PUMPKIN_PARTS.map(p=>{
+ const shapes=LOBED_PARTS[kind].map(p=>{
   const project=v=>p.axes.map((a,i)=>pumpkinDot(a,v)/p.r[i]);
   const U=project(X),V=project(Y),D=project(d),O=project(Z.map((v,i)=>2*v-p.c[i]));
   return {p,U,V,D,O,A:pumpkinDot(D,D)};
@@ -370,7 +401,17 @@ export function shadePumpkinVolume(spin,camera,target,output,size=80){
   const light=.39+.61*Math.max(0,-.43*nx+.61*ny+.67*nz);
   const sheen=Math.pow(Math.max(0,-.28*nx+.38*ny+.88*nz),21)*.24;
   let rgb;
-  if(p.part!==0){
+  if(kind==='snow'){
+   const grain=.94+.04*Math.sin(x*109+y*72+z*48)*Math.sin(z*131-x*47)+.02*Math.sin(x*27-y*38+z*15);
+   const shade=.55+.45*Math.max(0,-.42*nx+.61*ny+.67*nz);
+   const crater=Math.max(0,Math.sin(x*24+y*19)*Math.sin(z*31-y*17)-.70)*.11;
+   rgb=[234,246,255].map((c,i)=>(c*shade+(i===2?24:i===1?10:0))*(grain-crater)+255*sheen*.36);
+  }else if(kind==='meteor'){
+   const noise=.85+.12*Math.sin(x*19+y*11)*Math.cos(z*17-x*13);
+   rgb=[142,118,92].map(c=>c*light*noise);
+  }else if(kind==='bomb'){
+   rgb=(p.part===0?[65,66,80]:p.part===1?[116,98,63]:p.part===2?[223,187,94]:[255,199,53]).map(c=>c*light+255*sheen*.6);
+  }else if(p.part!==0){
    const veins=.87+.13*Math.sin(x*63+z*28+y*7);
    rgb=(p.part===1?[82,117,34]:[115,153,41]).map(c=>c*light*veins+255*sheen*.65);
   }else{
@@ -396,7 +437,7 @@ export function shadePumpkinVolume(spin,camera,target,output,size=80){
 
 // Raycast actual 3D volume for non-spherical cosmetics.
 export function shadeSolidEquipment(spin,camera,target,output,size,kind){
- if(kind==='pumpkin')return shadePumpkinVolume(spin,camera,target,output,size);
+ if(LOBED_PARTS[kind])return shadeLobedVolume(spin,camera,target,output,size,kind);
  const view=lookAt(camera,target),q=spin?.visualOrientation||spin?.orientation||[0,0,0,1],inv=[-q[0],-q[1],-q[2],q[3]];
  const rot=(v,qq)=>{const [x,y,z,w]=qq,[a,b,c]=v,t=[2*(y*c-z*b),2*(z*a-x*c),2*(x*b-y*a)];return [a+w*t[0]+y*t[2]-z*t[1],b+w*t[1]+z*t[0]-x*t[2],c+w*t[2]+x*t[1]-y*t[0]]};
  const X=rot([view[0],view[4],view[8]],inv),Y=rot([view[1],view[5],view[9]],inv),Z=rot([view[2],view[6],view[10]],inv),d=Z.map(v=>-v);
@@ -406,7 +447,37 @@ export function shadeSolidEquipment(spin,camera,target,output,size,kind){
   const u=(2*(i+.5)/size-1)*1.07,v=(1-2*(j+.5)/size)*1.07,k=(j*size+i)*4,o=X.map((x,k)=>x*u+Y[k]*v+Z[k]*2);
   let hit=Infinity,normal=null,part=0;
   const set=(t,n,p)=>{if(t>=0&&t<hit){hit=t;normal=n;part=p}};
-  if(kind==='puck'){
+  if(kind==='dice'||kind==='crystal'){
+   // Intersect convex planes to retain real edges and faces at every angle.
+   const planes=[];
+   for(let axis=0;axis<3;axis++)for(const side of [-1,1]){
+    const n=[0,0,0];n[axis]=side;planes.push([n,kind==='dice'?.52:.67]);
+   }
+   if(kind==='crystal')for(const a of [-1,1])for(const b of [-1,1])for(const c of [-1,1])planes.push([[a,b,c],1.08]);
+   let near=-Infinity,far=Infinity,N=null;
+   for(const [n,b] of planes){
+    const den=pumpkinDot(n,d),gap=b-pumpkinDot(n,o);
+    if(Math.abs(den)<1e-8){if(gap<0){far=-Infinity;break;}continue;}
+    const t=gap/den;
+    if(den<0&&t>near){near=t;N=n;}else if(den>0)far=Math.min(far,t);
+   }
+   if(N&&near<=far&&near>=0)set(near,norm(N),0);
+  }else if(kind==='saturn'){
+   const R=.59,B=pumpkinDot(o,d),C=pumpkinDot(o,o)-R*R,D=B*B-C;
+   if(D>=0){const t=-B-Math.sqrt(D);set(t,norm(o.map((v,i)=>v+t*d[i])),0);}
+   // A real annular disc, not a fixed ellipse painted around the sphere.
+   if(Math.abs(d[1])>1e-8)for(const side of [-1,1]){
+    const t=(side*.025-o[1])/d[1],x=o[0]+t*d[0],z=o[2]+t*d[2],r=Math.hypot(x,z);
+    if(r>=.64&&r<=.96)set(t,[0,side,0],1);
+   }
+   const A=d[0]**2+d[2]**2;
+   if(A>1e-8)for(const r of [.64,.96]){
+    const B=o[0]*d[0]+o[2]*d[2],C=o[0]**2+o[2]**2-r*r,D=B*B-A*C;
+    if(D>=0)for(const t of [(-B-Math.sqrt(D))/A,(-B+Math.sqrt(D))/A]){
+     if(Math.abs(o[1]+t*d[1])<=.025){const sign=r>.8?1:-1;set(t,norm([sign*(o[0]+t*d[0]),0,sign*(o[2]+t*d[2])]),1);}
+    }
+   }
+  }else if(kind==='puck'){
    const h=.24,R=.91,A=d[0]**2+d[2]**2,B=2*(o[0]*d[0]+o[2]*d[2]),C=o[0]**2+o[2]**2-R*R,D=B*B-4*A*C;
    if(A>1e-9&&D>=0)for(const t of [(-B-Math.sqrt(D))/(2*A),(-B+Math.sqrt(D))/(2*A)]){const y=o[1]+t*d[1];if(Math.abs(y)<=h)set(t,norm([o[0]+t*d[0],0,o[2]+t*d[2]]),0);}
    if(Math.abs(d[1])>1e-9)for(const side of [-1,1]){const t=(side*h-o[1])/d[1],x=o[0]+t*d[0],z=o[2]+t*d[2];if(x*x+z*z<=R*R)set(t,[0,side,0],1);}
@@ -430,7 +501,21 @@ export function shadeSolidEquipment(spin,camera,target,output,size,kind){
   if(!normal){output[k]=output[k+1]=output[k+2]=output[k+3]=0;continue;}
   const [x,y,z]=o.map((a,i)=>a+hit*d[i]),n=rot(normal,q),light=.40+.60*Math.max(0,-.35*n[0]+.78*n[1]+.52*n[2]);
   let rgb;
-  if(kind==='puck'){
+  if(kind==='dice'){
+   const axis=normal.findIndex(v=>Math.abs(v)>.9),sign=normal[axis]>0,other=[0,1,2].filter(v=>v!==axis),u=[x,y,z][other[0]],v=[x,y,z][other[1]];
+   const num=axis===0?(sign?1:6):axis===1?(sign?2:5):(sign?3:4);
+   const dots=[];
+   if(num%2)dots.push([0,0]);
+   if(num>=2)dots.push([-.25,-.25],[.25,.25]);
+   if(num>=4)dots.push([-.25,.25],[.25,-.25]);
+   if(num===6)dots.push([-.25,0],[.25,0]);
+   rgb=(dots.some(p=>Math.hypot(u-p[0],v-p[1])<.085)?[203,68,57]:[240,228,203]).map(c=>c*light);
+  }else if(kind==='crystal'){
+   rgb=[133,216,237].map((c,i)=>Math.min(255,c*(.70+.55*light)+(i===2?12:0)));
+  }else if(kind==='saturn'){
+   const stripe=.92+.08*Math.sin(y*42),ring=.82+.18*Math.sin(Math.hypot(x,z)*110);
+   rgb=(part===1?[238,220,171]:[219,193,142]).map(c=>c*light*(part===1?ring:stripe));
+  }else if(kind==='puck'){
    const rad=Math.hypot(x,z),angle=Math.atan2(z,x),mark=part===1&&Math.abs(rad-.53)<.018,grooves=part===0?.89+.11*Math.sin(angle*100):1;
    rgb=(mark?[110,118,126]:part===1?[62,67,73]:[44,48,53]).map(v=>v*grooves);
   }else if(kind==='donut'){
@@ -622,15 +707,6 @@ export class BatterSprites{
    drawSpinningBaseball(ctx,image,size,spin||{orientation:[0,0,0,1]},camera,target,this.ballSurfaceCache);
    return;
   }
-  if(item.id==='nieve'&&camera&&target){
-   // Keep the original snow texture, strip baked shading and rotate its
-   // spherical surface about the world axis, including after the first bounce.
-   this.ballSurfaceCache.mode='snow';
-   this.ballSurfaceCache.leatherColor='#eff8ff';
-   this.ballSurfaceCache.textureRadius=.46;
-   drawSpinningBaseball(ctx,image,size,spin||{orientation:[0,0,0,1]},camera,target,this.ballSurfaceCache);
-   return;
-  }
   if(item.id==='playa'&&camera&&target){
    // Use the approved panel art on a spherical surface rather than rotating
    // the entire billboard about the camera axis. Preserve the same visual
@@ -649,7 +725,7 @@ export class BatterSprites{
    drawSpinningBaseball(ctx,image,size,spin,camera,target,this.ballSurfaceCache);
    return;
   }
-  if(['skull','puck','donut','pumpkin'].includes(item.design)&&camera&&target&&typeof document!=='undefined'){
+  if(ballShapeProfile(item).renderMode==='volume'&&camera&&target&&typeof document!=='undefined'){
    try{
     const cache=this.solidBallCache??={};const n=80;
     if(!cache.canvas){cache.canvas=document.createElement('canvas');cache.canvas.width=cache.canvas.height=n;cache.ctx=cache.canvas.getContext('2d');cache.frame=cache.ctx.createImageData(n,n);}
@@ -657,12 +733,12 @@ export class BatterSprites{
     cache.ctx.putImageData(cache.frame,0,0);ctx.drawImage(cache.canvas,-size*.5,-size*.5,size,size);return;
    }catch(error){/* original artwork is safe fallback */}
   }
-  if(['watermelon','moon','earth','mars','golf','eyeball','disco','bowling','candy','soccer'].includes(item.design)&&camera&&target){
+  if(item.design!=='baseball'&&ballShapeProfile(item).renderMode==='sphere'&&camera&&target){
    this.ballSurfaceCache.mode='themed';this.ballSurfaceCache.leatherColor=item.color;this.ballSurfaceCache.textureRadius=.39;
    drawSpinningBaseball(ctx,image,size,spin||{orientation:[0,0,0,1]},camera,target,this.ballSurfaceCache);return;
   }
-  // Other legacy irregular silhouettes retain their prior motion until modeled in 3D.
-  if(!['baseball','skull','puck','donut','pumpkin'].includes(item.design))ctx.rotate(spin?.angle||0);
+  // If a canvas is unavailable, the approved preview is static; never
+  // rotate an entire flat card. Every production design is declared in 3D.
 
   ctx.drawImage(image,-size*.5,-size*.5,size,size);
  }
@@ -803,7 +879,7 @@ export class BatterSprites{
     const bounce=ballBounceCompression(item.id,b.bounceVisual||0,game.state);
     // The special-ball artwork has a slight transparent rim; the projected
     // baseball sphere fills its canvas. Correct only near actual support.
-    const visibleRadius=item.design==='pumpkin'?pumpkinVisibleRadius(b.spin,camera,target):item.design==='baseball'||['playa','naranja','arcoiris','tenis'].includes(item.id)?.5:.47;
+    const visibleRadius=LOBED_PARTS[item.design]?pumpkinVisibleRadius(b.spin,camera,target,item.design):item.design==='baseball'||['playa','naranja','arcoiris','tenis'].includes(item.id)?.5:.47;
     const support=!b.waterState&&clearance>=-.18&&clearance<2.9
      ?projectToScreen(camera,target,[b.x,Math.max(surface.y,b.y-1.45),b.z],width,height,zoom):null;
     const visualY=support?ballGroundedScreenY(p.y,support.y,size,clearance,bounce,visibleRadius):p.y;

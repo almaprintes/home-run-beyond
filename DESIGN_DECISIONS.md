@@ -42,3 +42,12 @@
 - Alfa sin proveedor publicitario: se regala la mejora de forma transparente y se indica «BONO ALFA · SIN ANUNCIO», en lugar de simular que se ha visto un anuncio.
 - Adaptador para futuros anuncios recompensados en `src/rewarded.js`, que solo concede el premio tras respuesta `{rewarded:true}`.
 - En la migración de partidas anteriores, las mejoras ya obtenidas cuentan para desbloquear el primer bonus.
+
+## Norma permanente: formas y rodadura de las pelotas (0.77.99)
+
+- Cada diseño de pelota nuevo debe declarar explícitamente su perfil en `src/ball-shapes.js`: modo de render tridimensional, forma, peso arcade y resistencia al rodar.
+- Una esfera puede usar proyección esférica con rotación por cuaterniones. Un objeto no esférico requiere geometría volumétrica propia que conserve su silueta y detalles identificativos desde cualquier ángulo; no se admite sustituirlo por una esfera texturizada.
+- Está prohibido animar una imagen plana completa con `ctx.rotate(spin.angle)`. El arte aprobado de tienda se conserva; el modelo en juego debe respetar ese diseño. Una imagen estática es únicamente un fallback de seguridad si falla la API gráfica.
+- El peso es un parámetro de equilibrio arcade (no masa física en kg). La gravedad tangencial actúa en ambas direcciones y lateralmente; los objetos pesados ganan más recorrido y una forma irregular puede apoyarse en un saliente a baja velocidad. Una pendiente fuerte supera esa resistencia.
+- Los restos de cristales son exclusivamente visuales. Los huecos rotos permanecen abiertos; los bordes estructurales tienen contacto redondeado y no deben provocar microrebotes permanentes.
+- Añadir pruebas de silueta y rotación, contacto de suelo, perfil de rodadura, conservación de efectos especiales y caché PWA en cada incorporación.

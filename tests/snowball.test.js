@@ -1,21 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {BatterSprites,shadeRollingSurface} from '../src/sprites.js';
+import {BatterSprites,shadeSnowVolume} from '../src/sprites.js';
 import {ImpactEffects} from '../src/impact-fx.js';
 import {BaseballGame} from '../src/game.js';
 import {initBallSpin,advanceVisualSpin,onSpinImpact,freezeBallSpin} from '../src/ball-spin.js';
 
-test('snowball does not rotate as a flat image and uses the original spherical texture',()=>{
+test('snowball keeps a lumpy volume and does not rotate as a flat image',()=>{
  const sprites=new BatterSprites({getContext:()=>null}),image={width:160,height:160};
  sprites.getStyledBall=()=>image;
  let flat=0,draws=0;
  const ctx={rotate(){flat++},drawImage(img){assert.equal(img,image);draws++}};
  for(const spin of [null,{angle:4,orientation:[0,0,0,1]}])sprites.drawEquippedBall(ctx,{save:{equippedBall:'nieve'}},32,spin,[0,5,-20],[0,0,0]);
- assert.equal(flat,0);assert.equal(draws,2);assert.equal(sprites.ballSurfaceCache.mode,'snow');
+ assert.equal(flat,0);assert.equal(draws,2);
  const n=32,src=new Uint8ClampedArray(n*n*4),out=new Uint8ClampedArray(src.length);
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const k=(y*n+x)*4;src[k]=170+x*2;src[k+1]=180+y*2;src[k+2]=240;src[k+3]=255}
- const paint=spin=>shadeRollingSurface(src,n,n,spin,[0,5,-20],[0,0,0],out,n,true,.46,true).slice();
+ const paint=spin=>shadeSnowVolume(spin,[0,5,-20],[0,0,0],out,n).slice();
  const b={vx:0,vy:10,vz:40};initBallSpin(b);
  const first=paint(b.spin);b.spin.angle=3;assert.deepEqual(paint(b.spin),first);
  advanceVisualSpin(b,.05);assert.notDeepEqual(paint(b.spin),first);

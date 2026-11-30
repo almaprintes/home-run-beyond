@@ -7,13 +7,13 @@ test('v0.50 evita mezclar versiones de CSS, JS, WebAudio y PWA en caché',()=>{
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
  const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(html,/style\.css\?v=0\.77\.98/);
- assert.match(html,/src\/main\.js\?v=0\.77\.98/);
- assert.match(main,/game\.js\?v=0\.77\.98/);
- for(const src of ['main.js','logic.js','engine.js','game.js','world.js','sprites.js','traffic.js','discoveries.js','cosmetic-render.js','cosmetic-catalog.js','cosmetic-art.js','baked-assets.js','impact-fx.js','river-valley.js']){
+ assert.match(html,/style\.css\?v=0\.77\.99/);
+ assert.match(html,/src\/main\.js\?v=0\.77\.99/);
+ assert.match(main,/game\.js\?v=0\.77\.99/);
+ for(const src of ['main.js','logic.js','engine.js','game.js','world.js','sprites.js','traffic.js','discoveries.js','cosmetic-render.js','cosmetic-catalog.js','cosmetic-art.js','baked-assets.js','impact-fx.js','river-valley.js','ball-shapes.js','world-studio.js']){
   const code=readFileSync(new URL('../src/'+src,import.meta.url),'utf8');
   for(const [,path] of code.matchAll(/from '(\.\/[^']+\.js(?:\?[^']+)?)'/g)){
-   assert.ok(path.endsWith(path.startsWith('./game.js?')?'?v=0.77.98':path.startsWith('./sprites.js?')?'?v=0.77.97':['./logic.js','./discoveries.js','./cosmetic-catalog.js','./baked-assets.js'].includes(path.split('?')[0])?'?v=0.77.96':['./world.js','./world-studio.js','./impact-fx.js'].includes(path.split('?')[0])?'?v=0.77.95':['./engine.js','./river-valley.js'].includes(path.split('?')[0])?'?v=0.77.94':'?v=0.77.88'),src+' importa módulo sin versión: '+path);
+   assert.ok(path.endsWith(['./game.js','./sprites.js','./world.js','./world-studio.js','./impact-fx.js','./ball-shapes.js'].includes(path.split('?')[0])?'?v=0.77.99':['./logic.js','./discoveries.js','./cosmetic-catalog.js','./baked-assets.js'].includes(path.split('?')[0])?'?v=0.77.96':['./engine.js','./river-valley.js'].includes(path.split('?')[0])?'?v=0.77.94':'?v=0.77.88'),src+' importa módulo sin versión: '+path);
   }
  }
  assert.match(sw,/hrb-v77-20261125-baguette-art/);

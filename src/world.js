@@ -480,6 +480,32 @@ function sweptSphereBox(start,end,radius,box){
  }
  return {t,point,normal:{x:normal[0],y:normal[1],z:normal[2]},kind:box.kind,material:box.material};
 }
+// Exact rounded sphere-versus-wall contact. The old expanded AABB is
+// a broad phase only: its square corners created invisible ledges near windows.
+function roundedWallContact(start,end,radius,box,broad){
+ if(!broad)return null;
+ const p=[start.x,start.y,start.z],d=[end.x-start.x,end.y-start.y,end.z-start.z];
+ const sample=t=>{
+  const c=p.map((v,i)=>v+d[i]*t),offset=c.map((v,i)=>v-Math.max(box.min[i],Math.min(box.max[i],v)));
+  return {c,offset,dist:offset.reduce((s,v)=>s+v*v,0),derivative:offset.reduce((s,v,i)=>s+v*d[i],0)};
+ };
+ const rr=radius*radius,first=sample(0);
+ let t=0,contact=first;
+ if(first.dist>rr+1e-8){
+  let lo=0,hi=1;
+  for(let i=0;i<24;i++){const m=(lo+hi)/2;if(sample(m).derivative<0)lo=m;else hi=m;}
+  const atMin=(lo+hi)/2;
+  if(sample(atMin).dist>rr+1e-8)return null;
+  lo=0;hi=atMin;
+  for(let i=0;i<25;i++){const m=(lo+hi)/2;if(sample(m).dist>rr)lo=m;else hi=m;}
+  t=hi;contact=sample(t);
+ }
+ const len=Math.sqrt(contact.dist);
+ if(len<1e-8)return broad; // centre actually inside masonry: use depenetration
+ const n=contact.offset.map(v=>v/len);
+ const c=contact.c.map((v,i)=>v+n[i]*Math.max(0,radius-len));
+ return {...broad,t,point:{x:c[0],y:c[1],z:c[2]},normal:{x:n[0],y:n[1],z:n[2]}};
+}
 export function traceBuildingCollision(from,to,radius=1.45,brokenWindows=null){
  if(!from||!to)return null;
  const xMin=Math.min(from.x,to.x)-radius-2,xMax=Math.max(from.x,to.x)+radius+2;
@@ -492,7 +518,8 @@ export function traceBuildingCollision(from,to,radius=1.45,brokenWindows=null){
   const b=buildingAt(i,j);if(!b)continue;
   if(b.x+b.w/2+radius+2<xMin||b.x-b.w/2-radius-2>xMax||b.z+b.d/2+radius+2<zMin||b.z-b.d/2-radius-2>zMax)continue;
   for(const box of buildingCollisionParts(b,brokenWindows)){
-   const hit=sweptSphereBox(from,to,radius,box);
+   const broad=sweptSphereBox(from,to,radius,box);
+   const hit=box.kind==='wall'?roundedWallContact(from,to,radius,box,broad):broad;
    if(!hit)continue;
    const dot=(to.x-from.x)*hit.normal.x+(to.y-from.y)*hit.normal.y+(to.z-from.z)*hit.normal.z;
    if(dot>=-1e-9)continue;
@@ -516,10 +543,12 @@ export function surfaceBelowBall(ball){
   const building=buildingAt(i,j);if(!building)continue;
   // Hollow facades have real intermediate slabs; their outer bounding box is not a floor.
   const f=buildingFacade(building);
-  for(const box of [...f.roof,...f.floors]){
+  // Window frames and shards are decoration; only structural masonry may
+  // support the sphere. A sill is valid only directly below its centre.
+  for(const box of [...f.roof,...f.floors,...f.walls]){
    if(x<box.min[0]||x>box.max[0]||z<box.min[2]||z>box.max[2])continue;
    const top=box.max[1];
-   if(top<=y+1.5&&top>floor.y)floor={y:top,type:box.kind==='interior-floor'?'interior-floor':box.kind==='roof'?'roof':box.kind==='vent'?'concrete':'building'};
+   if(top<=(box.kind==='wall'?y-1.45+.12:y+1.5)&&top>floor.y)floor={y:top,type:box.kind==='interior-floor'?'interior-floor':box.kind==='roof'?'roof':box.kind==='vent'?'concrete':'building'};
   }
  }
  for(const p of FOUNTAIN_PARTS){

@@ -1,15 +1,16 @@
+import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.99';
 import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.96';
 import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.94';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.95';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.99';
 import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
 import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.96';
 import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.96';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
 import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.88';
-import {BatterSprites} from './sprites.js?v=0.77.97';
+import {BatterSprites} from './sprites.js?v=0.77.99';
 import {bakedAssetUrl} from './baked-assets.js?v=0.77.96';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.95';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.99';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
 import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.88';
@@ -35,11 +36,11 @@ export function terrainSlopeAt(x,z,ground=groundAt(x,z)){
  };
  return {x:derivative(groundAt(x-e,z),groundAt(x+e,z)),z:derivative(groundAt(x,z-e),groundAt(x,z+e))};
 }
-export function terrainRollAcceleration(x,z,ground=groundAt(x,z),normal=null){
+export function terrainRollAcceleration(x,z,ground=groundAt(x,z),normal=null,profile=ballShapeProfile(),spin=null,speed=0){
  const s=terrainSlopeAt(x,z,ground),grade=Math.hypot(s.x,s.z);
- if(grade<=slopeThreshold(ground.type))return {x:0,z:0};
+ if(grade<=slopeThreshold(ground.type)/profile.weight+ballSlopeBarrier(profile,spin,speed))return {x:0,z:0};
  // Tangential gravity, including the inertia of a rolling solid sphere.
- const factor=-(5/7)*9.81/(1+grade*grade);
+ const factor=-(5/7)*9.81*profile.weight/(1+grade*grade);
  let ax=s.x*factor,az=s.z*factor;
  const lo=WORLD_CENTER_X-WORLD_HALF_WIDTH+1.45,hi=WORLD_CENTER_X+WORLD_HALF_WIDTH-1.45;
  if((x<=lo+.01&&ax<0)||(x>=hi-.01&&ax>0))ax=0;
@@ -670,6 +671,7 @@ export class BaseballGame{
   const b=this.ball;
   if(!b||this.state!=='flight')return;
   const radius=1.45,prev={x:b.x,y:b.y,z:b.z};
+  const profile=ballShapeProfile(cosmeticItem('ball',this.save?.equippedBall));
   b.impactAge=(b.impactAge??99)+dt;
   if(b.waterState){this.advanceWaterBall(dt);return;}
   // A slow rolling ball follows a continuous slope instead of losing
@@ -746,6 +748,8 @@ export class BaseballGame{
    const inward=Math.max(0,-normalSpeed);
    const roofRolling=roofTop&&inward<=.9;
    const interiorRolling=interiorTop&&inward<=1.5;
+   const wallRolling=hit.kind==='wall'&&n.y>.02&&inward<=1.5;
+   const wallTop=wallRolling&&n.y>.995;
    const slabRolling=roofRolling||interiorRolling;
    // Rubber roofs remain softer than rigid roofs, but are not adhesive.
    const restitution=roofTop?(mat==='rubber'?.58:.80):interiorTop?.55:sideHit?.26:mat==='rubber'?.16:mat==='solid'?.80:.71;
@@ -756,9 +760,9 @@ export class BaseballGame{
    if(inward>0){
     const nx=n.x,ny=n.y,nz=n.z;
     // Velocidad perpendicular reflejada y tangencial frenada según el material.
-    b.vx=(b.vx-normalSpeed*nx)*tangentRetention+inward*restitution*nx;
-    b.vy=(b.vy-normalSpeed*ny)*tangentRetention+inward*restitution*ny;
-    b.vz=(b.vz-normalSpeed*nz)*tangentRetention+inward*restitution*nz;
+    b.vx=(b.vx-normalSpeed*nx)*tangentRetention+inward*(wallRolling?0:restitution)*nx;
+    b.vy=(b.vy-normalSpeed*ny)*tangentRetention+inward*(wallRolling?0:restitution)*ny;
+    b.vz=(b.vz-normalSpeed*nz)*tangentRetention+inward*(wallRolling?0:restitution)*nz;
    }else{
     // Corrección de penetración previa: sin inyectar energía en el sólido.
     b.vx*=.84;b.vy*=.84;b.vz*=.84;
@@ -778,6 +782,11 @@ export class BaseballGame{
     }else{b.x=end.x;b.z=end.z;}
     const floor=surfaceBelowBall(b);
     touching=Math.abs(b.y-radius-floor.y)<=.12;
+   }else if(wallRolling){
+    // Rounded sill edges deflect along the tangent; they cannot create a
+    // false horizontal shelf outside the masonry. Only a genuine top holds.
+    b.x=hit.point.x+n.x*.0001;b.y=hit.point.y+n.y*.0001;b.z=hit.point.z+n.z*.0001;
+    if(wallTop){b.vy=0;const drag=Math.exp(-1.6*dt);b.vx*=drag;b.vz*=drag;touching=true;}
    }else if(!roofTop&&n.y>.5&&inward<1.5){
     // Other surfaces keep their existing contact response.
     b.vy=0;b.y=hit.point.y+.0001;
@@ -795,7 +804,7 @@ export class BaseballGame{
     hit.kind==='interior-floor'?'REBOTE EN SUELO INTERIOR':
     n.y>.5?(mat==='rubber'?'TEJADO DE GOMA':'REBOTE EN TEJADO'):
     hit.kind==='vent'?'CASETA DE AZOTEA':'CHOQUE CON FACHADA';
-   if(!slabRolling&&inward>(roofTop?.9:1)){
+   if(!slabRolling&&!wallRolling&&inward>(roofTop?.9:1)){
     if(roofTop)b.bounceVisual=1;
     if(!sideHit&&hit.kind!=='fountain-stone'&&hit.kind!=='champion-statue'&&!hit.kind?.startsWith('far-')&&hit.kind!=='interior-floor'&&!hit.kind?.startsWith('stadium-fence-')&&n.y>.5)(b.encounters??={}).roof=true;
     b.impactAge=0;b.impactMaterial=mat;
@@ -869,9 +878,10 @@ export class BaseballGame{
      this.emitCollision(iceContact?'ice':type,{x:b.x,y:iceContact?ground.y+.08:b.y,z:b.z},normalImpact,{x:0,y:1,z:0});
     }else{
      b.vy=0;
-     const drag=groundRollRetention(type,dt);
+     const speed=Math.hypot(b.vx,b.vz);
+     const drag=groundRollRetention(type,dt)*Math.exp(-(!iceContact&&profile.pin&&speed<.8?profile.pin*5*(1-speed/.8):0)*dt);
      b.vz*=drag;b.vx*=drag;
-     rollingAcceleration=terrainRollAcceleration(b.x,b.z,ground,hit?.normal);
+     rollingAcceleration=terrainRollAcceleration(b.x,b.z,ground,hit?.normal,profile,b.spin,speed);
      b.vx+=rollingAcceleration.x*dt;b.vz+=rollingAcceleration.z*dt;
      touching=true;
     }
@@ -897,7 +907,7 @@ export class BaseballGame{
   // Zero speed on a slope is a turning point, not the end of the shot.
   // Also cover near-ground rest detection between solver contacts.
   if(support!==null&&Math.abs(support-ground.y)<=.02&&naturalGround(ground.type)){
-   const a=rollingAcceleration||terrainRollAcceleration(b.x,b.z,ground,hit?.normal);
+   const a=rollingAcceleration||terrainRollAcceleration(b.x,b.z,ground,hit?.normal,profile,b.spin,planarSpeed);
    if(Math.hypot(a.x,a.z)>1e-5)support=null;
   }
   if(support!==null){
