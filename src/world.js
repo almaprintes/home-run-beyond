@@ -751,7 +751,7 @@ export function groundVisualMaterial(z){
         selected.ground==='snow'?'plain':'grass';
 }
 // Cut the visual wall only. traceSideBoundary remains an unbroken physics plane.
-export function tunnelWallSections(z,depth=32.15){
+export function tunnelWallSections(z,depth=32){
  const lo=z-depth/2,hi=z+depth/2,parts=[];
  let cursor=lo;
  for(const roadZ of ROAD_CENTERS){
@@ -764,35 +764,52 @@ export function tunnelWallSections(z,depth=32.15){
  if(cursor<hi)parts.push({z:(cursor+hi)/2,d:hi-cursor,bottom:0});
  return parts;
 }
-export function drawRoadTunnel(r,roadZ,side){
+// Interior lining sits inside the portal aperture; no coplanar wall faces.
+export function drawRoadTunnel(r,roadZ,side,faded=false){
  const edge=WORLD_CENTER_X+side*WORLD_HALF_WIDTH,depth=TUNNEL_DEPTH,half=TUNNEL_HALF_WIDTH,h=TUNNEL_HEIGHT;
  const x=edge+side*depth/2;
- r.setLayer?.('solid');
- r.setMaterial?.('asphalt');r.box(x,.035,roadZ,depth,.09,28,'#364f5c');
- r.setMaterial?.('plain');
- // A short physical-looking corridor; cars are hidden by depth, not fading.
- r.box(x,h+.32,roadZ,depth,.64,half*2,'#303e46');
- r.box(x,h/2,roadZ-half-.4,depth,h,.8,'#47545b');
- r.box(x,h/2,roadZ+half+.4,depth,h,.8,'#47545b');
- r.box(edge+side*(depth-.2),h/2,roadZ,.5,h,half*2,'#141b22');
- r.box(x,.16,roadZ,depth,.06,1.1,'#d1b88a');
- r.setMaterial?.('concrete');
- const face=edge-side*.20;
+ // The asphalt is never faded: its seam meets the corridor at the same level.
+ r.setLayer?.('solid');r.setMaterial?.('asphalt');
+ r.box(x,.035,roadZ,depth,.09,28,'#364f5c');
+ r.setMaterial?.('plain');r.box(x,.16,roadZ,depth,.06,1.1,'#d1b88a');
+ r.setLayer?.(faded?'ghost':'solid');
+ const ceiling=h-.56,sideWidth=.64,insideHalf=half-sideWidth;
+ // Roof bottom is below the wall opening; jambs meet it without sharing faces.
+ r.box(x,h+.10,roadZ,depth-.08,1.32,half*2,'#303e46');
  for(const k of [-1,1]){
-  r.box(face,h/2,roadZ+k*(half+.85),1.3,h+1.4,1.7,'#c1c4bd');
-  r.box(face, h-.65,roadZ+k*(half-.5),1.35,2.1,2.1,'#a6aaa4',0,k*.64);
+  r.box(x,ceiling/2,roadZ+k*(half-sideWidth/2+.04),depth-.12,ceiling-.04,sideWidth,'#47545b');
  }
- r.box(face,h+.7,roadZ,1.45,1.4,half*2+3.4,'#b9bdb8');
+ // Rear face sits independently of the surrounding wall and side lining.
+ r.box(edge+side*(depth-.32),ceiling/2,roadZ,.48,ceiling-.08,insideHalf*2-.10,'#141b22');
+ r.setMaterial?.('concrete');
+ // The front frame is in front of the wall, not sharing its x-plane.
+ const face=edge-side*.74,post=1.48;
+ for(const k of [-1,1])r.box(face,(h+.02)/2,roadZ+k*(half+post/2),1.38,h+.02,post,'#c1c4bd');
+ r.box(face,h+.65,roadZ,1.38,1.26,half*2+post*2,'#b9bdb8');
  r.setMaterial?.('plain');
- r.box(face-side*.06,h+1.50,roadZ,1.6,.30,half*2+4,'#516672');
+ r.box(face-side*.06,h+1.44,roadZ,1.50,.26,half*2+post*2+.35,'#516672');
+ // Lights hang below the lining ceiling; their upper faces do not coincide.
  for(const k of [-1,1]){
-  r.box(edge+side*2,h-.23,roadZ+k*6.0,2,.14,2.4,'#fff0b5');
-  r.box(edge+side*9,h-.23,roadZ+k*6.0,2,.14,2.4,'#fff0b5');
+  r.box(edge+side*2,ceiling-.17,roadZ+k*6.0,2,.18,2.4,'#fff0b5');
+  r.box(edge+side*9,ceiling-.17,roadZ+k*6.0,2,.18,2.4,'#fff0b5');
  }
  r.setLayer?.('opaque');r.setMaterial?.('plain');
 }
+// Only the nearby side that the final camera is crossing becomes translucent.
+// A modest lead-in avoids the frame flicker when the camera is on the wall plane.
+export function orbitBoundaryFade(cam,ball,side,z,depth=32){
+ if(!cam||!ball||!Number.isFinite(ball.x)||!Number.isFinite(ball.z))return false;
+ const edge=WORLD_CENTER_X+side*WORLD_HALF_WIDTH;
+ const gap=side*(edge-ball.x),cameraSide=side*(cam[0]-edge);
+ if(gap<-.01||gap>65||cameraSide< -4)return false;
+ const dx=cam[0]-ball.x;
+ const t=Math.abs(dx)>1e-8?Math.max(0,Math.min(1,(edge-ball.x)/dx)):0;
+ const crossZ=ball.z+(cam[2]-ball.z)*t;
+ // Keep the whole local obstruction coherent, including caps, tunnel and trim.
+ return Math.abs(z-crossZ)<=64+depth/2||Math.abs(z-ball.z)<=48+depth/2;
+}
 // Paredes contextuales: x fijo ±300, transición de color y altura por smoothstep.
-export function drawSideBoundaries(r,viewZ,viewY=0){
+export function drawSideBoundaries(r,viewZ,viewY=0,orbitView=null){
  const coverage=terrainCoverage(viewZ,viewY);
  const first=Math.floor((viewZ-coverage.behind-50)/32);
  const last=Math.ceil((viewZ+coverage.ahead+50)/32);
@@ -802,6 +819,8 @@ export function drawSideBoundaries(r,viewZ,viewY=0){
    const profile=boundaryProfileAt(z,side);
    const edge=WORLD_CENTER_X+side*WORLD_HALF_WIDTH;
    const x=edge+side*profile.thickness/2,h=profile.height;
+   const faded=orbitView&&orbitBoundaryFade(orbitView.cam,orbitView.ball,side,z);
+   r.setLayer?.(faded?'ghost':'opaque');
    r.setMaterial?.(profile.material);
    for(const p of tunnelWallSections(z)){if(h>p.bottom)r.box(x,(h+p.bottom)/2,p.z,profile.thickness,h-p.bottom,p.d,profile.color);}
    r.setMaterial?.('plain');
@@ -813,15 +832,15 @@ export function drawSideBoundaries(r,viewZ,viewY=0){
    else if(decor==='urban'||decor==='city'){
     for(const shift of [-8,9])r.box(x-side*(profile.thickness*.26),h*.66,z+shift,1.4,6,7,'#bcd9de');
    }else if(decor==='port'){
-    for(const k of [-9,0,9])r.box(x-side*(profile.thickness*.31),h*.47,z+k,2.5,5,12,'#d6a564');
+    for(const k of [-9,0,9])r.box(x-side*(profile.thickness*.31),h*.47,z+k,2.5,5,8.5,'#d6a564');
    }else if(decor==='forest'){
     const xx=edge-side*9;
     tree(r,xx,z,10+rand(j,side)*9,j*37+side);
    }else if(decor==='cliff')r.box(x-side*(profile.thickness*.22),h*.46,z+8,6,h*.22,14,profile.trim);
   }
  }
- for(const roadZ of ROAD_CENTERS)if(roadZ>=first*32-32&&roadZ<=last*32+64)for(const side of [-1,1])drawRoadTunnel(r,roadZ,side);
- r.setMaterial?.('plain');
+ for(const roadZ of ROAD_CENTERS)if(roadZ>=first*32-32&&roadZ<=last*32+64)for(const side of [-1,1])drawRoadTunnel(r,roadZ,side,!!orbitView&&orbitBoundaryFade(orbitView.cam,orbitView.ball,side,roadZ,28));
+ r.setLayer?.('opaque');r.setMaterial?.('plain');
 }
 // Deterministic solid scenery. The same rotated boxes drive rendering,
  // swept impacts and support queries independently of camera/LOD.
@@ -1003,7 +1022,7 @@ function ruralGroundPieces(p){
  ruralGroundCache.set(key,tiles);
  return tiles;
 }
-export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,brokenWindows=null){
+export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,brokenWindows=null,orbitView=null){
  const cam=[viewX,viewY,viewZ];
  for(const lane of RURAL_LANES){
   const a=Math.max(lane.z0,viewZ-900),b=Math.min(lane.z1,viewZ+2400);
@@ -1109,7 +1128,7 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
  }}}}
  if(Math.abs(viewZ-FOUNTAIN.z)<coverage.detail+160){drawFountain(r,time);drawChampionStatue(r);}
  drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree,time);
- drawSideBoundaries(r,viewZ,viewY);
+ drawSideBoundaries(r,viewZ,viewY,orbitView);
  // Una vista al horizonte no tiene por qué cargar el mundo completo.
 }
 function sky(r,camZ,camX,camY){if(camY>240) return;for(let i=0;i<11;i++){const z=camZ-230+((i*107+700)%900),x=camX+((i*193)%800)-400,y=100+(i%4)*22;const a=12+(i%3)*8;r.ball(x,y,z,a,'#f5faff');r.ball(x+10,y+3,z-3,a*.72,'#ffffff');r.ball(x-12,y-2,z+2,a*.85,'#e7f6ff')}}
@@ -1300,7 +1319,7 @@ export function drawWorld(r,cam,game){
  const z=cam[2],x=cam[0];r.fogDistance=cam[1]>250?1300:540;r.begin();
  if(!game.worldStudio)sky(r,z,x,cam[1]);
  if(!game.worldStudio&&game.state!=='menu'&&!game.sprites?.images?.gull)drawGulls(r,cam,game);
- drawTerrain(r,z,x,game.worldStudio?200:cam[1],game.clock||0,(['flight','landing','rest'].includes(game.state)||game.state==='orbit')?game.ball:null,game.brokenWindows);
+ drawTerrain(r,z,x,game.worldStudio?200:cam[1],game.clock||0,(['flight','landing','rest'].includes(game.state)||game.state==='orbit')?game.ball:null,game.brokenWindows,!game.worldStudio&&game.ball&&['orbit','rest'].includes(game.state)?{cam,ball:game.ball}:null);
  if(!game.worldStudio)drawFrozenWater(r,game.ball,cam);
  if(!game.worldStudio&&!game.save?.reducedEffects)game.impactFX?.drawGlassShards?.(r,cam);
  // Tráfico volumétrico: misma matriz, misma profundidad, 4 ruedas por coche.
