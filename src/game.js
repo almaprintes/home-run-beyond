@@ -1,6 +1,6 @@
 import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.88';
 import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.88';
-import {drawWorld,groundAt,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.88';
+import {drawWorld,groundAt,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.92';
 import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
 import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,qualityNames,clamp} from './logic.js?v=0.77.88';
 import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.88';

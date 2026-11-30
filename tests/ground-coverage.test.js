@@ -40,8 +40,12 @@ test('mantener renderizado local y bandas longitudinales suaves protege los FPS'
  assert.ok(b.detail<12000);
  const coverage=terrainCoverage(700,380);
  assert.equal(coverage.detail,370);
- const strips=a.fields.filter(f=>f.w===WORLD_WIDTH&&f.d<100);
+ // Roads and non-overlapping urban tiles divide the full-width strips.
+ // Measure the actual longitudinal terrain bands at the unobstructed edge.
+ const edge=WORLD_CENTER_X-WORLD_HALF_WIDTH+10;
+ const strips=a.fields.filter(f=>f.d<100&&Math.abs(f.x-edge)<f.w/2&&f.z>1850);
  assert.ok(strips.length>30,'biomas no pueden cambiar solo cada 200 m');
+ assert.ok(strips.every(f=>f.d<=50.31),'las bandas de terreno deben conservar su granularidad');
 });
 test('césped, fondo y paredes no se vuelven transparentes en vuelo',()=>{
  const fields=[],r={layer:'opaque',fogDistance:0,begin(){},setLayer(layer){this.layer=layer},

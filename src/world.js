@@ -922,6 +922,25 @@ function drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree,time=0){
   }
  }
 }
+// Split only at actual road section boundaries. Sequential rectangular
+// subtraction fragmented the same terrain into redundant narrow polygons.
+// Fixed world coordinates allow the finite rural road footprint to be cached.
+const ruralGroundCache=new Map();
+function ruralGroundPieces(p){
+ const key=[p.x0,p.x1,p.z0,p.z1].join('/');
+ if(ruralGroundCache.has(key))return ruralGroundCache.get(key);
+ const lanes=RURAL_LANES.filter(l=>p.z0<l.z1&&p.z1>l.z0);
+ const edges=[...new Set([p.z0,p.z1,...lanes.flatMap(l=>[Math.max(p.z0,l.z0),Math.min(p.z1,l.z1)])])].sort((a,b)=>a-b);
+ const tiles=[];
+ for(let k=1;k<edges.length;k++){
+  const z0=edges[k-1],z1=edges[k];if(z1-z0<1e-7)continue;
+  let row=[{...p,z0,z1}];
+  for(const l of lanes.filter(l=>l.z0<z1&&l.z1>z0))row=row.flatMap(q=>subtractRect(q,{x0:l.x-l.w/2,x1:l.x+l.w/2,z0,z1}));
+  tiles.push(...row);
+ }
+ ruralGroundCache.set(key,tiles);
+ return tiles;
+}
 export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,brokenWindows=null){
  const cam=[viewX,viewY,viewZ];
  for(const lane of RURAL_LANES){
@@ -953,7 +972,7 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
       for(const c of ROAD_CENTERS)pieces=pieces.flatMap(p=>subtractRect(p,{...bandRect,z0:c-14,z1:c+14}));
       for(const p of pieces){const mz=(p.z0+p.z1)/2;
        if(!RURAL_LANES.some(l=>p.z0<l.z1&&p.z1>l.z0)){r.field(WORLD_CENTER_X,worldHeight(WORLD_CENTER_X,mz)-.18,mz,WORLD_WIDTH,p.z1-p.z0,terrainBaseColor(mz),0,groundVisualMaterial(mz));continue;}
-       let tiles=[p];for(const l of RURAL_LANES.filter(l=>p.z0<l.z1&&p.z1>l.z0))tiles=tiles.flatMap(q=>subtractRect(q,{x0:l.x-l.w/2,x1:l.x+l.w/2,z0:l.z0,z1:l.z1}));
+       const tiles=ruralGroundPieces(p);
        for(const q of tiles){const mz=(q.z0+q.z1)/2,mx=(q.x0+q.x1)/2;
         if(q.x0===bandRect.x0&&q.x1===bandRect.x1)r.field(WORLD_CENTER_X,worldHeight(WORLD_CENTER_X,mz)-.18,mz,WORLD_WIDTH,q.z1-q.z0,terrainBaseColor(mz),0,groundVisualMaterial(mz));
         else r.field(mx,worldHeight(mx,mz)-.18,mz,q.x1-q.x0,q.z1-q.z0,terrainBaseColor(mz),0,groundVisualMaterial(mz));}
