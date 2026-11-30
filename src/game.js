@@ -1,4 +1,4 @@
-import {planBallRest,advanceBallRest} from './ball-settle.js?v=0.77.107';
+import {planBallRest,advanceBallRest} from './ball-settle.js?v=0.77.108';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
 import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.99';
 import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.96';
@@ -10,7 +10,7 @@ import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,disco
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
 import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.88';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.105';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.108';
 import {bakedAssetUrl} from './baked-assets.js?v=0.77.104';
 import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.103';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';

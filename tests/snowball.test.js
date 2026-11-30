@@ -6,7 +6,7 @@ import {ImpactEffects} from '../src/impact-fx.js';
 import {BaseballGame} from '../src/game.js';
 import {initBallSpin,advanceVisualSpin,onSpinImpact,freezeBallSpin} from '../src/ball-spin.js';
 
-test('snowball keeps a lumpy volume and does not rotate as a flat image',()=>{
+test('snowball keeps a continuous compact volume and does not rotate as a flat image',()=>{
  const sprites=new BatterSprites({getContext:()=>null}),image={width:160,height:160};
  sprites.getStyledBall=()=>image;
  let flat=0,draws=0;
@@ -53,4 +53,28 @@ test('snow impacts add puffs without replacing surface effects or physical sound
  assert.ok(g.impactFX.particles.every(p=>p.material!=='snow'));
  const code=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
  assert.match(code,/equippedBall==='nieve'&&!this.save\?\.reducedEffects\)this.impactFX\?\.spawnSnowTrail/);
+});
+
+test('compacted snow has one convex silhouette, fine surface grain and no isolated knobs',()=>{
+ const n=96,cam=[0,5,-20],target=[0,0,0];
+ for(const q of [[0,0,0,1],[.48,.24,.16,Math.sqrt(1-.48**2-.24**2-.16**2)],[Math.SQRT1_2,0,0,Math.SQRT1_2]]){
+  const out=shadeSnowVolume({orientation:q},cam,target,new Uint8ClampedArray(n*n*4),n);
+  let minX=n,maxX=-1,minY=n,maxY=-1,bright=0,colors=new Set();
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const k=(y*n+x)*4;if(!out[k+3])continue;
+   minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+   if(out[k+2]>220)bright++;colors.add(out[k]);
+  }
+  assert.ok(bright>500&&colors.size>45);
+  const ratio=(maxX-minX+1)/(maxY-minY+1);
+  assert.ok(ratio>.9&&ratio<1.12,'subtle oval, not protruding snow clumps');
+  // Every row/column must be a single contiguous interval of solid snow.
+  for(let i=0;i<n;i++)for(const transpose of [false,true]){
+   let inside=false,ended=false;
+   for(let j=0;j<n;j++){
+    const alpha=out[(transpose?j*n+i:i*n+j)*4+3];
+    if(alpha){assert.ok(!ended,'detached snow lobe');inside=true;}else if(inside)ended=true;
+   }
+  }
+ }
 });

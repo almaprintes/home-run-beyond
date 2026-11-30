@@ -321,20 +321,11 @@ const PUMPKIN_PARTS=(()=>{
  parts.push(pumpkinShape([-.16,.52,-.13],[-.65,.35,0],[.19,.046,.11],2));
  return parts;
 })();
-// The approved snowball is slightly oblong, with raised compacted snow
-// on its crown and scattered smaller lumps, not a sphere painted white.
+// Compacted snow keeps a continuous, slightly irregular rounded silhouette.
 const snowPart=(c,r,part=0)=>({c,axes:[[1,0,0],[0,1,0],[0,0,1]],r,part});
-const SNOW_PARTS=[
- snowPart([-.018,-.015,0],[.845,.875,.805]),
- snowPart([-.19,.68,-.08],[.39,.24,.31],1),
- snowPart([.19,.70,.06],[.35,.24,.32],1),
- snowPart([.49,.47,.12],[.27,.30,.24],1),
- snowPart([-.64,-.34,-.16],[.27,.23,.26],1),
- snowPart([-.72,-.19,-.36],[.16,.14,.15],1),
- snowPart([.53,.28,-.55],[.13,.13,.14],1),
- snowPart([.26,-.33,.68],[.24,.19,.19],1),
- snowPart([-.36,.23,.66],[.21,.19,.20],1)
-];
+// A single compacted snow mass: gently oblong, never separate snow knobs.
+// Fine compression marks and crystals belong to its continuous surface.
+const SNOW_PARTS=[snowPart([-.012,-.015,.008],[.925,.95,.89])];
 const METEOR_PARTS=[
  snowPart([0,0,0],[.86,.79,.80]),
  snowPart([.43,.34,.18],[.47,.40,.42],1),
@@ -423,10 +414,15 @@ function shadeLobedVolume(spin,camera,target,output,size,kind){
   const sheen=Math.pow(Math.max(0,-.28*nx+.38*ny+.88*nz),21)*.24;
   let rgb;
   if(kind==='snow'){
-   const grain=.94+.04*Math.sin(x*109+y*72+z*48)*Math.sin(z*131-x*47)+.02*Math.sin(x*27-y*38+z*15);
-   const shade=.55+.45*Math.max(0,-.42*nx+.61*ny+.67*nz);
-   const crater=Math.max(0,Math.sin(x*24+y*19)*Math.sin(z*31-y*17)-.70)*.11;
-   rgb=[234,246,255].map((c,i)=>(c*shade+(i===2?24:i===1?10:0))*(grain-crater)+255*sheen*.36);
+   // Object-space compressed snow texture, with subtle diffuse relief.
+   // No detached lumps, craters, or hard shiny ice highlights.
+   const coarse=Math.sin(x*17+y*23-z*12)*Math.sin(z*21-x*13+y*8);
+   const fine=Math.sin(x*117-y*79+z*53)*Math.sin(z*139+x*61-y*97);
+   const fleck=Math.sin(x*191+y*143+z*97)*Math.sin(x*127-y*173+z*211);
+   const grain=.968+.023*coarse+.032*fine+.013*fleck;
+   const shade=.60+.40*Math.max(0,-.42*nx+.61*ny+.67*nz);
+   const crystal=Math.max(0,fleck-.83)*24;
+   rgb=[247*shade,249*shade+4,253*shade+13].map(c=>c*grain+crystal);
   }else if(kind==='meteor'){
    const noise=.85+.12*Math.sin(x*19+y*11)*Math.cos(z*17-x*13);
    rgb=[142,118,92].map(c=>c*light*noise);

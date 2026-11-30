@@ -5,7 +5,7 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 // Approximate mass distribution, in the coordinates of the rendered solid.
 // Light stems and rims do not move the centre of mass to their tip.
 export const REST_CENTRES=Object.freeze({
- skull:[0,.13,.025],pumpkin:[0,-.12,0],snow:[-.02,.055,0],
+ skull:[0,.13,.025],pumpkin:[0,-.12,0],snow:[-.012,-.015,.008],
  meteor:[0,.035,0],bomb:[0,-.075,0],puck:[0,0,0],donut:[0,0,0],
  dice:[0,0,0],crystal:[0,0,0],saturn:[0,0,0]
 });
