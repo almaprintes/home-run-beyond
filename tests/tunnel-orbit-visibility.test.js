@@ -13,7 +13,7 @@ test('tunnel aperture segments meet without overlaps and interior lining is not 
   const edge=WORLD_CENTER_X+side*WORLD_HALF_WIDTH;
   const {r,calls}=capture();drawRoadTunnel(r,z,side);
   const solids=calls.filter(c=>c.layer==='solid').map(c=>c.a);
-  const roof=solids.find(a=>a[1]>TUNNEL_HEIGHT&&a[5]===TUNNEL_HALF_WIDTH*2);
+  const roof=solids.find(a=>a[1]>TUNNEL_HEIGHT&&Math.abs(a[5]-TUNNEL_HALF_WIDTH*2)<.2);
   assert.ok(roof);
   const ceiling=roof[1]-roof[4]/2;assert.ok(ceiling<TUNNEL_HEIGHT);
   const walls=solids.filter(a=>a[6]==='#47545b');assert.equal(walls.length,2);

@@ -775,7 +775,7 @@ export function drawRoadTunnel(r,roadZ,side,faded=false){
  r.setLayer?.(faded?'ghost':'solid');
  const ceiling=h-.56,sideWidth=.64,insideHalf=half-sideWidth;
  // Roof bottom is below the wall opening; jambs meet it without sharing faces.
- r.box(x,h+.10,roadZ,depth-.08,1.32,half*2,'#303e46');
+ r.box(x,h+.10,roadZ,depth-.08,1.32,half*2-.16,'#303e46');
  for(const k of [-1,1]){
   r.box(x,ceiling/2,roadZ+k*(half-sideWidth/2+.04),depth-.12,ceiling-.04,sideWidth,'#47545b');
  }

@@ -14,7 +14,7 @@ test('all eight roads reach both walls, with actual portal openings but continuo
    const edge=WORLD_CENTER_X+side*WORLD_HALF_WIDTH;
    const portal=boxes.filter(a=>Math.abs(a[0]-(edge+side*TUNNEL_DEPTH/2))<1e-8&&a[2]===z);
    assert.ok(portal.some(a=>a[3]===TUNNEL_DEPTH&&a[5]===28));
-   assert.ok(portal.some(a=>a[1]>TUNNEL_HEIGHT&&a[5]===TUNNEL_HALF_WIDTH*2));
+   assert.ok(portal.some(a=>a[1]>TUNNEL_HEIGHT&&Math.abs(a[5]-TUNNEL_HALF_WIDTH*2)<.2));
    const hit=traceSideBoundary({x:edge-side*10,y:2,z},{x:edge+side*20,y:2,z});
    assert.equal(hit.kind,'side-boundary');assert.equal(hit.normal.x,-side);
    for(const lane of [-5.5,5.5]){
