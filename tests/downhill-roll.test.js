@@ -51,3 +51,30 @@ test('flat terrain, roads, water and solid support do not acquire a downhill acc
  assert.ok(Math.hypot(blocked.x,blocked.z)<1e-9);
  const s=terrainSlopeAt(x,z);assert.ok(s.x*a.x+s.z*a.z<0);
 });
+
+function downhillSample(axis,sign){
+ for(let z=2250;z<3500;z+=5)for(let x=-35;x<=35;x+=5){
+  const ground=groundAt(x,z),a=terrainRollAcceleration(x,z,ground),other=axis==='x'?'z':'x';
+  if(ground.type!=='grass'||a[axis]*sign<.18||Math.abs(a[other])>.25||ground.y<.3)continue;
+  const start={x,y:ground.y+1.45,z};
+  const end={x:x+a.x*5,z:z+a.z*5,y:ground.y+1.45};
+  if(surfaceBelowBall(start).y!==ground.y||traceFarSolidCollision(start,end))continue;
+  return {x,z,a};
+ }
+ throw Error('missing open downhill terrain '+axis+' '+sign);
+}
+test('downhill gravity advances the score or rolls sideways, even from zero speed',()=>{
+ for(const [axis,sign] of [['z',1],['x',1],['x',-1]]){
+  const p=downhillSample(axis,sign),height=groundAt(p.x,p.z).y;
+  for(const dt of [1/60,1/120,1/240]){
+   const g=game(p.x,p.z);g.simulateStep(dt);
+   assert.equal(g.state,'flight');
+   assert.ok(g.ball['v'+axis]*sign>0);
+   step(g,3,dt);
+   assert.ok((g.ball[axis]-p[axis])*sign>.05,'downhill displacement '+axis+' '+sign);
+   assert.ok(groundAt(g.ball.x,g.ball.z).y<height);
+   if(axis==='z')assert.ok(forwardDistance(g.ball)>p.z,'forward slope increases actual distance');
+   assert.ok(Math.abs(g.ball.y-groundAt(g.ball.x,g.ball.z).y-1.45)<.04);
+  }
+ }
+});
