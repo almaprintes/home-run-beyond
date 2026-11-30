@@ -549,12 +549,11 @@ def main():
         approved=ROOT/"assets"/"approved"/"balls"/(item["id"]+".webp")
         if approved.is_file():
             path.parent.mkdir(parents=True,exist_ok=True)
-            if item["id"]=="sandia":
-                # The approved watermelon has a few partially transparent
-                # pixels inside the spherical core (e.g. alpha 252 at 80,30).
-                # Preserve every RGB pixel and the outer antialiased contour.
+            if item["id"] in ("sandia","calabaza"):
+                # Recent approved spherical artwork has partially transparent
+                # pixels inside the required solid core. Keep RGB and the rim.
                 art=Image.open(approved).convert("RGBA")
-                if art.size!=(160,160):raise ValueError("Invalid approved watermelon size")
+                if art.size!=(160,160):raise ValueError(f"Invalid approved ball size: {item['id']}")
                 alpha=art.getchannel("A")
                 px=alpha.load()
                 for y in range(30,131):
