@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {planBallRest,advanceBallRest,restTravel,restEnergy,REST_CENTRES} from '../src/ball-settle.js';
+import {planBallRest,advanceBallRest,restTravel,restEnergy,REST_CENTRES,buildRestTiming,REST_MAX_RATE} from '../src/ball-settle.js';
 import {equipmentSupport} from '../src/sprites.js';
 import {spinQuaternion,initBallSpin,rotateQuaternion} from '../src/ball-spin.js';
 import {BaseballGame} from '../src/game.js';
@@ -41,23 +41,35 @@ test('gravity pose animates smoothly then stops; the actual game waits for it',(
  }
 });
 
-test('settling never races the last slow roll and starts and ends gently at any frame rate',()=>{
+test('gravity settling changes speed with centre-of-mass drop, with gentle endpoints',()=>{
  for(const kind of Object.keys(REST_CENTRES)){
   for(const reference of [0,.22,.29,.8]){
    const p=planBallRest(kind,q,equipmentSupport,[0,1,0],reference);
-   const limit=reference?Math.min(.32,Math.max(.18,reference)):.24;
-   assert.ok(p.maxRate<=limit+1e-10);
+   assert.ok(p.maxRate<=REST_MAX_RATE+1e-10);
    assert.equal(restTravel(p,0),0);assert.ok(Math.abs(restTravel(p,p.duration)-p.total)<1e-10);
+   assert.equal(p.timeline[0].speed,0);assert.equal(p.timeline.at(-1).speed,0);
+   assert.ok(p.duration<12,kind);
    for(const dt of [1/30,1/60,1/120]){
     let prior=0;
     for(let time=dt;time<p.duration+dt;time+=dt){
      const next=restTravel(p,time);
-     assert.ok(next>=prior-1e-9);assert.ok(next-prior<=limit*dt+1e-9);
+     assert.ok(next>=prior-1e-9);assert.ok(next-prior<=REST_MAX_RATE*dt+1e-9);
      prior=next;
     }
-    assert.ok(restTravel(p,dt)/dt<p.maxRate*.15+1e-9);
-    assert.ok((p.total-restTravel(p,p.duration-dt))/dt<p.maxRate*.15+1e-9);
+    assert.ok(restTravel(p,dt)/dt<.10);
+    assert.ok((p.total-restTravel(p,p.duration-dt))/dt<.10);
    }
   }
  }
+ const skull=planBallRest('skull',q,equipmentSupport);
+ assert.ok(skull.duration<3.6&&skull.duration>.5);
+});
+test('a steep fall of the centre of mass accelerates faster than a shallow one',()=>{
+ const make=grade=>Array.from({length:101},(_,i)=>({angle:i/100,energy:1-grade*i/100}));
+ const gentle=buildRestTiming(make(.025)),steep=buildRestTiming(make(.40));
+ assert.ok(steep.maxRate>gentle.maxRate*1.5);
+ assert.ok(steep.duration<gentle.duration);
+ const changing=buildRestTiming(Array.from({length:101},(_,i)=>({angle:i/100,energy:1-.025*Math.min(i/100,.35)-.40*Math.max(0,i/100-.35)})));
+ assert.ok(changing.timeline[65].speed>changing.timeline[25].speed*1.5);
+ assert.equal(changing.timeline.at(-1).speed,0);
 });

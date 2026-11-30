@@ -36,11 +36,18 @@ export function planBallRest(kind,orientation,support,normal=[0,1,0],rollingRate
    q=best;energy=low;total+=step;path.push({q,angle:total});
   }
  }
- // Match the preceding slow roll where possible. A tiny gravitational
- // tip from absolute rest is allowed, but never a fast corrective spin.
- const limit=Math.min(.32,Math.max(.18,Math.abs(rollingRate)||.24));
- const duration=Math.max(.50,total/limit+.40),ramp=Math.min(.40,duration/2);
- return {path,total,elapsed:0,duration,ramp,maxRate:total/(duration-ramp),energy,normal:up};
+ // Sample the actual potential-energy curve along the planned roll.
+ // The support function changes as a jaw, cheekbone, lobe or edge takes over.
+ const samples=[{angle:0,energy:restEnergy(kind,start,support,up)}];
+ for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i],n=Math.ceil((b.angle-a.angle)/.012);
+  for(let j=1;j<=n;j++){
+   const t=j/n;
+   samples.push({angle:a.angle+(b.angle-a.angle)*t,energy:restEnergy(kind,slerp(a.q,b.q,t),support,up)});
+  }
+ }
+ const timing=buildRestTiming(samples,rollingRate);
+ return {path,total,elapsed:0,...timing,energy,normal:up};
 }
 function slerp(a,b,t){
  let d=dot(a,b);if(d<0){b=b.map(x=>-x);d=-d;}
@@ -48,14 +55,55 @@ function slerp(a,b,t){
  const angle=Math.acos(Math.min(1,d)),s=Math.sin(angle);
  return a.map((x,i)=>(Math.sin((1-t)*angle)*x+Math.sin(t*angle)*b[i])/s);
 }
-// Integrate a cosine acceleration/deceleration ramp with a bounded cruise
-// velocity. Both endpoints have zero angular velocity and acceleration.
+// Gravity accelerates the solid according to the loss of centre-of-mass
+// height per radian. Damping dissipates energy; a new support feature and
+// the final stable pose absorb angular momentum. No constant-speed cruise.
+export const REST_MAX_RATE=1.55;
+export function buildRestTiming(samples,rollingRate=0){
+ if(samples.length<2)return {timeline:[{angle:0,time:0,speed:0}],duration:.12,maxRate:0};
+ // Split even a very short tilt so it can accelerate and then stop.
+ if(samples.length===2){
+  const [a,b]=samples;samples=[a,{angle:(a.angle+b.angle)/2,energy:(a.energy+b.energy)/2},b];
+ }
+ const n=samples.length,grade=[],speed=new Array(n).fill(0);
+ for(let i=1;i<n;i++)grade.push((samples[i-1].energy-samples[i].energy)/(samples[i].angle-samples[i-1].angle));
+ // A short spatial average avoids a numerical jerk when an ellipsoid
+ // becomes the lowest support point. The slope remains shape-dependent.
+ const slope=grade.map((v,i)=>.5*v+.25*(grade[i-1]??v)+.25*(grade[i+1]??v));
+ for(let i=1;i<n;i++){
+  const ds=samples[i].angle-samples[i-1].angle,fall=Math.max(0,slope[i-1]);
+  const lead=Math.min(.18,Math.abs(rollingRate)*.25)*Math.exp(-samples[i-1].angle/.12);
+  const accel=.22+lead+5.0*fall-1.6*speed[i-1]**2;
+  const nextGrade=slope[i]??slope[i-1];
+  const contact=Math.max(0,slope[i-1]-nextGrade);
+  const cap=REST_MAX_RATE/(1+1.6*contact);
+  speed[i]=Math.min(cap,Math.sqrt(Math.max(.015**2,speed[i-1]**2+2*accel*ds)));
+ }
+ speed[n-1]=0;
+ for(let i=n-2;i>=0;i--){
+  const ds=samples[i+1].angle-samples[i].angle;
+  // Decelerate before support is reached, instead of snapping to it.
+  speed[i]=Math.min(speed[i],Math.sqrt(speed[i+1]**2+2*1.9*ds));
+ }
+ const timeline=[{angle:0,time:0,speed:0}];let time=0;
+ for(let i=1;i<n;i++){
+  const ds=samples[i].angle-samples[i-1].angle;
+  time+=2*ds/Math.max(1e-8,speed[i]+speed[i-1]);
+  timeline.push({angle:samples[i].angle,time,speed:speed[i]});
+ }
+ // Tiny adjustments also deserve a visible soft contact.
+ const stretch=Math.max(1,.22/time);
+ for(const p of timeline){p.time*=stretch;p.speed/=stretch;}
+ return {timeline,duration:time*stretch,maxRate:Math.max(...speed)/stretch};
+}
 export function restTravel(p,time){
- const t=Math.max(0,Math.min(p.duration,time)),r=p.ramp,v=p.maxRate;
- const rampTravel=x=>v*(x/2-r/(2*Math.PI)*Math.sin(Math.PI*x/r));
- if(t<r)return rampTravel(t);
- if(t>p.duration-r)return p.total-rampTravel(p.duration-t);
- return v*(t-r/2);
+ const t=Math.max(0,Math.min(p.duration,time)),nodes=p.timeline;
+ if(t<=0||nodes.length<2)return 0;
+ if(t>=p.duration)return p.total;
+ let lo=0,hi=nodes.length-1;
+ while(hi-lo>1){const m=(lo+hi)>>1;if(nodes[m].time<=t)lo=m;else hi=m;}
+ const a=nodes[lo],b=nodes[hi],dt=t-a.time,span=b.time-a.time;
+ return Math.min(b.angle,Math.max(a.angle,a.angle+a.speed*dt+.5*(b.speed-a.speed)*dt*dt/span));
 }
 export function advanceBallRest(ball,dt){
  const p=ball.shapeRest;if(!p)return true;

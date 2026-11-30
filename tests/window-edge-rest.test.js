@@ -27,7 +27,7 @@ test('slow ball on the outside edge of a broken window slides off instead of bou
    assert.ok(Math.abs(b.y-groundAt(b.x,b.z).y-r)<.02,'settling must happen on the ground');
    assert.equal(Math.hypot(b.vx,b.vy,b.vz),0);
    assert.ok(Number.isFinite(plan.duration)&&plan.duration>0&&plan.duration<20);
-   assert.ok(plan.maxRate<=.32+1e-10);
+   assert.ok(plan.maxRate<=1.55+1e-10);
    for(let i=0;i<Math.ceil((plan.duration+.1)/dt)&&g.state==='flight';i++){
     g.simulateStep(dt);
     assert.deepEqual([b.x,b.y,b.z],pos,'angular settling must not bounce or translate');
