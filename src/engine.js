@@ -1,7 +1,7 @@
 import {riverValleyMeshes} from './river-valley.js?v=0.77.94';
 import {championFigureMesh} from './champion-figure.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawPerfectFocus} from './perfect-focus.js?v=0.77.100';
+import {drawPerfectFocus} from './perfect-focus.js?v=0.77.102';
 import {pitcherPose} from './pitcher.js?v=0.77.88';
 // Motor 3D propio WebGL2: sin modelos, texturas, fuentes externas ni dependencias.
 const VERT=`#version 300 es
