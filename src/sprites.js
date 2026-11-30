@@ -297,8 +297,106 @@ export function shadeRainbowSphere(spin,camera,target,output,size=BALL_SURFACE_S
 export function shadeBilliardSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'billiard')}
 export function shadeTennisSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'tennis')}
 export function shadeOrangeSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'orange')}
+// Ten actual ellipsoidal lobes, curved stalk and leaves, all in object space.
+const pumpkinDot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const pumpkinUnit=a=>{const n=Math.hypot(...a)||1;return a.map(v=>v/n)};
+function pumpkinShape(c,axis,r,part){
+ const a=pumpkinUnit(axis),b=pumpkinUnit([-a[1],a[0],0]),z=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ return {c,axes:[a,b,z],r,part};
+}
+const PUMPKIN_PARTS=(()=>{
+ const parts=[];
+ for(let i=0;i<10;i++){
+  const a=i*Math.PI/5,cs=Math.cos(a),sn=Math.sin(a);
+  parts.push({c:[.25*cs,-.14,.25*sn],axes:[[cs,0,sn],[-sn,0,cs],[0,1,0]],r:[.66,.39,.69],part:0});
+ }
+ parts.push(pumpkinShape([-.025,.56,0],[.12,1,0],[.22,.105,.105],1));
+ parts.push(pumpkinShape([.06,.72,0],[.75,1,0],[.19,.084,.085],1));
+ parts.push(pumpkinShape([.20,.83,0],[1,.15,0],[.17,.071,.074],1));
+ parts.push(pumpkinShape([.32,.79,0],[.2,-1,0],[.10,.066,.071],1));
+ parts.push(pumpkinShape([-.24,.53,.025],[-1,.32,0],[.25,.046,.16],2));
+ parts.push(pumpkinShape([-.16,.52,-.13],[-.65,.35,0],[.19,.046,.11],2));
+ return parts;
+})();
+function pumpkinView(spin,camera,target){
+ const m=lookAt(camera,target),q=spin?.visualOrientation||spin?.orientation||[0,0,0,1],x=-q[0],y=-q[1],z=-q[2],w=q[3];
+ const rotate=v=>{const a=2*(y*v[2]-z*v[1]),b=2*(z*v[0]-x*v[2]),c=2*(x*v[1]-y*v[0]);return [v[0]+w*a+y*c-z*b,v[1]+w*b+z*a-x*c,v[2]+w*c+x*b-y*a]};
+ return [rotate([m[0],m[4],m[8]]),rotate([m[1],m[5],m[9]]),rotate([m[2],m[6],m[10]])];
+}
+// Presentation only: keep actual lower silhouette on the existing contact point.
+export function pumpkinVisibleRadius(spin,camera,target){
+ const [,up]=pumpkinView(spin,camera,target);
+ let bottom=0;
+ for(const p of PUMPKIN_PARTS){
+  const extent=Math.hypot(...p.axes.map((a,i)=>pumpkinDot(a,up)*p.r[i]));
+  bottom=Math.max(bottom,extent-pumpkinDot(p.c,up));
+ }
+ return bottom/2.14;
+}
+const PUMPKIN_EYE=[[.12,.12],[.50,.34],[.65,.10],[.52,.025],[.32,.035]];
+const PUMPKIN_NOSE=[[-.10,-.18],[0,.015],[.10,-.18]];
+const PUMPKIN_MOUTH=[[-.64,-.21],[-.43,-.33],[-.31,-.23],[-.15,-.40],[.02,-.26],[.18,-.38],[.34,-.23],[.48,-.32],[.64,-.20],[.52,-.49],[.35,-.53],[.18,-.46],[.02,-.60],[-.15,-.48],[-.32,-.55],[-.52,-.46]];
+function pumpkinCarving(x,y,poly){
+ let inside=false,edge=Infinity;
+ for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+  const [a,b]=poly[j],[c,d]=poly[i],dx=c-a,dy=d-b;
+  if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside;
+  const t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy)));
+  edge=Math.min(edge,Math.hypot(x-a-t*dx,y-b-t*dy));
+ }
+ return inside?edge:-edge;
+}
+export function shadePumpkinVolume(spin,camera,target,output,size=80){
+ const [X,Y,Z]=pumpkinView(spin,camera,target),d=Z.map(v=>-v);
+ const shapes=PUMPKIN_PARTS.map(p=>{
+  const project=v=>p.axes.map((a,i)=>pumpkinDot(a,v)/p.r[i]);
+  const U=project(X),V=project(Y),D=project(d),O=project(Z.map((v,i)=>2*v-p.c[i]));
+  return {p,U,V,D,O,A:pumpkinDot(D,D)};
+ });
+ for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+  const u=(2*(i+.5)/size-1)*1.07,v=(1-2*(j+.5)/size)*1.07,k=(j*size+i)*4;
+  let hit=Infinity,best=null,aa=0,bb=0,cc=0;
+  for(const s of shapes){
+   const {U,V,D,O,A}=s,a=O[0]+u*U[0]+v*V[0],b=O[1]+u*U[1]+v*V[1],c=O[2]+u*U[2]+v*V[2];
+   const B=a*D[0]+b*D[1]+c*D[2],C=a*a+b*b+c*c-1,disc=B*B-A*C;
+   if(disc<0)continue;
+   const t=(-B-Math.sqrt(disc))/A;
+   if(t>=0&&t<hit){hit=t;best=s;aa=a+t*D[0];bb=b+t*D[1];cc=c+t*D[2];}
+  }
+  if(!best){output[k]=output[k+1]=output[k+2]=output[k+3]=0;continue;}
+  const {p}=best,coords=[aa/p.r[0],bb/p.r[1],cc/p.r[2]],n=pumpkinUnit([0,1,2].map(a=>p.axes[0][a]*coords[0]+p.axes[1][a]*coords[1]+p.axes[2][a]*coords[2]));
+  const nx=pumpkinDot(n,X),ny=pumpkinDot(n,Y),nz=pumpkinDot(n,Z);
+  const x=X[0]*u+Y[0]*v+Z[0]*(2-hit),y=X[1]*u+Y[1]*v+Z[1]*(2-hit),z=X[2]*u+Y[2]*v+Z[2]*(2-hit);
+  const light=.39+.61*Math.max(0,-.43*nx+.61*ny+.67*nz);
+  const sheen=Math.pow(Math.max(0,-.28*nx+.38*ny+.88*nz),21)*.24;
+  let rgb;
+  if(p.part!==0){
+   const veins=.87+.13*Math.sin(x*63+z*28+y*7);
+   rgb=(p.part===1?[82,117,34]:[115,153,41]).map(c=>c*light*veins+255*sheen*.65);
+  }else{
+   const theta=Math.atan2(z,x),rib=(1+Math.cos(theta*10))/2;
+   const grain=1+.025*Math.sin(theta*52+y*27)*Math.sin(y*91+x*39);
+   const tone=(.89+.11*rib)*grain;
+   rgb=[243,116,22].map((c,i)=>c*light*tone+255*sheen*(i===0?1:i===1?.79:.45));
+   // Emissive carved face with dark bevels: attached to one side only.
+   if(z<-.30){
+    const edge=Math.max(pumpkinCarving(Math.abs(x),y,PUMPKIN_EYE),pumpkinCarving(x,y,PUMPKIN_NOSE),pumpkinCarving(x,y,PUMPKIN_MOUTH));
+    if(edge>0){
+     const glow=Math.min(1,edge/.052),floor=.60+.40*Math.max(0,1-Math.abs(y+.19)*1.5);
+     rgb=[255,155+95*glow*floor,15+155*glow*floor].map(c=>c*(.82+.18*glow));
+    }else if(edge>-.027){
+     const rim=.54+.46*Math.min(1,-edge/.027);rgb=rgb.map(c=>c*rim);
+    }
+   }
+  }
+  for(let c=0;c<3;c++)output[k+c]=Math.round(rgb[c]);output[k+3]=255;
+ }
+ return output;
+}
+
 // Raycast actual 3D volume for non-spherical cosmetics.
 export function shadeSolidEquipment(spin,camera,target,output,size,kind){
+ if(kind==='pumpkin')return shadePumpkinVolume(spin,camera,target,output,size);
  const view=lookAt(camera,target),q=spin?.visualOrientation||spin?.orientation||[0,0,0,1],inv=[-q[0],-q[1],-q[2],q[3]];
  const rot=(v,qq)=>{const [x,y,z,w]=qq,[a,b,c]=v,t=[2*(y*c-z*b),2*(z*a-x*c),2*(x*b-y*a)];return [a+w*t[0]+y*t[2]-z*t[1],b+w*t[1]+z*t[0]-x*t[2],c+w*t[2]+x*t[1]-y*t[0]]};
  const X=rot([view[0],view[4],view[8]],inv),Y=rot([view[1],view[5],view[9]],inv),Z=rot([view[2],view[6],view[10]],inv),d=Z.map(v=>-v);
@@ -551,7 +649,7 @@ export class BatterSprites{
    drawSpinningBaseball(ctx,image,size,spin,camera,target,this.ballSurfaceCache);
    return;
   }
-  if(['skull','puck','donut'].includes(item.design)&&camera&&target&&typeof document!=='undefined'){
+  if(['skull','puck','donut','pumpkin'].includes(item.design)&&camera&&target&&typeof document!=='undefined'){
    try{
     const cache=this.solidBallCache??={};const n=80;
     if(!cache.canvas){cache.canvas=document.createElement('canvas');cache.canvas.width=cache.canvas.height=n;cache.ctx=cache.canvas.getContext('2d');cache.frame=cache.ctx.createImageData(n,n);}
@@ -559,12 +657,12 @@ export class BatterSprites{
     cache.ctx.putImageData(cache.frame,0,0);ctx.drawImage(cache.canvas,-size*.5,-size*.5,size,size);return;
    }catch(error){/* original artwork is safe fallback */}
   }
-  if(['watermelon','pumpkin','moon','earth','mars','golf','eyeball','disco','bowling','candy','soccer'].includes(item.design)&&camera&&target){
+  if(['watermelon','moon','earth','mars','golf','eyeball','disco','bowling','candy','soccer'].includes(item.design)&&camera&&target){
    this.ballSurfaceCache.mode='themed';this.ballSurfaceCache.leatherColor=item.color;this.ballSurfaceCache.textureRadius=.39;
    drawSpinningBaseball(ctx,image,size,spin||{orientation:[0,0,0,1]},camera,target,this.ballSurfaceCache);return;
   }
   // Other legacy irregular silhouettes retain their prior motion until modeled in 3D.
-  if(!['baseball','skull','puck','donut'].includes(item.design))ctx.rotate(spin?.angle||0);
+  if(!['baseball','skull','puck','donut','pumpkin'].includes(item.design))ctx.rotate(spin?.angle||0);
 
   ctx.drawImage(image,-size*.5,-size*.5,size,size);
  }
@@ -705,7 +803,7 @@ export class BatterSprites{
     const bounce=ballBounceCompression(item.id,b.bounceVisual||0,game.state);
     // The special-ball artwork has a slight transparent rim; the projected
     // baseball sphere fills its canvas. Correct only near actual support.
-    const visibleRadius=item.design==='baseball'||['playa','naranja','arcoiris','tenis'].includes(item.id)?.5:.47;
+    const visibleRadius=item.design==='pumpkin'?pumpkinVisibleRadius(b.spin,camera,target):item.design==='baseball'||['playa','naranja','arcoiris','tenis'].includes(item.id)?.5:.47;
     const support=!b.waterState&&clearance>=-.18&&clearance<2.9
      ?projectToScreen(camera,target,[b.x,Math.max(surface.y,b.y-1.45),b.z],width,height,zoom):null;
     const visualY=support?ballGroundedScreenY(p.y,support.y,size,clearance,bounce,visibleRadius):p.y;

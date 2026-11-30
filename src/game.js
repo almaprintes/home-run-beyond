@@ -7,7 +7,7 @@ import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,disco
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
 import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.88';
-import {BatterSprites} from './sprites.js?v=0.77.96';
+import {BatterSprites} from './sprites.js?v=0.77.97';
 import {bakedAssetUrl} from './baked-assets.js?v=0.77.96';
 import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.95';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
