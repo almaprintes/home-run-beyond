@@ -925,6 +925,80 @@ export function ruralLandmarkSites(){return ruralLandmarks.slice();}
 function ruralClearForTree(x,z){
  return !ruralLandmarks.some(p=>ruralOverlaps(p,x,z,0,0,p.kind==='far-rural-mill'?24:12));
 }
+const PORT_CONTAINER_COLORS=Object.freeze(['#527b89','#a54c3d','#bc9c53','#56786a','#798b99','#b46d42']);
+function containerTint(color,factor){
+ return '#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(color.slice(i,i+2),16)*factor))).toString(16).padStart(2,'0')).join('');
+}
+export function portContainerUnits(p){
+ const rows=p.rows||1,columns=p.columns||1,w=p.w/columns,h=p.h/rows,out=[];
+ for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
+  const color=row===0&&col===0?p.color:choose((p.seed||0)+row*53+col*17,PORT_CONTAINER_COLORS);
+  out.push({x:p.x-p.w/2+w*(col+.5),y:p.y-p.h/2+h*(row+.5),z:p.z,w,h,d:p.d,color,seed:(p.seed||0)+row*53+col*17});
+ }
+ return out;
+}
+// Structural rails define the existing collision envelope. Decorative
+// steel ribs and door hardware never become separate colliders.
+export function drawPortContainer(r,p,detailed=true){
+ r.setLayer?.('solid');r.setMaterial?.('metal');
+ for(const u of portContainerUnits(p)){
+  const {x,y,z,w,h,d,color,seed}=u;
+  const dark=containerTint(color,.64),light=containerTint(color,1.22),rail=containerTint(color,.82);
+  const B=(dx,dy,dz,sx,sy,sz,c)=>r.box(x+dx,y+dy,z+dz,sx,sy,sz,c,0);
+  if(!detailed){
+   B(0,0,0,w-.06,h-.66,d-.06,color);
+   B(0,h/2-.16,0,w,.32,d,rail);B(0,-h/2+.16,0,w,.32,d,rail);
+   continue;
+  }
+  B(0,0,0,w-.34,h-.38,d-.34,color);
+  for(const s of [-1,1]){
+   const count=15,span=d-1.1;
+   for(let i=0;i<count;i++){
+    const zz=-span/2+span*(i+.5)/count;
+    B(s*(w/2-.085),0,zz,.17,h-.92,.28,light);
+    B(s*(w/2-.147),0,zz+.39,.05,h-.97,.11,dark);
+   }
+   for(const t of [-1,1]){
+    B(s*(w/2-.19),t*(h/2-.19),0,.38,.38,d-1.04,rail);
+    B(0,t*(h/2-.19),s*(d/2-.19),w-1.04,.38,.38,rail);
+   }
+   for(const t of [-1,1]){
+    B(s*(w/2-.23),0,t*(d/2-.23),.46,h-1.12,.46,rail);
+    for(const v of [-1,1])B(s*(w/2-.26),v*(h/2-.28),t*(d/2-.26),.52,.56,.52,dark);
+   }
+  }
+  const rearCount=Math.max(5,Math.round(w*1.25));
+  for(let i=0;i<rearCount;i++)B((w-1.1)*((i+.5)/rearCount-.5),0,d/2-.085,.29,h-.98,.17,light);
+  B(0,h/2-.14,0,w-.92,.20,d-1.0,rail);
+  for(let i=0;i<11;i++)B(0,h/2-.045,(d-1.1)*((i+.5)/11-.5),w-1.12,.09,.19,light);
+  const doorW=(w-1.20)/2,face=-d/2;
+  for(const s of [-1,1]){
+   const cx=s*(doorW/2+.045);
+   B(cx,0,face+.15,doorW-.11,h-1.05,.24,rail);
+   B(cx,0,face+.071,doorW-.42,h-1.50,.12,color);
+   for(const t of [-1,1]){
+    const xx=cx+t*doorW*.27;
+    B(xx,0,face+.032,.13,h-1.34,.064,'#788585');
+    for(const dy of [-h*.32,h*.32])B(xx,dy,face+.035,.32,.30,.07,dark);
+    B(xx+t*.21,-h*.19,face+.028,.50,.13,.056,'#a6aaa2');
+   }
+   for(const dy of [-h*.28,0,h*.28])B(s*(w/2-.63),dy,face+.055,.40,.22,.11,dark);
+  }
+  B(0,0,face+.022,.075,h-1.02,.044,dark);
+  B(-w*.26,h*.22,face+.014,Math.min(1.7,w*.23),.68,.028,'#d7d1b6');
+  for(let i=0;i<4;i++)B(-w*.26+(i-1.5)*.24,h*.22,face+.006,.085,.38,.012,'#445050');
+  B(w*.25,h*.25,face+.012,.65,.52,.024,'#b9a268');
+  for(const s of [-1,1]){
+   // Placards and rust lie on the valleys between the raised ribs.
+   B(s*(w/2-.16),h*.20,-d*.20,.025,.65,2.2,'#d1cbb5');
+   for(let i=0;i<4;i++){
+    const zz=(rand(seed+i*31,s*9)-.5)*(d-2),hh=.12+rand(seed+i,8)*.26;
+    B(s*(w/2-.155),-h*.38+hh/2,zz,.023,hh,.30+rand(seed+i,7)*.55,'#87573d');
+   }
+  }
+ }
+ r.setLayer?.('opaque');r.setMaterial?.('plain');
+}
 export function farSolidProps(j){
  if(j<36)return [];
  const out=[];
@@ -933,7 +1007,10 @@ export function farSolidProps(j){
   const {x,z,n,h,biome}=farPropSite(j,k);let p=null;
   if(['hills','valley','pines'].includes(biome.id)&&rand(n,5)>.70)p={x,y:h+2,z:z+14,w:8,h:4,d:8,color:'#8d987e',ry:0,material:'concrete',kind:'far-rock'};
   else if(biome.id!=='port'&&z>1890&&z<3600&&rand(n,19)>.76&&!wetAreaAt(x,z))p={x,y:h+3.5,z,w:10+rand(n)*5,h:7,d:10,color:choose(n,walls),ry:0,material:'concrete',kind:'far-building'};
-  else if(biome.id==='port')p={x,y:h+4,z,w:15,h:8,d:19,color:choose(n,['#537b87','#c7805b','#d8b66f']),ry:0,material:'metal',kind:'far-container'};
+  else if(biome.id==='port'){
+   const rows=(j+2*k)%4===0?2:1,columns=(j+k)%3===0?2:1,height=8*rows;
+   p={x,y:h+height/2,z,w:15,h:height,d:19,color:choose(n,PORT_CONTAINER_COLORS),ry:0,material:'metal',kind:'far-container',rows,columns,seed:n};
+  }
   else if(['mountain','volcano','canyon'].includes(biome.id)){const height=12+rand(n,2)*15;p={x,y:h+height/2-.3,z,w:16+rand(n)*16,h:height,d:19,color:biome.id==='volcano'?'#444345':biome.id==='canyon'?'#bd7560':'#969b97',ry:rand(n,1),material:'concrete',kind:'far-rock'};}
   else if(['tundra','glacier'].includes(biome.id))p={x,y:h+4.5,z,w:13,h:9,d:14,color:biome.id==='glacier'?'#b6dfed':'#d1d9d7',ry:rand(n,1),material:'concrete',kind:'far-rock'};
   if(!p||ruralLandmarks.some(q=>ruralOverlaps(q,p.x,p.z,p.w,p.d,12))||RURAL_LANES.some(l=>p.z>=l.z0-20&&p.z<=l.z1+20&&Math.abs(p.x-l.x)<l.w/2+p.w/2+5))continue;
@@ -983,6 +1060,10 @@ function drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree,time=0){
  const last=Math.floor((viewZ+coverage.detail+150)/40);
  for(let j=first;j<=last;j++){
   for(const p of farSolidProps(j)){
+   if(p.kind==='far-container'){
+    drawPortContainer(r,p,Math.abs(p.z-viewZ)<290||!!focusBall&&Math.abs(p.z-focusBall.z)<150);
+    continue;
+   }
    r.setLayer?.('solid');r.setMaterial?.(p.material);
    r.box(p.x,p.y,p.z,p.w,p.h,p.d,p.color,p.ry);
    const top=p.y+p.h/2,front=p.z-p.d/2-.08;
