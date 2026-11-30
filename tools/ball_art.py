@@ -229,6 +229,12 @@ def draw_ball(item):
         return polished_billiard()
     color=rgba(item["color"])
     accent=rgba(item["accent"])
+    if mode=="bowling":
+        from pathlib import Path
+        import subprocess
+        script=Path(__file__).resolve().parent/"render_bowling.mjs"
+        pixels=subprocess.check_output(["node",str(script)])
+        return Image.frombytes("RGBA",(320,320),pixels).resize((SIZE,SIZE),Image.Resampling.LANCZOS)
     if mode=="soccer":
         from pathlib import Path
         import subprocess
@@ -393,9 +399,6 @@ def draw_ball(item):
         d.polygon([(47,72),(65,74),(52,89)],(67,48,41,255))
         d.polygon([(89,74),(107,72),(98,89)],(67,48,41,255))
         d.line([(80,20),(84,34)],(55,132,65,255),7)
-    elif mode=="bowling":
-        for x,y in [(62,55),(96,60),(78,91)]:
-            d.ellipse((x-8,y-8,x+8,y+8),(24,25,36,255))
     elif mode=="donut":
         d.ellipse((30,34,130,128),rgba(item["accent"]))
         for i in range(20):
@@ -469,6 +472,10 @@ def verify_ball(path, design):
             for x in range(28,133):
                 if (x-80)**2+(y-80)**2<=50**2 and px[x,y][3]!=255:
                     raise ValueError(f"{path}: transparent core at {x},{y}: {px[x,y][3]}")
+    if design=="bowling":
+        solid=[p for p in img.getdata() if p[3]==255]
+        if not (sum(p[0]<28 and p[2]<55 for p in solid)>150 and sum(p[2]>175 for p in solid)>600 and len({p[0] for p in solid})>100):
+            raise ValueError(f"{path}: missing drilled holes or polished resin shading")
     if design=="soccer":
         solid=[p for p in img.getdata() if p[3]==255]
         if not (sum(p[0]<65 for p in solid)>1500 and sum(p[0]>175 for p in solid)>4000 and sum(80<p[0]<170 for p in solid)>1000):

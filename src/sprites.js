@@ -1,3 +1,4 @@
+import {shadeBowling} from './bowling-volume.js?v=0.77.109';
 import {shadeFootball} from './football-volume.js?v=0.77.104';
 import {shadePirateSkull,skullVisibleRadius,skullSupport} from './pirate-skull.js?v=0.77.105';
 import {ballShapeProfile} from './ball-shapes.js?v=0.77.99';
@@ -10,7 +11,7 @@ import {lookAt,perspective,mul4} from './engine.js?v=0.77.102';
 import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint} from './world.js?v=0.77.103';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
 import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.102';
-import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.104';
+import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.109';
 
 
 // Recortes 2.5D tomados de las tres láminas aprobadas. No hay re-render ni
@@ -733,16 +734,17 @@ export class BatterSprites{
    drawSpinningBaseball(ctx,image,size,spin,camera,target,this.ballSurfaceCache);
    return;
   }
-  if((item.design==='soccer'||ballShapeProfile(item).renderMode==='volume')&&camera&&target&&typeof document!=='undefined'){
+  if((['soccer','bowling'].includes(item.design)||ballShapeProfile(item).renderMode==='volume')&&camera&&target&&typeof document!=='undefined'){
    try{
     const cache=this.solidBallCache??={};const n=80;
     if(!cache.canvas){cache.canvas=document.createElement('canvas');cache.canvas.width=cache.canvas.height=n;cache.ctx=cache.canvas.getContext('2d');cache.frame=cache.ctx.createImageData(n,n);}
-    if(item.design==='soccer')shadeFootball(spin,camera,target,cache.frame.data,n);
+    if(item.design==='bowling')shadeBowling(spin,camera,target,cache.frame.data,n);
+    else if(item.design==='soccer')shadeFootball(spin,camera,target,cache.frame.data,n);
     else shadeSolidEquipment(spin,camera,target,cache.frame.data,n,item.design);
     cache.ctx.putImageData(cache.frame,0,0);ctx.drawImage(cache.canvas,-size*.5,-size*.5,size,size);return;
    }catch(error){/* original artwork is safe fallback */}
   }
-  if(item.design!=='baseball'&&item.design!=='soccer'&&ballShapeProfile(item).renderMode==='sphere'&&camera&&target){
+  if(!['baseball','soccer','bowling'].includes(item.design)&&ballShapeProfile(item).renderMode==='sphere'&&camera&&target){
    this.ballSurfaceCache.mode='themed';this.ballSurfaceCache.leatherColor=item.color;this.ballSurfaceCache.textureRadius=.39;
    drawSpinningBaseball(ctx,image,size,spin||{orientation:[0,0,0,1]},camera,target,this.ballSurfaceCache);return;
   }
