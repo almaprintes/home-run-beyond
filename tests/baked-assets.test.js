@@ -18,12 +18,12 @@ function assertWebP(uri){
  assert.equal(buffer.toString('ascii',8,12),'WEBP',uri);
  return createHash('sha256').update(buffer).digest('hex');
 }
-test('398 imágenes WebP completas publicables, sin generación al renderizar ni overlays',()=>{
+test('400 imágenes WebP completas publicables, sin generación al renderizar ni overlays',()=>{
  const manifest=JSON.parse(readFileSync(abs('./assets/baked/manifest.json'),'utf8'));
- assert.equal(BAKED_ASSET_COUNT,398);
- assert.equal(manifest.counts.total,398);
- assert.equal(manifest.counts.outfitFrames,330);
- assert.equal(manifest.counts.uniformAlphaValidated,330);
+ assert.equal(BAKED_ASSET_COUNT,400);
+ assert.equal(manifest.counts.total,400);
+ assert.equal(manifest.counts.outfitFrames,332);
+ assert.equal(manifest.counts.uniformAlphaValidated,332);
  assert.equal(manifest.counts.bats,36);
  assert.equal(manifest.counts.balls,32);
  assert.equal(manifest.counts.ballsValidated,32);
@@ -123,7 +123,7 @@ test('el código de juego no usa las superposiciones rectangulares anteriores',(
  assert.match(sprite,/bakedAssetUrl\('outfit',outfit\.id,pose/);
  assert.match(game,/img\.src=bakedAssetUrl\(this\.shopSection,item\.id\)/);
  assert.match(wf,/python tools\/build_cosmetics\.py/);
- assert.match(assets,/BAKED_ASSET_COUNT=398/);
+ assert.match(assets,/BAKED_ASSET_COUNT=400/);
 });
 
 test('0.55: las anclas siguen la mano y la punta del bate de las cinco poses originales',()=>{

@@ -7,7 +7,7 @@ import {lookAt,perspective,mul4} from './engine.js?v=0.77.88';
 import {surfaceBelowBall,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint} from './world.js?v=0.77.88';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
 import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.88';
-import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.88';
+import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.92';
 
 
 // Recortes 2.5D tomados de las tres láminas aprobadas. No hay re-render ni
@@ -43,12 +43,14 @@ export function selectPitcherFrame(game={}){
  return 0;
 }
 
-export function selectBatterPose({state,pitch=0,aimAngle=0,swingElapsed=0,ball=null,launchView=false}={}){
- if(state==='flight'&&launchView)return swingElapsed<.073?'contact':'follow';
+export function selectBatterPose({state,pitch=0,aimAngle=0,swingElapsed=0,ball=null,launchView=false,save=null}={}){
+ const cricket=save?.equippedOutfit==='cricket';
+ const finishPose=cricket&&swingElapsed<.16?'sweep':'follow';
+ if(state==='flight'&&launchView)return swingElapsed<.073?'contact':finishPose;
  if(state==='menu'||state==='ready'||state==='rest'&&!ball)return 'ready';
  if(state==='pitching')return pitch>.72?'loaded':pitch>.12?'watch':'ready';
  if(state==='aiming')return 'loaded'; // La flecha se renderiza aparte, con pivote fijo y giro continuo.
- if(state==='swinging'||state==='whiff')return swingElapsed<.073?'contact':swingElapsed<.48?'follow':'ready';
+ if(state==='swinging'||state==='whiff')return swingElapsed<.073?'contact':swingElapsed<.48?finishPose:'ready';
  return null;
 }
 
@@ -400,7 +402,7 @@ export class BatterSprites{
   });
  }
  getStyledPose(pose,save){
-  const original=this.images[pose];
+  const original=this.images[pose==='sweep'?'follow':pose];
   if(!original||!save)return original;
   const outfit=OUTFITS.find(i=>i.id===save.equippedOutfit)||OUTFITS[0];
   const bat=COSMETICS.find(i=>i.id===save.equipped)||COSMETICS[0];
@@ -568,7 +570,7 @@ export class BatterSprites{
     const heightPx=Math.max(180,Math.min(height*.60,Math.abs(foot.y-crown.y)*.78));
     const widthPx=heightPx*((sprite.naturalWidth||sprite.width)/(sprite.naturalHeight||sprite.height));
     const outfitId=game.save?.equippedOutfit;
-    const registration=sprite!==this.images[pose]?OUTFIT_WEAPON_POSES[outfitId]?.[pose]:null;
+    const registration=sprite!==this.images[pose==='sweep'?'follow':pose]?OUTFIT_WEAPON_POSES[outfitId]?.[pose]:null;
     const originX=foot.x-widthPx*(registration?.foot??.47);
     const originY=batterOriginY(foot.y,heightPx,registration);
     ctx.save();

@@ -516,6 +516,20 @@ def main():
                 baked=bake_uniform(src,item,pose,nobat)
                 if not nobat:baked=apply_classic_bat(baked,src,pose,classic)
                 save(baked,path);verify_uniform(path,baked);total+=1
+    # Cricket has a distinct rising sweep between contact and the final high finish.
+    # Its extra frame is generated with the identical approved-art pipeline.
+    approved=ROOT/'assets'/'approved'/'outfits'/'cricket'
+    anchor=json.loads((approved/'anchors.json').read_text(encoding='utf-8'))['sweep']
+    body=opaque_core(Image.open(approved/'sweep-nobat.webp').convert('RGBA'))
+    w,h=body.size
+    gx,gy=anchor['grip'][0]*w,anchor['grip'][1]*h
+    tx,ty=anchor['tip'][0]*w,anchor['tip'][1]*h
+    c=(tx-gx)/292;s=(ty-gy)/292;den=c*c+s*s
+    affine=(c/den,s/den,18-(c*gx+s*gy)/den,-s/den,c/den,58-(-s*gx+c*gy)/den)
+    weapon=classic.transform(body.size,Image.Transform.AFFINE,affine,resample=Image.Resampling.BICUBIC)
+    for nobat,baked in [(True,body),(False,opaque_core(Image.alpha_composite(weapon,body)))]:
+        path=OUT/'outfits'/'cricket'/('sweep'+('-nobat' if nobat else '')+'.webp')
+        save(baked,path);verify_uniform(path,baked);total+=1
     for item in bats:
         path=OUT/"bats"/(item["id"]+".webp")
         approved=APPROVED_CLASSIC.parent/(item["id"]+".webp")
@@ -542,9 +556,9 @@ def main():
         total+=1
     manifest={
         "version":1,"generator":"tools/build_cosmetics.py",
-        "counts":{"outfits":len(outfits),"outfitFrames":len(outfits)*len(POSES)*2,
-                  "uniformAlphaValidated":len(outfits)*len(POSES)*2,"bats":len(bats),"balls":len(balls),"ballsValidated":len(balls),"total":total},
-        "poses":list(POSES),
+        "counts":{"outfits":len(outfits),"outfitFrames":len(outfits)*len(POSES)*2+2,
+                  "uniformAlphaValidated":len(outfits)*len(POSES)*2+2,"bats":len(bats),"balls":len(balls),"ballsValidated":len(balls),"total":total},
+        "poses":list(POSES),"extraOutfitPoses":{"cricket":["sweep"]},
         "outfits":[i["id"] for i in outfits],
         "bats":[i["id"] for i in bats],
         "balls":[i["id"] for i in balls],
