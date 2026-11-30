@@ -56,7 +56,7 @@ test('césped, fondo y paredes no se vuelven transparentes en vuelo',()=>{
  assert.ok(fields.every(f=>f.layer==='opaque'));
  const world=readFileSync(new URL('../src/world.js',import.meta.url),'utf8');
  assert.match(world,/WORLD_WIDTH,p\.z1-p\.z0/);
- assert.match(world,/drawSideBoundaries\(r,viewZ,viewY,orbitView\)/);
+ assert.match(world,/drawSideBoundaries\(r,viewZ,viewY,orbitView,completedTunnels\)/);
  const engine=readFileSync(new URL('../src/engine.js',import.meta.url),'utf8');
  assert.match(engine,/gl\.clearColor\(0\.48,\.76,\.84,1\)/);
 });

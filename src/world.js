@@ -1,3 +1,4 @@
+import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
 import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.94';
 import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.88';
 import {lerp} from './engine.js?v=0.77.100';
@@ -779,7 +780,7 @@ export function groundVisualMaterial(z){
  return selected.ground==='sand'?'dirt':selected.ground==='rock'?'concrete':
         selected.ground==='snow'?'plain':'grass';
 }
-// Cut the visual wall only. traceSideBoundary remains an unbroken physics plane.
+// The solid boundary remains the fallback; traceTunnelPortal opens fitting entrances.
 export function tunnelWallSections(z,depth=32){
  const lo=z-depth/2,hi=z+depth/2,parts=[];
  let cursor=lo;
@@ -838,7 +839,7 @@ export function orbitBoundaryFade(cam,ball,side,z,depth=32){
  return Math.abs(z-crossZ)<=64+depth/2||Math.abs(z-ball.z)<=48+depth/2;
 }
 // Paredes contextuales: x fijo ±300, transición de color y altura por smoothstep.
-export function drawSideBoundaries(r,viewZ,viewY=0,orbitView=null){
+export function drawSideBoundaries(r,viewZ,viewY=0,orbitView=null,completedTunnels=null){
  const coverage=terrainCoverage(viewZ,viewY);
  const first=Math.floor((viewZ-coverage.behind-50)/32);
  const last=Math.ceil((viewZ+coverage.ahead+50)/32);
@@ -868,7 +869,10 @@ export function drawSideBoundaries(r,viewZ,viewY=0,orbitView=null){
    }else if(decor==='cliff')r.box(x-side*(profile.thickness*.22),h*.46,z+8,6,h*.22,14,profile.trim);
   }
  }
- for(const roadZ of ROAD_CENTERS)if(roadZ>=first*32-32&&roadZ<=last*32+64)for(const side of [-1,1])drawRoadTunnel(r,roadZ,side,!!orbitView&&orbitBoundaryFade(orbitView.cam,orbitView.ball,side,roadZ,28));
+ for(const roadZ of ROAD_CENTERS)if(roadZ>=first*32-32&&roadZ<=last*32+64)for(const side of [-1,1]){
+  drawRoadTunnel(r,roadZ,side,!!orbitView&&orbitBoundaryFade(orbitView.cam,orbitView.ball,side,roadZ,28));
+  if(completedTunnels)drawTunnelMarker(r,roadZ,side,completedTunnels.includes(tunnelId(roadZ,side)));
+ }
  r.setLayer?.('opaque');r.setMaterial?.('plain');
 }
 // Deterministic solid scenery. The same rotated boxes drive rendering,
@@ -1051,7 +1055,7 @@ function ruralGroundPieces(p){
  ruralGroundCache.set(key,tiles);
  return tiles;
 }
-export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,brokenWindows=null,orbitView=null){
+export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,brokenWindows=null,orbitView=null,completedTunnels=null){
  const cam=[viewX,viewY,viewZ];
  for(const lane of RURAL_LANES){
   const a=Math.max(lane.z0,viewZ-900),b=Math.min(lane.z1,viewZ+2400);
@@ -1157,7 +1161,7 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
  }}}}
  if(Math.abs(viewZ-FOUNTAIN.z)<coverage.detail+160){drawFountain(r,time);drawChampionStatue(r);}
  drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree,time);
- drawSideBoundaries(r,viewZ,viewY,orbitView);
+ drawSideBoundaries(r,viewZ,viewY,orbitView,completedTunnels);
  // Una vista al horizonte no tiene por qué cargar el mundo completo.
 }
 function sky(r,camZ,camX,camY){if(camY>240) return;for(let i=0;i<11;i++){const z=camZ-230+((i*107+700)%900),x=camX+((i*193)%800)-400,y=100+(i%4)*22;const a=12+(i%3)*8;r.ball(x,y,z,a,'#f5faff');r.ball(x+10,y+3,z-3,a*.72,'#ffffff');r.ball(x-12,y-2,z+2,a*.85,'#e7f6ff')}}
@@ -1348,7 +1352,7 @@ export function drawWorld(r,cam,game){
  const z=cam[2],x=cam[0];r.fogDistance=cam[1]>250?1300:540;r.begin();
  if(!game.worldStudio)sky(r,z,x,cam[1]);
  if(!game.worldStudio&&game.state!=='menu'&&!game.sprites?.images?.gull)drawGulls(r,cam,game);
- drawTerrain(r,z,x,game.worldStudio?200:cam[1],game.clock||0,(['flight','landing','rest'].includes(game.state)||game.state==='orbit')?game.ball:null,game.brokenWindows,!game.worldStudio&&game.ball&&['orbit','rest'].includes(game.state)?{cam,ball:game.ball}:null);
+ drawTerrain(r,z,x,game.worldStudio?200:cam[1],game.clock||0,(['flight','landing','rest'].includes(game.state)||game.state==='orbit')?game.ball:null,game.brokenWindows,!game.worldStudio&&game.ball&&!game.ball.tunnelEntry&&['orbit','rest'].includes(game.state)?{cam,ball:game.ball}:null,game.worldStudio?null:game.save?.completedTunnels||[]);
  if(!game.worldStudio)drawFrozenWater(r,game.ball,cam);
  if(!game.worldStudio&&!game.save?.reducedEffects)game.impactFX?.drawGlassShards?.(r,cam);
  // Tráfico volumétrico: misma matriz, misma profundidad, 4 ruedas por coche.
@@ -1359,6 +1363,6 @@ export function drawWorld(r,cam,game){
  // El apuntado se dibuja en la brújula del HUD: no hay flechas en el estadio.
  }
  if(game.ball&&['flight','landing','rest'].includes(game.state)||game.ball&&game.state==='orbit'){const b=game.ball;
-  if(!game.sprites?.ballLoaded&&!stadiumContainersObscurePoint(cam,b)&&!championStatueObscuresPoint(cam,b)&&!farSolidObscuresPoint(cam,b)&&!b.waterState?.submerged)drawBaseball(r,b.x,b.y,b.z,b.spin?.angle||0);
+  if(!b.tunnelEntry&&!game.sprites?.ballLoaded&&!stadiumContainersObscurePoint(cam,b)&&!championStatueObscuresPoint(cam,b)&&!farSolidObscuresPoint(cam,b)&&!b.waterState?.submerged)drawBaseball(r,b.x,b.y,b.z,b.spin?.angle||0);
  }
 }

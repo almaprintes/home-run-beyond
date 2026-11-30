@@ -2,13 +2,13 @@ import {shadePirateSkull,skullVisibleRadius} from './pirate-skull.js?v=0.77.101'
 import {ballShapeProfile} from './ball-shapes.js?v=0.77.99';
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawPerfectFocus} from './perfect-focus.js?v=0.77.100';
-import {drawCinematicAccents} from './impact-fx.js?v=0.77.100';
+import {drawPerfectFocus} from './perfect-focus.js?v=0.77.102';
+import {drawCinematicAccents} from './impact-fx.js?v=0.77.102';
 import {GULL_ATLAS,GULL_CELL,visibleGulls,gullFrame} from './gulls.js?v=0.77.88';
 import {lookAt,perspective,mul4} from './engine.js?v=0.77.100';
-import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint} from './world.js?v=0.77.100';
+import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint} from './world.js?v=0.77.102';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
-import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.100';
+import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.102';
 import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.101';
 
 
@@ -854,7 +854,7 @@ export class BatterSprites{
   }
   if(this.ballLoaded&&game.ball&&['flight','landing','rest','orbit'].includes(game.state)){
    const b=game.ball;
-   if(b.waterState?.submerged)return;
+   if(b.tunnelEntry||b.waterState?.submerged)return;
    const p=projectToScreen(camera,target,[b.x,b.y,b.z],width,height,zoom);
    if(p&&p.x>-160&&p.x<width+160&&p.y>-160&&p.y<height+160){
     const edge=projectToScreen(camera,target,[b.x+1.45,b.y,b.z],width,height,zoom);

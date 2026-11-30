@@ -1,3 +1,4 @@
+import {TUNNEL_REWARD,sanitizeTunnels} from './tunnel-challenge.js?v=0.77.102';
 import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.96';
 import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.96';
 export const SAVE_KEY='hrb-v1-progress';
@@ -5,7 +6,7 @@ export const MAX_LEVEL=10000;
 export const MULTIPLIER_MAX_LEVEL=51;
 export function skillMaxLevel(key){return key==='multiplier'?MULTIPLIER_MAX_LEVEL:MAX_LEVEL}
 export const BONUS_EVERY=5;
-export const DEFAULT_SAVE=Object.freeze({version:3,coins:170,best:0,shots:0,totalMeters:0,earnedCoins:0,furthestZ:0,lastDiscoveryShot:0,levels:{power:1,swing:1,multiplier:1},owned:['classic'],equipped:'classic',ownedOutfits:['red'],equippedOutfit:'red',ownedBalls:['classic'],equippedBall:'classic',sound:true,music:false,voice:true,vibration:true,reducedEffects:false,cinematicCamera:true,showHints:true,graphics:'auto',batterySaver:false,seenIntro:false,achievements:[],discovered:[...STARTER_DISCOVERIES],discoveryStats:{...INITIAL_DISCOVERY_STATS},discoveryFlags:[],paidUpgrades:0,bonusClaims:0,pendingLegacyBonuses:0});
+export const DEFAULT_SAVE=Object.freeze({version:3,coins:170,best:0,shots:0,totalMeters:0,earnedCoins:0,furthestZ:0,lastDiscoveryShot:0,levels:{power:1,swing:1,multiplier:1},owned:['classic'],equipped:'classic',ownedOutfits:['red'],equippedOutfit:'red',ownedBalls:['classic'],equippedBall:'classic',sound:true,music:false,voice:true,vibration:true,reducedEffects:false,cinematicCamera:true,showHints:true,graphics:'auto',batterySaver:false,seenIntro:false,achievements:[],completedTunnels:[],discovered:[...STARTER_DISCOVERIES],discoveryStats:{...INITIAL_DISCOVERY_STATS},discoveryFlags:[],paidUpgrades:0,bonusClaims:0,pendingLegacyBonuses:0});
 export function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
 export function initialSave(){return JSON.parse(JSON.stringify(DEFAULT_SAVE))}
 export function sanitizeSave(raw){
@@ -55,6 +56,7 @@ export function sanitizeSave(raw){
   s.bonusClaims=Math.max(0,earnedNew-Math.min(earnedNew,pending));
   s.pendingLegacyBonuses=Math.max(0,pending-earnedNew);
  }
+ s.completedTunnels=sanitizeTunnels(raw.completedTunnels);
  sanitizeDiscovery(s,raw);
  return s;
 }
@@ -148,12 +150,15 @@ export const GULL_REWARD=1000;
 export const CAR_REWARD=50;
 export const GLASS_COST=2;
 export const GULL_ACHIEVEMENT='ENCUENTRO CON GAVIOTA';
-export function settleShot(save,distance,{gull=false,gulls=0,cars=0,glass=0}={}){
+export function settleShot(save,distance,{gull=false,gulls=0,cars=0,glass=0,tunnels=[]}={}){
  const pack=activeEquipmentPack(save),meters=Math.max(0,Math.floor(distance)),reward=coinRewardBreakdown(meters,save.levels,equipmentBonuses(save).coins,pack?.bonus||0);
  const gullCount=Math.max(gull===true?1:0,Number.isSafeInteger(gulls)?Math.min(27,Math.max(0,gulls)):0);
  const eventCoins=gullCount*GULL_REWARD;
  const carCount=Number.isSafeInteger(cars)?Math.max(0,Math.min(54,cars)):0;
- const carCoins=carCount*CAR_REWARD,gross=reward.total+eventCoins+carCoins;
+ const known=sanitizeTunnels(save.completedTunnels),newTunnels=sanitizeTunnels(tunnels).filter(id=>!known.includes(id));
+ save.completedTunnels=[...known,...newTunnels];
+ const tunnelCoins=newTunnels.length*TUNNEL_REWARD;
+ const carCoins=carCount*CAR_REWARD,gross=reward.total+eventCoins+carCoins+tunnelCoins;
  const glassCount=Number.isSafeInteger(glass)?Math.max(0,Math.min(Math.floor(Number.MAX_SAFE_INTEGER/GLASS_COST),glass)):0;
  const glassCost=glassCount*GLASS_COST,glassDeduction=Math.min(gross,glassCost),total=gross-glassDeduction;
  if(eventCoins){
@@ -164,7 +169,7 @@ export function settleShot(save,distance,{gull=false,gulls=0,cars=0,glass=0}={})
  save.earnedCoins=Math.max(0,Math.floor(Number(save.earnedCoins)||0))+total;
  save.shots++;save.totalMeters+=meters;
  const record=meters>save.best;if(record)save.best=meters;
- return {meters,coins:total,baseCoins:reward.base,bonusCoins:reward.bonus,multiplier:reward.multiplier,record,...(pack?{packName:pack.name,packBonusCoins:reward.total-coinRewardBreakdown(meters,save.levels,equipmentBonuses(save).coins).total}:{}),...(eventCoins?{eventCoins,gullCount}: {}),...(carCoins?{carCoins,carCount}:{}),...(glassCount?{glassCount,glassCost,glassDeduction}:{})};
+ return {meters,coins:total,baseCoins:reward.base,bonusCoins:reward.bonus,multiplier:reward.multiplier,record,...(pack?{packName:pack.name,packBonusCoins:reward.total-coinRewardBreakdown(meters,save.levels,equipmentBonuses(save).coins).total}:{}),...(eventCoins?{eventCoins,gullCount}: {}),...(carCoins?{carCoins,carCount}:{}),...(tunnelCoins?{tunnelCoins,tunnelCount:newTunnels.length}:{}),...(glassCount?{glassCount,glassCost,glassDeduction}:{})};
 }
 export const MILESTONES=[{at:100,label:'FUERA DEL ESTADIO'},{at:250,label:'PRIMER BARRIO'},{at:500,label:'SOBRE LA AUTOPISTA'},{at:1000,label:'UN KILÓMETRO'},{at:1650,label:'RÍO A LA VISTA'},{at:3000,label:'TRES KILÓMETROS'},{at:10000,label:'DIEZ KILÓMETROS'},{at:50000,label:'CINCUENTA KILÓMETROS'}];
 // Todos los cosméticos están en un catálogo versionado con diseño procedural.
