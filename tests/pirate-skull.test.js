@@ -23,7 +23,7 @@ test('pirate skull has actual recessed eyes, gold tooth, natural shading and cha
 });
 test('shop uses the same model and keeps pirate economy intact',()=>{
  const item=BALL_CATALOG.find(x=>x.id==='calavera');
- assert.equal(item.price,6500);assert.equal(item.bonus,.20);
+ assert.equal(item.price,6500);assert.equal(item.bonus,20);
  assert.ok(EQUIPMENT_PACKS.some(p=>p.id==='pirate'&&p.ball===item.id&&p.bonus===.10));
  assert.match(bakedAssetUrl('ball',item.id),/v=0\.77\.101$/);
  assert.match(readFileSync(new URL('../tools/render_skull.mjs',import.meta.url),'utf8'),/shadePirateSkull/);
