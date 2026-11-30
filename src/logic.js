@@ -1,5 +1,5 @@
-import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses} from './cosmetic-catalog.js?v=0.77.88';
-import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.88';
+import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.96';
+import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.96';
 export const SAVE_KEY='hrb-v1-progress';
 export const MAX_LEVEL=10000;
 export const MULTIPLIER_MAX_LEVEL=51;
@@ -136,9 +136,9 @@ export function coinMultiplier(level=1){
  const n=Math.min(50,Math.max(0,level-1));
  return (100+6*Math.min(20,n)+4*Math.min(10,Math.max(0,n-20))+2*Math.max(0,n-30))/100;
 }
-export function coinRewardBreakdown(meters,levels,ballBonus=0){
+export function coinRewardBreakdown(meters,levels,ballBonus=0,packBonus=0){
  const distance=Math.max(0,Math.floor(Number(meters)||0));
- const base=Math.floor(distance*.75),multiplier=coinMultiplier(levels.multiplier||1)*(1+Math.max(0,Math.min(.35,ballBonus)));
+ const base=Math.floor(distance*.75),multiplier=coinMultiplier(levels.multiplier||1)*(1+Math.max(0,Math.min(.35,ballBonus)))*(1+Math.max(0,Math.min(.10,packBonus)));
  const total=Math.floor(base*multiplier);
  return {base,bonus:total-base,multiplier,total};
 }
@@ -148,7 +148,7 @@ export const CAR_REWARD=50;
 export const GLASS_COST=2;
 export const GULL_ACHIEVEMENT='ENCUENTRO CON GAVIOTA';
 export function settleShot(save,distance,{gull=false,gulls=0,cars=0,glass=0}={}){
- const meters=Math.max(0,Math.floor(distance)),reward=coinRewardBreakdown(meters,save.levels,equipmentBonuses(save).coins);
+ const pack=activeEquipmentPack(save),meters=Math.max(0,Math.floor(distance)),reward=coinRewardBreakdown(meters,save.levels,equipmentBonuses(save).coins,pack?.bonus||0);
  const gullCount=Math.max(gull===true?1:0,Number.isSafeInteger(gulls)?Math.min(27,Math.max(0,gulls)):0);
  const eventCoins=gullCount*GULL_REWARD;
  const carCount=Number.isSafeInteger(cars)?Math.max(0,Math.min(54,cars)):0;
@@ -163,7 +163,7 @@ export function settleShot(save,distance,{gull=false,gulls=0,cars=0,glass=0}={})
  save.earnedCoins=Math.max(0,Math.floor(Number(save.earnedCoins)||0))+total;
  save.shots++;save.totalMeters+=meters;
  const record=meters>save.best;if(record)save.best=meters;
- return {meters,coins:total,baseCoins:reward.base,bonusCoins:reward.bonus,multiplier:reward.multiplier,record,...(eventCoins?{eventCoins,gullCount}: {}),...(carCoins?{carCoins,carCount}:{}),...(glassCount?{glassCount,glassCost,glassDeduction}:{})};
+ return {meters,coins:total,baseCoins:reward.base,bonusCoins:reward.bonus,multiplier:reward.multiplier,record,...(pack?{packName:pack.name,packBonusCoins:reward.total-coinRewardBreakdown(meters,save.levels,equipmentBonuses(save).coins).total}:{}),...(eventCoins?{eventCoins,gullCount}: {}),...(carCoins?{carCoins,carCount}:{}),...(glassCount?{glassCount,glassCost,glassDeduction}:{})};
 }
 export const MILESTONES=[{at:100,label:'FUERA DEL ESTADIO'},{at:250,label:'PRIMER BARRIO'},{at:500,label:'SOBRE LA AUTOPISTA'},{at:1000,label:'UN KILÓMETRO'},{at:1650,label:'RÍO A LA VISTA'},{at:3000,label:'TRES KILÓMETROS'},{at:10000,label:'DIEZ KILÓMETROS'},{at:50000,label:'CINCUENTA KILÓMETROS'}];
 // Todos los cosméticos están en un catálogo versionado con diseño procedural.
@@ -202,4 +202,10 @@ export function equipCosmetic(save,section,id){
  }
  save[catalog.equipped]=id;
  return 'equipped';
+}
+
+export function equipPack(save,id){
+ const pack=EQUIPMENT_PACKS.find(p=>p.id===id);
+ if(!pack||!packPieces(pack,save).every(x=>x.owned))return false;
+ save.equippedOutfit=pack.outfit;save.equipped=pack.bat;save.equippedBall=pack.ball;return true;
 }

@@ -1,4 +1,4 @@
-import {BaseballGame} from './game.js?v=0.77.95';
+import {BaseballGame} from './game.js?v=0.77.96';
 import {installWorldStudio} from './world-studio.js?v=0.77.95';
 const game=new BaseballGame();
 installWorldStudio(game);

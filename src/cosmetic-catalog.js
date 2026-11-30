@@ -1,4 +1,4 @@
-// Catálogo de 101 cosméticos. Bonificaciones únicamente del equipo activo.
+// Catálogo de 103 cosméticos. Bonificaciones únicamente del equipo activo.
 // Cada entrada tiene un diseño visible y una identidad visual (no etiquetas vacías).
 // Campos: id|nombre|precio|diseño|color principal|acento|emblema
 export const RARITY_BONUSES=Object.freeze({
@@ -129,9 +129,11 @@ donut|Dónut glaseado|9100|donut|#dc9a6c|#ff99b9|🍩
 caramelo|Caramelo redondo|9400|candy|#f980c0|#e8edfa|🍬
 cristal|Cristal encantado|12500|crystal|#8bd9ea|#e3ffff|💎
 futbol|Balón de fútbol|6800|soccer|#f6f5f0|#26323e|⚽
+calavera|Calavera pirata|6500|skull|#e9dfc6|#57483e|💀
+disco_hockey|Disco de hockey|4400|puck|#30343a|#9aa5ae|🏒
 `,'ball');
 export const ALL_COSMETIC_COUNT=BAT_CATALOG.length+OUTFIT_CATALOG.length+BALL_CATALOG.length;
-if(ALL_COSMETIC_COUNT!==101)throw Error('Se esperaban 101 cosméticos, hay '+ALL_COSMETIC_COUNT);
+if(ALL_COSMETIC_COUNT!==103)throw Error('Se esperaban 103 cosméticos, hay '+ALL_COSMETIC_COUNT);
 export function cosmeticItem(category,id){
  const list=category==='bat'?BAT_CATALOG:category==='outfit'?OUTFIT_CATALOG:category==='ball'?BALL_CATALOG:null;
  return list?.find(x=>x.id===id)||null;
@@ -141,4 +143,17 @@ export function cosmeticItem(category,id){
 export function equipmentBonuses(save){
  const active=(category,owned,id)=>Array.isArray(owned)&&owned.includes(id)?(cosmeticItem(category,id)?.bonus||0)/100:0;
  return {power:active('bat',save?.owned,save?.equipped),precision:active('outfit',save?.ownedOutfits,save?.equippedOutfit),coins:active('ball',save?.ownedBalls,save?.equippedBall)};
+}
+
+export const EQUIPMENT_PACKS=Object.freeze([
+ {id:'pirate',name:'Pirata',icon:'🏴‍☠️',outfit:'pirata',bat:'pata_de_palo',ball:'calavera',bonus:.10},
+ {id:'hockey',name:'Hockey',icon:'🏒',outfit:'hockey_hielo',bat:'hockey',ball:'disco_hockey',bonus:.10},
+ {id:'chef',name:'Chef',icon:'👨‍🍳',outfit:'chef',bat:'sarten',ball:'donut',bonus:.10},
+ {id:'space',name:'Astronauta',icon:'🚀',outfit:'astronauta',bat:'nova',ball:'tierra',bonus:.10}
+].map(Object.freeze));
+export function packPieces(pack,save){
+ return [['outfit',pack.outfit,'ownedOutfits','equippedOutfit'],['bat',pack.bat,'owned','equipped'],['ball',pack.ball,'ownedBalls','equippedBall']].map(([category,id,inventory,equipped])=>({category,id,owned:Array.isArray(save?.[inventory])&&save[inventory].includes(id),equipped:save?.[equipped]===id}));
+}
+export function activeEquipmentPack(save){
+ return EQUIPMENT_PACKS.find(p=>packPieces(p,save).every(x=>x.owned&&x.equipped))||null;
 }

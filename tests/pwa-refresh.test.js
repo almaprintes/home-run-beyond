@@ -7,13 +7,13 @@ test('v0.50 evita mezclar versiones de CSS, JS, WebAudio y PWA en caché',()=>{
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
  const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(html,/style\.css\?v=0\.77\.95/);
- assert.match(html,/src\/main\.js\?v=0\.77\.95/);
- assert.match(main,/game\.js\?v=0\.77\.95/);
+ assert.match(html,/style\.css\?v=0\.77\.96/);
+ assert.match(html,/src\/main\.js\?v=0\.77\.96/);
+ assert.match(main,/game\.js\?v=0\.77\.96/);
  for(const src of ['main.js','logic.js','engine.js','game.js','world.js','sprites.js','traffic.js','discoveries.js','cosmetic-render.js','cosmetic-catalog.js','cosmetic-art.js','baked-assets.js','impact-fx.js','river-valley.js']){
   const code=readFileSync(new URL('../src/'+src,import.meta.url),'utf8');
   for(const [,path] of code.matchAll(/from '(\.\/[^']+\.js(?:\?[^']+)?)'/g)){
-   assert.ok(path.endsWith(['./game.js','./sprites.js','./world.js','./world-studio.js','./impact-fx.js'].includes(path.split('?')[0])?'?v=0.77.95':['./engine.js','./river-valley.js'].includes(path.split('?')[0])?'?v=0.77.94':path.startsWith('./baked-assets.js?')?'?v=0.77.92':'?v=0.77.88'),src+' importa módulo sin versión: '+path);
+   assert.ok(path.endsWith(['./game.js','./sprites.js','./logic.js','./discoveries.js','./cosmetic-catalog.js','./baked-assets.js'].includes(path.split('?')[0])?'?v=0.77.96':['./world.js','./world-studio.js','./impact-fx.js'].includes(path.split('?')[0])?'?v=0.77.95':['./engine.js','./river-valley.js'].includes(path.split('?')[0])?'?v=0.77.94':'?v=0.77.88'),src+' importa módulo sin versión: '+path);
   }
  }
  assert.match(sw,/hrb-v77-20261125-baguette-art/);
@@ -23,12 +23,12 @@ test('v0.50 evita mezclar versiones de CSS, JS, WebAudio y PWA en caché',()=>{
  assert.match(sw,/\.\/assets\/strike\.mp3/);
  assert.match(sw,/\.\/src\/biomes\.js\?v=0\.77\.88/);
  assert.match(sw,/\.\/src\/cosmetic-render\.js\?v=0\.77\.88/);
- assert.match(sw,/\.\/src\/cosmetic-catalog\.js\?v=0\.77\.88/);
+ assert.match(sw,/\.\/src\/cosmetic-catalog\.js\?v=0\.77\.96/);
  assert.match(sw,/\.\/src\/cosmetic-art\.js\?v=0\.77\.88/);
- assert.match(sw,/\.\/src\/baked-assets\.js\?v=0\.77\.92/);
+ assert.match(sw,/\.\/src\/baked-assets\.js\?v=0\.77\.96/);
  assert.match(sw,/\.\/assets\/baked\/manifest\.json/);
  assert.match(sw,/\.\/src\/traffic\.js\?v=0\.77\.88/);
- assert.match(sw,/\.\/src\/discoveries\.js\?v=0\.77\.88/);
+ assert.match(sw,/\.\/src\/discoveries\.js\?v=0\.77\.96/);
  assert.doesNotMatch(sw,/assets\/traffic\//);
 });
 

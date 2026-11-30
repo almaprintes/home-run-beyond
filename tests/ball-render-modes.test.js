@@ -5,12 +5,12 @@ import {BALL_CATALOG} from '../src/cosmetic-catalog.js';
 import {BAKED_ASSET_COUNT,OUTFIT_POSES,BASEBALL_SKIN_IDS,ballRenderMode,bakedAssetUrl,equippedAssetPaths} from '../src/baked-assets.js';
 import {BatterSprites,shadeRollingSurface,shadeBeachSphere,shadeOrangeSphere,shadeRainbowSphere,shadeBilliardSphere,shadeTennisSphere} from '../src/sprites.js';
 
-test('ocho pelotas con las costuras originales, 24 especiales sin costuras ajenas',()=>{
+test('ocho pelotas con las costuras originales, 26 especiales sin costuras ajenas',()=>{
  const baseball=BALL_CATALOG.filter(item=>ballRenderMode(item)==='baseball');
  const themed=BALL_CATALOG.filter(item=>ballRenderMode(item)==='special');
- assert.equal(baseball.length,8);assert.equal(themed.length,24);
+ assert.equal(baseball.length,8);assert.equal(themed.length,26);
  assert.deepEqual(new Set(baseball.map(i=>i.id)),BASEBALL_SKIN_IDS);
- assert.equal(BAKED_ASSET_COUNT,400);
+ assert.equal(BAKED_ASSET_COUNT,402);
  for(const item of BALL_CATALOG){
   const paths=equippedAssetPaths('red','classic',item.id);
   assert.deepEqual(paths,[...OUTFIT_POSES.map(pose=>bakedAssetUrl('outfit','red',pose)),bakedAssetUrl('ball',item.id)]);
@@ -67,7 +67,7 @@ test('misma imagen equipada sale del pitcher y llega al bate',()=>{
   assert.equal(painted.at(-1)[3],32,id);
  }
  assert.equal(painted.length,26);
- assert.equal(rotations.length,12,'las pelotas tipo béisbol no deben girar planas mientras vuelan');
+ assert.equal(rotations.length,0,'las pelotas tipo béisbol no deben girar planas mientras vuelan');
 });
 
 test('dorada es oro pulido con costuras metálicas, no otra pelota amarilla',()=>{

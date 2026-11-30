@@ -1,14 +1,14 @@
-import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.88';
+import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.96';
 import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.94';
 import {drawWorld,groundAt,riverValleyHeight,riverValleyGradient,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.95';
 import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
-import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,qualityNames,clamp} from './logic.js?v=0.77.88';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.88';
+import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.96';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.96';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
 import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.88';
-import {BatterSprites} from './sprites.js?v=0.77.95';
-import {bakedAssetUrl} from './baked-assets.js?v=0.77.92';
+import {BatterSprites} from './sprites.js?v=0.77.96';
+import {bakedAssetUrl} from './baked-assets.js?v=0.77.96';
 import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.95';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
@@ -131,7 +131,7 @@ export class BaseballGame{
  click('settings-close',()=>this.closeSettings());
  click('settings-guide',()=>{this.closeSettings();el('welcome').hidden=false});
  click('settings-reset',()=>this.resetProgress());
- for(const category of Object.keys(SHOP_SECTIONS))click('shop-tab-'+category,()=>{this.shopSection=category;el('shop-scroll').scrollTop=0;this.renderShop()});
+ for(const category of [...Object.keys(SHOP_SECTIONS),'pack'])click('shop-tab-'+category,()=>{this.shopSection=category;el('shop-scroll').scrollTop=0;this.renderShop()});
  for(const key of ['sound','voice','music','vibration','showHints','reducedEffects','batterySaver','cinematicCamera'])
   click('settings-'+key,()=>this.toggleSetting(key));
  el('settings-graphics').addEventListener('change',event=>{
@@ -291,10 +291,12 @@ export class BaseballGame{
  renderShop(){
   const category=SHOP_SECTIONS[this.shopSection]||SHOP_SECTIONS.bat;
   el('shop-money').textContent='✦ '+formatInt(this.save.coins);
-  for(const key of Object.keys(SHOP_SECTIONS)){
+  for(const key of [...Object.keys(SHOP_SECTIONS),'pack']){
    const tab=el('shop-tab-'+key),active=key===this.shopSection;
    tab.classList.toggle('active',active);tab.setAttribute('aria-pressed',String(active));
   }
+  if(this.shopSection==='pack'){this.renderPacks();return;}
+  el('shop-discovery-info').hidden=false;
   const count=discoveredCount(this.save,this.shopSection);
   el('shop-discovery-count').textContent=category.label.toUpperCase()+': '+count.found+'/'+count.total+' DESCUBIERTOS';
   el('shop-discovery-next').textContent=this.catalogTestActive?'MODO PRUEBAS · TODO ADQUIRIDO · NO SE GUARDA':nextDiscoveryHint(this.save,this.shopSection);
@@ -344,6 +346,34 @@ export class BaseballGame{
     this.sprites?.prepareEquipment?.(this.save);
    });
    row.append(preview,detail,btn);container.append(row);
+  }
+ }
+ renderPacks(){
+  el('shop-discovery-info').hidden=true;
+  const container=el('shop-items');container.replaceChildren();
+  const active=activeEquipmentPack(this.save);
+  for(const pack of EQUIPMENT_PACKS){
+   const pieces=packPieces(pack,this.save),owned=pieces.filter(p=>p.owned).length;
+   const card=document.createElement('article');card.className='equipment-pack'+(active?.id===pack.id?' selected':'');
+   const head=document.createElement('strong');head.textContent=pack.icon+' '+pack.name+' · '+owned+'/3';
+   const bonus=document.createElement('small');bonus.textContent='+10% MONEDAS POR BATAZO · '+(active?.id===pack.id?'ACTIVO':'Equipa las tres piezas');
+   const items=document.createElement('div');items.className='pack-pieces';
+   for(const p of pieces){
+    const piece=document.createElement('div');piece.className='pack-piece'+(p.owned?' owned':'');
+    const discovered=p.owned||isDiscovered(this.save,p.category,p.id);
+    const text=document.createElement('small');
+    if(discovered){
+     const img=document.createElement('img');img.alt='';img.src=bakedAssetUrl(p.category,p.id);piece.append(img);
+     text.textContent=(p.owned?'✓ ':'')+cosmeticItem(p.category,p.id).name;
+    }else{text.textContent='🔒 Por descubrir';}
+    piece.append(text);items.append(piece);
+   }
+   const btn=document.createElement('button');btn.type='button';btn.className='shop-buy pack-equip';
+   btn.disabled=owned!==3||active?.id===pack.id;
+   btn.textContent=active?.id===pack.id?'PACK ACTIVO':owned===3?'EQUIPAR PACK':'FALTAN '+(3-owned)+' PIEZAS';
+   btn.addEventListener('click',()=>{if(!equipPack(this.save,pack.id))return;
+    this.batColor=cosmeticItem('bat',pack.bat).color;this.persist();this.drawUI();this.renderShop();this.sprites?.prepareEquipment?.(this.save);});
+   card.append(head,bonus,items,btn);container.append(card);
   }
  }
  closeDiscovery(){const panel=el('discovery-banner');if(panel)panel.hidden=true}
@@ -907,7 +937,7 @@ export class BaseballGame{
   el('hud').hidden=false;el('app').classList.add('resting');el('again').hidden=false;
   this.renderEncounterRewards?.(reward);
   this.showDiscoveries(newly);this.audio.cash();if(reward.record)this.audio.record();el('result-quality').textContent=qualityNames[this.pendingShot.quality];el('result-meters').textContent=formatInt(reward.meters);el('result-coins').textContent='+'+formatInt(reward.coins);
- el('coin-breakdown').textContent='BASE '+formatInt(reward.baseCoins)+' · BONO +'+formatInt(reward.bonusCoins)+' · x'+reward.multiplier.toFixed(2);
+ el('coin-breakdown').textContent='BASE '+formatInt(reward.baseCoins)+' · BONO +'+formatInt(reward.bonusCoins)+' · x'+reward.multiplier.toFixed(2)+(reward.packName?' · '+reward.packName.toUpperCase()+' +'+formatInt(reward.packBonusCoins):'');
  const glassLine=el('glass-breakdown');if(glassLine){glassLine.hidden=!reward.glassCount;glassLine.textContent=reward.glassCount?'CRISTALES '+reward.glassCount+' × '+GLASS_COST+' · −'+formatInt(reward.glassDeduction)+' MONEDAS':'';}
  const net=el('net-reward');if(net){net.hidden=!reward.glassCount;net.textContent='TOTAL +'+formatInt(reward.coins);}el('best-label').textContent='MEJOR MARCA: '+formatInt(this.save.best)+' M';el('result-total-meters').textContent=formatInt(this.save.totalMeters||0)+' m';el('record-badge').hidden=!reward.record;el('reward-note').textContent=reward.eventCoins?'🏅 ENCUENTRO CON GAVIOTA':reward.record?'🏆 NUEVO RÉCORD':reward.carCoins?'🚗 '+reward.carCount+' '+(reward.carCount===1?'COCHE':'COCHES')+' · +'+formatInt(reward.carCoins):'RECOMPENSA GANADA';el('result').hidden=false;el('upgrades').hidden=false;el('menu-return').hidden=false;el('controls').hidden=true;el('run-info').hidden=true;el('region').hidden=true;el('aim').hidden=true;
  this.drawUI();if(milestone.length)this.toast('🏅 '+milestone[milestone.length-1].at+' M · '+milestone[milestone.length-1].label); }

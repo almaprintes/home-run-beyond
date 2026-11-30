@@ -477,7 +477,7 @@ def wimbledon_uniform(image,pose):
 def main():
     verify_blaugrana_palette()
     outfits=catalog("outfit");bats=catalog("bat");balls=catalog("ball")
-    if (len(outfits),len(bats),len(balls))!=(33,36,32):
+    if (len(outfits),len(bats),len(balls))!=(33,36,34):
         raise ValueError("Unexpected cosmetic catalogue size")
     total=0
     classic=Image.open(APPROVED_CLASSIC).convert('RGBA')
@@ -581,6 +581,6 @@ def main():
                     and all((OUT/"balls"/(item["id"]+".webp")).exists() for item in balls)
     }
     (OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    print("Baked",total,"WebP images; 8 restored original-stitched baseball skins, 24 themed balls")
+    print("Baked",total,"WebP images; 8 restored original-stitched baseball skins, 26 themed balls")
 
 if __name__=="__main__":main()

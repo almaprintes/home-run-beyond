@@ -6,8 +6,8 @@ import {GULL_ATLAS,GULL_CELL,visibleGulls,gullFrame} from './gulls.js?v=0.77.88'
 import {lookAt,perspective,mul4} from './engine.js?v=0.77.94';
 import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint} from './world.js?v=0.77.95';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
-import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.88';
-import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.92';
+import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.96';
+import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.96';
 
 
 // Recortes 2.5D tomados de las tres láminas aprobadas. No hay re-render ni
@@ -137,7 +137,7 @@ export function neutralizeBaseballLighting(data,w,h,color='#ffffff'){
  }
  return opaqueBaseballPixels(out,w,h);
 }
-export function shadeRollingSurface(source,w,h,spin,camera,target,output,size=BALL_SURFACE_SIZE,fixedLight=false,textureRadius=.47,continuousPanels=false){
+export function shadeRollingSurface(source,w,h,spin,camera,target,output,size=BALL_SURFACE_SIZE,fixedLight=false,textureRadius=.47,continuousPanels=false,themedLight=false){
  const view=lookAt(camera,target),qu=spin?.visualOrientation||spin?.orientation||[0,0,0,1];
  const qx=-qu[0],qy=-qu[1],qz=-qu[2],qw=qu[3];
  const xr=view[0],yr=view[4],zr=view[8],xu=view[1],yu=view[5],zu=view[9],
@@ -168,7 +168,7 @@ export function shadeRollingSurface(source,w,h,spin,camera,target,output,size=BA
    const iy=Math.max(0,Math.min(h-1,Math.round(v*(h-1))));
    const src=(iy*w+ix)*4;
    // World-up illumination does not rotate with the texture or the seams.
-   const light=fixedLight?.91+.09*Math.max(0,Math.min(1,.70*wy+.72*screenZ)):1;
+   const light=themedLight?.59+.41*Math.max(0,-.40*screenX+.55*screenY+.73*screenZ):fixedLight?.91+.09*Math.max(0,Math.min(1,.70*wy+.72*screenZ)):1;
    output[dest]=source[src]*light;output[dest+1]=source[src+1]*light;
    output[dest+2]=source[src+2]*light;
    output[dest+3]=source[src+3]*Math.min(1,(1-rr)*45);
@@ -297,6 +297,43 @@ export function shadeRainbowSphere(spin,camera,target,output,size=BALL_SURFACE_S
 export function shadeBilliardSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'billiard')}
 export function shadeTennisSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'tennis')}
 export function shadeOrangeSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'orange')}
+// Raycast actual 3D volume for non-spherical cosmetics.
+export function shadeSolidEquipment(spin,camera,target,output,size,kind){
+ const view=lookAt(camera,target),q=spin?.visualOrientation||spin?.orientation||[0,0,0,1],inv=[-q[0],-q[1],-q[2],q[3]];
+ const rot=(v,qq)=>{const [x,y,z,w]=qq,[a,b,c]=v,t=[2*(y*c-z*b),2*(z*a-x*c),2*(x*b-y*a)];return [a+w*t[0]+y*t[2]-z*t[1],b+w*t[1]+z*t[0]-x*t[2],c+w*t[2]+x*t[1]-y*t[0]]};
+ const X=rot([view[0],view[4],view[8]],inv),Y=rot([view[1],view[5],view[9]],inv),Z=rot([view[2],view[6],view[10]],inv),d=Z.map(v=>-v);
+ const norm=v=>{const n=Math.hypot(...v)||1;return v.map(x=>x/n)};
+ const skull=[[[0,.20,0],[.77,.75,.66]],[[0,-.34,.17],[.51,.55,.47]],[[0,-.61,.22],[.43,.29,.42]]];
+ for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+  const u=(2*(i+.5)/size-1)*1.07,v=(1-2*(j+.5)/size)*1.07,k=(j*size+i)*4,o=X.map((x,k)=>x*u+Y[k]*v+Z[k]*2);
+  let hit=Infinity,normal=null,part=0;
+  const set=(t,n,p)=>{if(t>=0&&t<hit){hit=t;normal=n;part=p}};
+  if(kind==='puck'){
+   const h=.24,R=.91,A=d[0]**2+d[2]**2,B=2*(o[0]*d[0]+o[2]*d[2]),C=o[0]**2+o[2]**2-R*R,D=B*B-4*A*C;
+   if(A>1e-9&&D>=0)for(const t of [(-B-Math.sqrt(D))/(2*A),(-B+Math.sqrt(D))/(2*A)]){const y=o[1]+t*d[1];if(Math.abs(y)<=h)set(t,norm([o[0]+t*d[0],0,o[2]+t*d[2]]),0);}
+   if(Math.abs(d[1])>1e-9)for(const side of [-1,1]){const t=(side*h-o[1])/d[1],x=o[0]+t*d[0],z=o[2]+t*d[2];if(x*x+z*z<=R*R)set(t,[0,side,0],1);}
+  }else{
+   for(let n=0;n<skull.length;n++){
+    const [c,r]=skull[n],a=o.map((v,i)=>(v-c[i])/r[i]),b=d.map((v,i)=>v/r[i]);
+    const A=b.reduce((s,v)=>s+v*v,0),B=2*a.reduce((s,v,i)=>s+v*b[i],0),C=a.reduce((s,v)=>s+v*v,0)-1,D=B*B-4*A*C;
+    if(D<0)continue;const t=(-B-Math.sqrt(D))/(2*A);set(t,norm(o.map((v,i)=>(v+t*d[i]-c[i])/(r[i]*r[i]))),n);
+   }
+  }
+  if(!normal){output[k]=output[k+1]=output[k+2]=output[k+3]=0;continue;}
+  const [x,y,z]=o.map((a,i)=>a+hit*d[i]),n=rot(normal,q),light=.40+.60*Math.max(0,-.35*n[0]+.78*n[1]+.52*n[2]);
+  let rgb;
+  if(kind==='puck'){
+   const rad=Math.hypot(x,z),angle=Math.atan2(z,x),mark=part===1&&Math.abs(rad-.53)<.018,grooves=part===0?.89+.11*Math.sin(angle*100):1;
+   rgb=(mark?[110,118,126]:part===1?[62,67,73]:[44,48,53]).map(v=>v*grooves);
+  }else{
+   const face=z>.25,eye=face&&(((Math.abs(x)-.32)/.235)**2+((y+.04)/.205)**2<1),nose=face&&Math.abs(x)<.13&&y<-.17&&y>-.39;
+   const teeth=face&&y<-.48&&y>-.79&&Math.abs(x)<.39,seam=teeth&&(Math.abs(y+.64)<.026||Math.abs(Math.sin(x*46))<.15);
+   rgb=eye||nose?[48,39,33]:seam?[94,75,59]:teeth?[246,231,200]:[230,216,186];
+  }
+  for(let c=0;c<3;c++)output[k+c]=Math.round(rgb[c]*light);output[k+3]=255;
+ }
+ return output;
+}
 export function drawSpinningBaseball(ctx,image,size,spin,camera=null,target=null,cache=null){
  const radius=size*.5;
  if(spin?.orientation&&camera&&target&&cache&&typeof document!=='undefined'&&
@@ -323,7 +360,7 @@ export function drawSpinningBaseball(ctx,image,size,spin,camera=null,target=null
    else if(cache.mode==='billiard')shadeBilliardSphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
    else if(cache.mode==='rainbow')shadeRainbowSphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
    else shadeRollingSurface(cache.source.data,cache.source.width,cache.source.height,
-    spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE,!!cache.leatherColor,cache.textureRadius??.47,cache.mode==='snow');
+    spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE,!!cache.leatherColor,cache.textureRadius??.47,cache.mode==='snow'||cache.mode==='themed',cache.mode==='themed');
    cache.context.putImageData(cache.frame,0,0);
    ctx.drawImage(cache.canvas,-radius,-radius,size,size);
    return;
@@ -501,9 +538,20 @@ export class BatterSprites{
    drawSpinningBaseball(ctx,image,size,spin,camera,target,this.ballSurfaceCache);
    return;
   }
-  // Other themed balls use their existing sprite rotation fallback.
-  // Las pelotas temáticas siguen girando íntegras sin costuras extrañas.
-  if(item.design!=='baseball'&&item.id!=='nieve'&&item.id!=='billar8'&&item.id!=='tenis')ctx.rotate(spin?.angle||0);
+  if(['skull','puck'].includes(item.design)&&camera&&target&&typeof document!=='undefined'){
+   try{
+    const cache=this.solidBallCache??={};const n=80;
+    if(!cache.canvas){cache.canvas=document.createElement('canvas');cache.canvas.width=cache.canvas.height=n;cache.ctx=cache.canvas.getContext('2d');cache.frame=cache.ctx.createImageData(n,n);}
+    shadeSolidEquipment(spin,camera,target,cache.frame.data,n,item.design);
+    cache.ctx.putImageData(cache.frame,0,0);ctx.drawImage(cache.canvas,-size*.5,-size*.5,size,size);return;
+   }catch(error){/* original artwork is safe fallback */}
+  }
+  if(['watermelon','pumpkin','moon','earth','mars','golf','eyeball','disco','bowling','candy','soccer'].includes(item.design)&&camera&&target){
+   this.ballSurfaceCache.mode='themed';this.ballSurfaceCache.leatherColor=item.color;this.ballSurfaceCache.textureRadius=.39;
+   drawSpinningBaseball(ctx,image,size,spin||{orientation:[0,0,0,1]},camera,target,this.ballSurfaceCache);return;
+  }
+  // Legacy irregular silhouettes retain original artwork until modeled in 3D.
+
   ctx.drawImage(image,-size*.5,-size*.5,size,size);
  }
  resize(){

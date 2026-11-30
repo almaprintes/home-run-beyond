@@ -6,10 +6,10 @@ import {COLLECTIONS,DISCOVERY_RULES,DISCOVERY_GROUP_COUNTS,STARTER_DISCOVERIES,
  discoveredCount,isDiscovered,unlockEligible,recordDiscoveryShot,nextDiscoveryHint} from '../src/discoveries.js';
 import {BaseballGame} from '../src/game.js';
 
-test('101 cosméticos: 3 iniciales y 98 reglas únicas con reparto de 4 sistemas',()=>{
+test('103 cosméticos: 3 iniciales y 100 reglas únicas con reparto de 4 sistemas',()=>{
  assert.deepEqual(STARTER_DISCOVERIES,['bat:classic','outfit:red','ball:classic']);
- assert.equal(Object.keys(DISCOVERY_RULES).length,98);
- assert.deepEqual(DISCOVERY_GROUP_COUNTS,{play:48,record:25,skill:15,secret:10});
+ assert.equal(Object.keys(DISCOVERY_RULES).length,100);
+ assert.deepEqual(DISCOVERY_GROUP_COUNTS,{play:48,record:27,skill:15,secret:10});
  for(const [category,items] of Object.entries(COLLECTIONS)){
   for(const item of items){
    const key=category+':'+item.id;
@@ -18,7 +18,7 @@ test('101 cosméticos: 3 iniciales y 98 reglas únicas con reparto de 4 sistemas
  }
  const s=initialSave();
  assert.deepEqual(Object.keys(COLLECTIONS).map(k=>discoveredCount(s,k).found),[1,1,1]);
- assert.equal(Object.values(COLLECTIONS).reduce((n,list)=>n+list.length,0),101);
+ assert.equal(Object.values(COLLECTIONS).reduce((n,list)=>n+list.length,0),103);
 });
 test('la tienda impide comprar los ocultos; 3 batazos descubren pelota azul y 5 el bate dorado',()=>{
  const s=initialSave();s.coins=100000;s.earnedCoins=10000;
@@ -108,8 +108,8 @@ test('no hay elementos irrecuperables y los nombres secretos no se revelan en pi
  s.discoveryStats={perfectHits:10000,preciseHits:10000,goodStreak:100,bestGoodStreak:100,recordBreaks:1000};
  s.discoveryFlags=['road','roof','river','water','district','harbor','forest','mountains','orbit','swamp'];
  const items=unlockEligible(s);
- assert.equal(items.length,98);
- assert.deepEqual(Object.keys(COLLECTIONS).map(k=>discoveredCount(s,k).found),[36,33,32]);
+ assert.equal(items.length,100);
+ assert.deepEqual(Object.keys(COLLECTIONS).map(k=>discoveredCount(s,k).found),[36,33,34]);
  assert.equal(unlockEligible(s).length,0);
  const fresh=initialSave(),hint=nextDiscoveryHint(fresh,'ball');
  assert.ok(hint.includes('batazos'));
