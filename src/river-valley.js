@@ -26,12 +26,12 @@ function rawHeight(x,z){
  let height=0;
  if(z<a){
   const t=(z-VALLEY_START)/(a-VALLEY_START);
-  const crest=10+4*Math.sin(u*7+.6)+3*Math.cos(u*13);
+  const crest=Math.min(10+4*Math.sin(u*7+.6)+3*Math.cos(u*13),Math.max(0,a-1598)*.32);
   // Keep the last urban parcels and the approach road at their old level.
   height=crest*Math.sin(pi*t)**2*smooth((z-1598)/11);
  }else if(z>b){
   const t=(VALLEY_END-z)/(VALLEY_END-b);
-  const crest=21+6*Math.sin(u*6.3+1.2)+4*Math.cos(u*12.1);
+  const crest=Math.min(21+6*Math.sin(u*6.3+1.2)+4*Math.cos(u*12.1),(VALLEY_END-b)*.44);
   height=crest*Math.sin(pi*t)**2;
  }
  const side=smooth((Math.abs(x-WORLD_CENTER_X)-RIVER_HALF_WIDTH)/(WORLD_HALF_WIDTH-RIVER_HALF_WIDTH));
@@ -56,7 +56,9 @@ function interpolateTriangle(a,b,c,x,z){
 }
 // Physics samples the rendered triangles, not a second approximate height map.
 export function riverValleyHeight(x,z){
- if(x<left||x>right||z<=VALLEY_START||z>=VALLEY_END||riverAt(z,x))return 0;
+ if(x<left-.001||x>right+.001||z<=VALLEY_START||z>=VALLEY_END)return 0;
+ x=clamp(x,left,right);
+ if(riverAt(z,x))return 0;
  const i=clamp(Math.floor((x-left)/step),0,rows.length-2),a=rows[i],b=rows[i+1];
  for(let j=0;j<36;j++){
   if(z<Math.min(a[j][2],b[j][2])-1e-7||z>Math.max(a[j+1][2],b[j+1][2])+1e-7)continue;
