@@ -1,5 +1,5 @@
 import {shadeFootball} from './football-volume.js?v=0.77.104';
-import {shadePirateSkull,skullVisibleRadius} from './pirate-skull.js?v=0.77.101';
+import {shadePirateSkull,skullVisibleRadius,skullSupport} from './pirate-skull.js?v=0.77.105';
 import {ballShapeProfile} from './ball-shapes.js?v=0.77.99';
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
@@ -349,6 +349,25 @@ const BOMB_PARTS=[
  snowPart([.32,.94,0],[.085,.085,.085],3)
 ];
 const LOBED_PARTS={pumpkin:PUMPKIN_PARTS,snow:SNOW_PARTS,meteor:METEOR_PARTS,bomb:BOMB_PARTS};
+// Support distances are taken from the same shapes used by the renderer.
+const CRYSTAL_VERTICES=[];
+for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i!==j)for(const a of [-1,1])for(const b of [-1,1]){
+ const p=[0,0,0];p[i]=a*.67;p[j]=b*.41;CRYSTAL_VERTICES.push(p);
+}
+export function equipmentSupport(kind,up){
+ if(kind==='skull')return skullSupport(up);
+ if(LOBED_PARTS[kind])return Math.max(...LOBED_PARTS[kind].map(p=>Math.hypot(...p.axes.map((a,i)=>pumpkinDot(a,up)*p.r[i]))-pumpkinDot(p.c,up)));
+ const [x,y,z]=up,radial=Math.hypot(x,z);
+ if(kind==='puck')return .91*radial+.24*Math.abs(y);
+ if(kind==='donut')return .59*radial+.29;
+ if(kind==='dice')return .52*(Math.abs(x)+Math.abs(y)+Math.abs(z));
+ if(kind==='crystal')return Math.max(...CRYSTAL_VERTICES.map(p=>-pumpkinDot(p,up)));
+ if(kind==='saturn')return Math.max(.59,.96*radial+.025*Math.abs(y));
+ throw Error('Missing support geometry for '+kind);
+}
+export function equipmentVisibleRadius(kind,spin,camera,target){
+ const [,up]=pumpkinView(spin,camera,target);return equipmentSupport(kind,up)/2.14;
+}
 function pumpkinView(spin,camera,target){
  const m=lookAt(camera,target),q=spin?.visualOrientation||spin?.orientation||[0,0,0,1],x=-q[0],y=-q[1],z=-q[2],w=q[3];
  const rotate=v=>{const a=2*(y*v[2]-z*v[1]),b=2*(z*v[0]-x*v[2]),c=2*(x*v[1]-y*v[0]);return [v[0]+w*a+y*c-z*b,v[1]+w*b+z*a-x*c,v[2]+w*c+x*b-y*a]};
@@ -873,7 +892,7 @@ export class BatterSprites{
     const bounce=ballBounceCompression(item.id,b.bounceVisual||0,game.state);
     // The special-ball artwork has a slight transparent rim; the projected
     // baseball sphere fills its canvas. Correct only near actual support.
-    const visibleRadius=item.design==='skull'?skullVisibleRadius(b.spin,camera,target):LOBED_PARTS[item.design]?pumpkinVisibleRadius(b.spin,camera,target,item.design):item.design==='baseball'||['playa','naranja','arcoiris','tenis'].includes(item.id)?.5:.47;
+    const visibleRadius=ballShapeProfile(item).renderMode==='volume'?equipmentVisibleRadius(item.design,b.spin,camera,target):item.design==='baseball'||['playa','naranja','arcoiris','tenis'].includes(item.id)?.5:.47;
     const support=!b.waterState&&clearance>=-.18&&clearance<2.9
      ?projectToScreen(camera,target,[b.x,Math.max(surface.y,b.y-1.45),b.z],width,height,zoom):null;
     const visualY=support?ballGroundedScreenY(p.y,support.y,size,clearance,bounce,visibleRadius):p.y;

@@ -51,3 +51,6 @@
 - El peso es un parámetro de equilibrio arcade (no masa física en kg). La gravedad tangencial actúa en ambas direcciones y lateralmente; los objetos pesados ganan más recorrido y una forma irregular puede apoyarse en un saliente a baja velocidad. Una pendiente fuerte supera esa resistencia.
 - Los restos de cristales son exclusivamente visuales. Los huecos rotos permanecen abiertos; los bordes estructurales tienen contacto redondeado y no deben provocar microrebotes permanentes.
 - Añadir pruebas de silueta y rotación, contacto de suelo, perfil de rodadura, conservación de efectos especiales y caché PWA en cada incorporación.
+
+## Reposo gravitatorio de objetos irregulares (0.77.105)
+Cada geometría volumétrica debe exponer su soporte real y un centro de masas aproximado. Antes del giro final, se busca un mínimo local de altura del centro de masas desde la orientación visible, se anima el vuelco y se conserva la pose. No se fuerza una cara fija; no se cambia el radio de colisión arcade ni se inventan metros durante el ajuste angular. Si la nueva pose libera la rodadura en una pendiente, se reanuda la simulación. Agua y túneles quedan excluidos.

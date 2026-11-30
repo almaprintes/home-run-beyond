@@ -1,3 +1,4 @@
+import {planBallRest,advanceBallRest} from './ball-settle.js?v=0.77.105';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
 import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.99';
 import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.96';
@@ -9,7 +10,7 @@ import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,disco
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
 import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.88';
-import {BatterSprites} from './sprites.js?v=0.77.104';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.105';
 import {bakedAssetUrl} from './baked-assets.js?v=0.77.104';
 import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.103';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
@@ -674,7 +675,16 @@ export class BaseballGame{
   const b=this.ball;
   if(!b||this.state!=='flight')return;
   const radius=1.45,prev={x:b.x,y:b.y,z:b.z};
-  const profile=ballShapeProfile(cosmeticItem('ball',this.save?.equippedBall));
+  const item=cosmeticItem('ball',this.save?.equippedBall),profile=ballShapeProfile(item);
+  if(b.shapeRest){
+   if(!advanceBallRest(b,dt))return;
+   const plan=b.shapeRest;delete b.shapeRest;
+   const ground=groundAt(b.x,b.z);
+   // A changed pose may release a ball previously caught on a slope.
+   const a=plan.natural?terrainRollAcceleration(b.x,b.z,ground,plan.wallNormal,profile,b.spin,0):{x:0,z:0};
+   if(Math.hypot(a.x,a.z)>1e-5){b.vx=a.x*dt;b.vz=a.z*dt;b.restTime=0;return;}
+   this.finishShot();return;
+  }
   b.impactAge=(b.impactAge??99)+dt;
   if(b.waterState){this.advanceWaterBall(dt);return;}
   // A slow rolling ball follows a continuous slope instead of losing
@@ -926,6 +936,12 @@ export class BaseballGame{
    // Supported, nearly stationary contact needs no artificial waiting.
    if(touching||b.restTime>=.10){
     b.y=support+radius;b.vx=0;b.vy=0;b.vz=0;
+    if(profile.renderMode==='volume'&&!b.waterState&&!b.tunnelEntry){
+     const natural=Math.abs(support-ground.y)<=.02&&naturalGround(ground.type),slope=natural?terrainSlopeAt(b.x,b.z,ground):{x:0,z:0};
+     const spin=b.spin||initBallSpin(b),plan=planBallRest(item.design,spin.visualOrientation||spin.orientation,equipmentSupport,[-slope.x,1,-slope.z]);
+     if(plan.total>.002){b.shapeRest={...plan,natural,wallNormal:hit?.normal};return;}
+     spin.orientation=plan.path.at(-1).q.slice();spin.visualOrientation=spin.orientation.slice();
+    }
     this.finishShot();return;
    }
   }else b.restTime=0;
@@ -1077,7 +1093,7 @@ export class BaseballGame{
    // First ground impact permanently switches the visible axis from backspin to
    // rolling topspin, including small airborne hops between bounces.
    if(this.state==='flight'){
-    advanceVisualSpin(this.ball,dt);
+    if(!this.ball.shapeRest)advanceVisualSpin(this.ball,dt);
     if(this.save?.equippedBall==='sol'&&!this.ball.waterState&&!this.save?.reducedEffects)this.impactFX?.spawnSolarTrail(this.ball,dt);
     if(this.save?.equippedBall==='nieve'&&!this.save?.reducedEffects)this.impactFX?.spawnSnowTrail(this.ball,dt);
    }

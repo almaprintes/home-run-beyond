@@ -35,9 +35,10 @@ function axes(spin,camera,target){
  const rotate=v=>{const t=2*(b*v[2]-c*v[1]),u=2*(c*v[0]-a*v[2]),s=2*(a*v[1]-b*v[0]);return [v[0]+w*t+b*s-c*u,v[1]+w*u+c*t-a*s,v[2]+w*s+a*u-b*t]};
  return [rotate(x),rotate(y),rotate(z)];
 }
+export function skullSupport(up){return Math.max(...parts.filter(p=>p.group!==1).map(p=>Math.hypot(...p.r.map((r,i)=>r*up[i]))-dot(p.c,up)));}
 export function skullVisibleRadius(spin,camera,target){
  const [,up]=axes(spin,camera,target);
- return Math.max(...parts.filter(p=>p.group!==1).map(p=>Math.hypot(...p.r.map((r,i)=>r*up[i]))-dot(p.c,up)))/2.14;
+ return skullSupport(up)/2.14;
 }
 export function shadePirateSkull(spin,camera,target,out,size=80){
  const [X,Y,Z]=axes(spin,camera,target),d=Z.map(v=>-v);
