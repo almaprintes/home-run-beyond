@@ -1,8 +1,8 @@
-import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs} from './logic.js?v=0.77.88';
+import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs} from './logic.js?v=0.77.100';
 import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.88';
 
 // One clock for rendering, timing assistance and event-time sampling.
-export const FOCUS_RATE=.55;
+export const FOCUS_RATE=.90;
 export function focusWindow(duration=1.52,precision=0,swingLevel=1){
  const center=.91*duration-batSpeedMs()/1000,half=perfectHalfMs(swingLevel,precision)/1000;
  return {center,half,start:center-half,end:center+half};

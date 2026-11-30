@@ -89,10 +89,11 @@ export function claimBonus(save,key){
  save.levels[key]++;if(save.pendingLegacyBonuses>0)save.pendingLegacyBonuses--;else save.bonusClaims=(save.bonusClaims||0)+1;return true;
 }
 // Swing improves the perfect contact window, with diminishing returns.
-// Level 1 is identical to the previous timing; no changes to max shot power.
+// Tight early timing makes Swing a meaningful investment. High levels still
+// reward progression without exceeding the excellent timing band.
 export function swingPerfectHalfMs(level=1){
  const n=clamp(Number(level)||1,1,MAX_LEVEL);
- return 48*(1+.09*Math.log2(n));
+ return Math.min(120,9+10.2*Math.log2(1+(n-1)/5));
 }
 export function perfectHalfMs(level=1,precision=0){
  return swingPerfectHalfMs(level)*(1+clamp(Number(precision)||0,0,.25));

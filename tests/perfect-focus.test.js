@@ -39,9 +39,9 @@ test('input sampling uses the same slowed clock as the visible ball; whole scree
  try{
   const w=focusWindow(1.52,0);
   Object.assign(g,{state:'pitching',pitchDuration:1.52,pitchElapsed:w.start,last:1000,save:initialSave()});
-  g.freezeSwing(false,1040);
+  g.freezeSwing(false,1010);
   assert.equal(g.state,'aiming');assert.equal(g.pendingShot.quality,'perfect');
-  assert.ok(Math.abs(g.pitchElapsed-(w.start+.04*FOCUS_RATE))<1e-9);
+  assert.ok(Math.abs(g.pitchElapsed-(w.start+.01*FOCUS_RATE))<1e-9);
   assert.ok(Math.abs(g.pendingShot.deltaMs-pitchTimingDeltaMs(g.pitchElapsed,1.52))<1e-9);
  }finally{if(old===undefined)delete globalThis.document;else globalThis.document=old}
  const css=readFileSync(new URL('../style.css',import.meta.url),'utf8');
