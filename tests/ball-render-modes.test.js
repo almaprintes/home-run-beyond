@@ -67,7 +67,7 @@ test('misma imagen equipada sale del pitcher y llega al bate',()=>{
   assert.equal(painted.at(-1)[3],32,id);
  }
  assert.equal(painted.length,26);
- assert.equal(rotations.length,0,'las pelotas tipo béisbol no deben girar planas mientras vuelan');
+ assert.equal(rotations.length,4,'las pelotas tipo béisbol no deben girar planas mientras vuelan');
 });
 
 test('dorada es oro pulido con costuras metálicas, no otra pelota amarilla',()=>{

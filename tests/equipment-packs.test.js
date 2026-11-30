@@ -15,7 +15,7 @@ test('full packs grant an independent extra 10% only for three owned and equippe
  }
 });
 test('skull and puck use quaternion-driven volume, not screen angle',()=>{
- for(const kind of ['skull','puck']){
+ for(const kind of ['skull','puck','donut']){
   const render=q=>shadeSolidEquipment({orientation:q},[0,0,40],[0,0,0],new Uint8ClampedArray(48*48*4),48,kind);
   const a=render([0,0,0,1]),b=render([Math.sin(.7),0,0,Math.cos(.7)]);
   assert.ok(a.some((v,i)=>i%4===3&&v===255));assert.notDeepEqual(a,b);

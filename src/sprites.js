@@ -312,6 +312,16 @@ export function shadeSolidEquipment(spin,camera,target,output,size,kind){
    const h=.24,R=.91,A=d[0]**2+d[2]**2,B=2*(o[0]*d[0]+o[2]*d[2]),C=o[0]**2+o[2]**2-R*R,D=B*B-4*A*C;
    if(A>1e-9&&D>=0)for(const t of [(-B-Math.sqrt(D))/(2*A),(-B+Math.sqrt(D))/(2*A)]){const y=o[1]+t*d[1];if(Math.abs(y)<=h)set(t,norm([o[0]+t*d[0],0,o[2]+t*d[2]]),0);}
    if(Math.abs(d[1])>1e-9)for(const side of [-1,1]){const t=(side*h-o[1])/d[1],x=o[0]+t*d[0],z=o[2]+t*d[2];if(x*x+z*z<=R*R)set(t,[0,side,0],1);}
+  }else if(kind==='donut'){
+   // Signed distance to a torus, with its icing on the upper half.
+   // Orthographic rays advance safely through the hole and curved body.
+   const major=.59,minor=.29;
+   for(let t=.8,step=0;step<38&&t<3.2;step++){
+    const x=o[0]+t*d[0],y=o[1]+t*d[1],z=o[2]+t*d[2];
+    const radial=Math.hypot(x,z),distance=Math.hypot(radial-major,y)-minor;
+    if(distance<.006){const a=(radial-major)/Math.max(.001,radial);set(t,norm([x*a,y,z*a]),0);break;}
+    t+=Math.max(.008,distance*.9);
+   }
   }else{
    for(let n=0;n<skull.length;n++){
     const [c,r]=skull[n],a=o.map((v,i)=>(v-c[i])/r[i]),b=d.map((v,i)=>v/r[i]);
@@ -325,6 +335,9 @@ export function shadeSolidEquipment(spin,camera,target,output,size,kind){
   if(kind==='puck'){
    const rad=Math.hypot(x,z),angle=Math.atan2(z,x),mark=part===1&&Math.abs(rad-.53)<.018,grooves=part===0?.89+.11*Math.sin(angle*100):1;
    rgb=(mark?[110,118,126]:part===1?[62,67,73]:[44,48,53]).map(v=>v*grooves);
+  }else if(kind==='donut'){
+   const a=Math.atan2(z,x),icing=y>-.025+.035*Math.sin(a*8),sprinkle=icing&&Math.sin(a*31+y*43)>.94&&Math.sin(y*67-a*19)>.35;
+   rgb=sprinkle?[255,235,108]:icing?[242,124,171]:[210,148,87];
   }else{
    const face=z>.25,eye=face&&(((Math.abs(x)-.32)/.235)**2+((y+.04)/.205)**2<1),nose=face&&Math.abs(x)<.13&&y<-.17&&y>-.39;
    const teeth=face&&y<-.48&&y>-.79&&Math.abs(x)<.39,seam=teeth&&(Math.abs(y+.64)<.026||Math.abs(Math.sin(x*46))<.15);
@@ -538,7 +551,7 @@ export class BatterSprites{
    drawSpinningBaseball(ctx,image,size,spin,camera,target,this.ballSurfaceCache);
    return;
   }
-  if(['skull','puck'].includes(item.design)&&camera&&target&&typeof document!=='undefined'){
+  if(['skull','puck','donut'].includes(item.design)&&camera&&target&&typeof document!=='undefined'){
    try{
     const cache=this.solidBallCache??={};const n=80;
     if(!cache.canvas){cache.canvas=document.createElement('canvas');cache.canvas.width=cache.canvas.height=n;cache.ctx=cache.canvas.getContext('2d');cache.frame=cache.ctx.createImageData(n,n);}
@@ -550,7 +563,8 @@ export class BatterSprites{
    this.ballSurfaceCache.mode='themed';this.ballSurfaceCache.leatherColor=item.color;this.ballSurfaceCache.textureRadius=.39;
    drawSpinningBaseball(ctx,image,size,spin||{orientation:[0,0,0,1]},camera,target,this.ballSurfaceCache);return;
   }
-  // Legacy irregular silhouettes retain original artwork until modeled in 3D.
+  // Other legacy irregular silhouettes retain their prior motion until modeled in 3D.
+  if(!['baseball','skull','puck','donut'].includes(item.design))ctx.rotate(spin?.angle||0);
 
   ctx.drawImage(image,-size*.5,-size*.5,size,size);
  }

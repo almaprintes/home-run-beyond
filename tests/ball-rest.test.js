@@ -29,7 +29,7 @@ test('rest keeps drawing the same equipped sprite, without a trail or a painted 
   sprites.ballLoaded=true;const img={width:160,height:160};sprites.getStyledBall=()=>img;
   const b={x:0,y:1.45,z:70,vx:0,vy:0,vz:0,impactAge:0,spin:{angle:1.7,orientation:[0,0,0,1],frozen:true}};
   const g={state:'rest',ball:b,save:{equippedBall:'luna'},camera:[8,20,30],target:[0,4,80]};
-  sprites.draw(g,58);assert.ok(pics.includes(img));assert.ok(rot.includes(1.7));assert.equal(arcs.length,0);
+  sprites.draw(g,58);assert.ok(pics.includes(img));assert.equal(rot.length,0);assert.equal(sprites.ballSurfaceCache.mode,'themed');assert.equal(b.spin.angle,1.7);assert.equal(arcs.length,0);
  }finally{if(old===undefined)delete globalThis.window;else globalThis.window=old}
 });
 test('no visual reset at slow speed and no hit mark or ghost trail',()=>{
