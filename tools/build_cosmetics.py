@@ -549,7 +549,22 @@ def main():
         approved=ROOT/"assets"/"approved"/"balls"/(item["id"]+".webp")
         if approved.is_file():
             path.parent.mkdir(parents=True,exist_ok=True)
-            path.write_bytes(approved.read_bytes())
+            if item["id"]=="sandia":
+                # The approved watermelon has a few partially transparent
+                # pixels inside the spherical core (e.g. alpha 252 at 80,30).
+                # Preserve every RGB pixel and the outer antialiased contour.
+                art=Image.open(approved).convert("RGBA")
+                if art.size!=(160,160):raise ValueError("Invalid approved watermelon size")
+                alpha=art.getchannel("A")
+                px=alpha.load()
+                for y in range(30,131):
+                    for x in range(30,131):
+                        if (x-80)**2+(y-80)**2<=50**2:
+                            px[x,y]=255
+                art.putalpha(alpha)
+                save(art,path,lossless=True)
+            else:
+                path.write_bytes(approved.read_bytes())
         else:
             save(draw_ball(item),path,lossless=True)
         verify_ball(path,item["design"])
