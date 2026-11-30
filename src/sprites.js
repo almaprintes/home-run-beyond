@@ -11,7 +11,7 @@ import {lookAt,perspective,mul4} from './engine.js?v=0.77.102';
 import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint} from './world.js?v=0.77.103';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
 import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.102';
-import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.109';
+import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.111';
 
 
 // Recortes 2.5D tomados de las tres láminas aprobadas. No hay re-render ni

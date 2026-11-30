@@ -8,6 +8,7 @@ import json, math, re, sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 from outfit_alpha import repair_reference, opaque_core, verify_uniform
+from fisher_outfit import fisherman
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "src" / "cosmetic-catalog.js"
@@ -153,8 +154,10 @@ def bake_uniform(original,item,pose,remove_bat=False):
             elif (v0>.73 or within(u,v0,shirt)) and red:
                 color=champion_gold(.30+.60*brightness/220) if champion else shade(a,brightness+30)
             if color:px[x,y]=(*color,alpha)
+    if mode=='fisher':
+        base=fisherman(original,pose)
     # High-contrast details painted into the SAME complete full-frame asset.
-    if mode not in ("classic","shoulders","polo","stripes","pinstripes","hoops","chevron","hockey","basket","cycling","running","boxing","kimono","wrestling","retro","golf","jersey","rugby","fireman"):
+    if mode not in ("classic","shoulders","polo","stripes","pinstripes","hoops","chevron","hockey","basket","cycling","running","boxing","kimono","wrestling","retro","golf","jersey","rugby","fireman","fisher"):
         overlay=Image.new("RGBA",base.size);dr=ImageDraw.Draw(overlay,"RGBA")
         head=HEAD[pose];hx,hy=int(head[0]*w),int(head[1]*h)
         sx=max(7,int(w*.15));sy=max(6,int(h*.045))
@@ -165,8 +168,6 @@ def bake_uniform(original,item,pose,remove_bat=False):
             dr.ellipse((hx-2*sx,hy-sy*2,hx+2*sx,hy-sy//2),fill=(159,103,61,230),outline=(78,51,39,255),width=2)
         elif mode=="pirate":
             dr.polygon([(hx-2*sx,hy-sy),(hx-sx,hy-3*sy),(hx,hy-2*sy),(hx+sx,hy-3*sy),(hx+2*sx,hy-sy)],fill=(38,45,60,255),outline=(*a,255))
-        elif mode=="fisher":
-            dr.arc((hx-2*sx,hy-2*sy,hx+2*sx,hy+sy),0,180,fill=(*a,255),width=max(3,sy//2))
         elif mode=="astronaut":
             dr.ellipse((hx-2*sx,hy-4*sy,hx+2*sx,hy+3*sy),outline=(198,241,253,240),width=max(3,sx//6))
             dr.ellipse((hx-sx,hy-2*sy,hx+sx,hy+sy),fill=(58,121,158,90),outline=(236,251,255,190),width=2)

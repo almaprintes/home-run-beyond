@@ -362,3 +362,15 @@ test('epic weapons grow around the same grip in every batting pose',()=>{
   assert.deepEqual(weaponPlacement(pose,100,200,300,400,outfit.id,'gold'),base);
  }
 });
+
+test('dock fisherman has all five bespoke oilskin poses and independent bat versions',()=>{
+ const item=OUTFIT_CATALOG.find(x=>x.id==='pescador');assert.equal(item.price,7900);assert.equal(item.bonus,15);
+ const hashes=new Set();
+ for(const pose of OUTFIT_POSES){
+  const uri=bakedAssetUrl('outfit','pescador',pose);assert.match(uri,/v=0\.77\.111$/);
+  const a=assertWebP(uri),b=assertWebP(bakedAssetUrl('outfit','pescador',pose,true));
+  assert.notEqual(a,b);assert.notEqual(a,assertWebP(bakedAssetUrl('outfit','red',pose)));hashes.add(a);hashes.add(b);
+ }
+ assert.equal(hashes.size,10);
+ assert.match(readFileSync(new URL('../tools/build_cosmetics.py',import.meta.url),'utf8'),/base=fisherman\(original,pose\)/);
+});
