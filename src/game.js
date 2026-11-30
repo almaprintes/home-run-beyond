@@ -1,15 +1,15 @@
 import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.88';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.88';
-import {drawWorld,groundAt,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.93';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.94';
+import {drawWorld,groundAt,riverValleyHeight,riverValleyGradient,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.94';
 import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
 import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,qualityNames,clamp} from './logic.js?v=0.77.88';
 import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.88';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
 import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.88';
-import {BatterSprites} from './sprites.js?v=0.77.93';
+import {BatterSprites} from './sprites.js?v=0.77.94';
 import {bakedAssetUrl} from './baked-assets.js?v=0.77.92';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.93';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.94';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
 import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.88';
@@ -799,6 +799,7 @@ export class BaseballGame{
      b.vy=0;
      const drag=groundRollRetention(type,dt);
      b.vz*=drag;b.vx*=drag;
+     if(type==='grass'){const slope=riverValleyGradient(b.x,b.z);b.vx-=9.81*slope.x*dt;b.vz-=9.81*slope.z*dt;}
      touching=true;
     }
     if(hit?.kind!=='glass'&&!hit?.kind?.startsWith('traffic-'))b.lastCollision=iceContact?'¡AGUA CONGELADA!':type==='road'?'ASFALTO':type==='paving'?'ADOQUINES':'CÉSPED';
@@ -1004,6 +1005,7 @@ export class BaseballGame{
    desiredCam=[-6.7,7.5+bob,-20.5];desiredTarget=[-.8,3.5,12];zoom=62;
   }
  }
+ if(flight&&this.ball){desiredCam[1]=Math.max(desiredCam[1],riverValleyHeight(desiredCam[0],desiredCam[2])+7);}
  const smooth=departure||cutToFlight||this.shotOrbit&&['orbit','rest'].includes(this.state)?1:1-Math.exp(-dt*(flight?3.6:this.state==='aiming'?7.5:2.8));for(let i=0;i<3;i++){this.camera[i]=lerp(this.camera[i],desiredCam[i],smooth);this.target[i]=lerp(this.target[i],desiredTarget[i],smooth)}
  if(cutToFlight)this.launchCamera=null;
  this.renderer.fogDistance=flight&&this.camera[1]>350?1700:580;

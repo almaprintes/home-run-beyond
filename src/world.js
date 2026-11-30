@@ -1,5 +1,6 @@
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.94';
 import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.88';
-import {lerp} from './engine.js?v=0.77.88';
+import {lerp} from './engine.js?v=0.77.94';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
@@ -20,12 +21,7 @@ function tree(r,x,z,h=7,seed=1){
  r.setMaterial?.('plain');
 }
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export const RIVER_HALF_WIDTH=280,RIVER_START=1604,RIVER_END=1830,RIVER_CENTER=(RIVER_START+RIVER_END)/2;
-export function riverBanks(x){
- const u=(x-WORLD_CENTER_X)/RIVER_HALF_WIDTH;
- return [RIVER_START+16+14*Math.sin(u*5.2)+8*Math.sin(u*11),RIVER_END-22+15*Math.sin(u*4.1+.7)+7*Math.cos(u*9)];
-}
-export function riverAt(z,x=0){const [a,b]=riverBanks(x);return z>a&&z<b&&Math.abs(x-WORLD_CENTER_X)<RIVER_HALF_WIDTH}
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.94';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 // Short overlapping road sections follow two independent, gently winding routes.
@@ -34,7 +30,7 @@ export const RURAL_LANES=Array.from({length:2},(_,i)=>Array.from({length:68},(_,
  return {x:(i?145:-145)+Math.sin(t*.008+i*2)*32+Math.sin(t*.003+i)*18,z0,z1,w:32+9*Math.sin(t*.011+i)};
 })).flat();
 export function ruralLaneAt(x,z){return RURAL_LANES.some(p=>z>=p.z0&&z<=p.z1&&Math.abs(x-p.x)<=p.w/2);}
-function worldHeight(x,z){if(ruralLaneAt(x,z))return 0;if(z<1850||ROAD_CENTERS.some(c=>Math.abs(z-c)<=16))return 0;if(z<3600){const a=Math.sin(z*.004+x*.013)*.65+Math.sin(z*.015-x*.009)*.3;return Math.max(0,a*4)}return Math.max(0,(Math.sin(x*.009+z*.004)+Math.sin(x*.004-z*.007))*.8)}
+function worldHeight(x,z){if(ruralLaneAt(x,z))return 0;if(z<1850||ROAD_CENTERS.some(c=>Math.abs(z-c)<=16))return riverValleyHeight(x,z);if(z<3600){const a=Math.sin(z*.004+x*.013)*.65+Math.sin(z*.015-x*.009)*.3;return Math.max(0,a*4)}return Math.max(0,(Math.sin(x*.009+z*.004)+Math.sin(x*.004-z*.007))*.8)}
 const WET_PATCHES=[
  {x:15,z:2140,rx:72,rz:55,type:'swamp'},
  {x:-95,z:2520,rx:34,rz:22,type:'puddle'},
@@ -186,7 +182,7 @@ export function drawFountain(r,time=0){
 }
 export function groundAt(x,z){
  if(fountainWaterAt(x,z))return {y:FOUNTAIN.waterY,type:'water'};
- if(riverAt(z,x))return {y:0,type:'water'};
+ if(riverAt(z,x))return {y:RIVER_WATER_Y,type:'water'};
  const wet=wetAreaAt(x,z);
  if(wet)return {y:worldHeight(x,z),type:wet};
  if(roadAt(z)||ruralLaneAt(x,z))return {y:0,type:'road'};
@@ -1019,6 +1015,9 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
   tree(r,x,z,h,seed);r.setLayer?.('opaque');
  };
  const coverage=terrainCoverage(viewZ,viewY);
+ // The underlying flat terrain stays below the new mesh; never raise a
+ // whole 600 m band into the river just because its centre is on a hill.
+ const baseHeight=(x,z)=>z>VALLEY_START&&z<VALLEY_END?0:worldHeight(x,z);
  const start=Math.max(0,Math.floor((viewZ-coverage.behind)/200)-1);
  const end=Math.floor((viewZ+coverage.ahead)/200)+1;
  // Una sola capa verde de seguridad debajo de todas las calles y edificios:
@@ -1038,11 +1037,11 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
       let pieces=[bandRect];
       for(const c of ROAD_CENTERS)pieces=pieces.flatMap(p=>subtractRect(p,{...bandRect,z0:c-14,z1:c+14}));
       for(const p of pieces){const mz=(p.z0+p.z1)/2;
-       if(!RURAL_LANES.some(l=>p.z0<l.z1&&p.z1>l.z0)){r.field(WORLD_CENTER_X,worldHeight(WORLD_CENTER_X,mz)-.18,mz,WORLD_WIDTH,p.z1-p.z0,terrainBaseColor(mz),0,groundVisualMaterial(mz));continue;}
+       if(!RURAL_LANES.some(l=>p.z0<l.z1&&p.z1>l.z0)){r.field(WORLD_CENTER_X,baseHeight(WORLD_CENTER_X,mz)-.18,mz,WORLD_WIDTH,p.z1-p.z0,terrainBaseColor(mz),0,groundVisualMaterial(mz));continue;}
        const tiles=ruralGroundPieces(p);
        for(const q of tiles){const mz=(q.z0+q.z1)/2,mx=(q.x0+q.x1)/2;
-        if(q.x0===bandRect.x0&&q.x1===bandRect.x1)r.field(WORLD_CENTER_X,worldHeight(WORLD_CENTER_X,mz)-.18,mz,WORLD_WIDTH,q.z1-q.z0,terrainBaseColor(mz),0,groundVisualMaterial(mz));
-        else r.field(mx,worldHeight(mx,mz)-.18,mz,q.x1-q.x0,q.z1-q.z0,terrainBaseColor(mz),0,groundVisualMaterial(mz));}
+        if(q.x0===bandRect.x0&&q.x1===bandRect.x1)r.field(WORLD_CENTER_X,baseHeight(WORLD_CENTER_X,mz)-.18,mz,WORLD_WIDTH,q.z1-q.z0,terrainBaseColor(mz),0,groundVisualMaterial(mz));
+        else r.field(mx,baseHeight(mx,mz)-.18,mz,q.x1-q.x0,q.z1-q.z0,terrainBaseColor(mz),0,groundVisualMaterial(mz));}
       }
      }
     }
@@ -1061,14 +1060,11 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
      }
     }
    }
-   // El cauce ocupa 490 m dentro del corredor de 600 m.
-   // Las orillas de tierra quedan alrededor, encima del césped.
+   // One continuous mesh per material, shared with the physical terrain.
    if(chunk===Math.floor(RIVER_CENTER/200)){
-    for(let i=0;i<70;i++){
-     const x=WORLD_CENTER_X-RIVER_HALF_WIDTH+4+i*8,[a,b]=riverBanks(x);
-     r.field(x,-.07,(a+b)/2,8,b-a+18,'#a49b72',0,'dirt');
-     r.field(x,-.015,(a+b)/2,8,b-a,'#3d9ab4',0,'water');
-    }
+    r.add('riverValley',0,0,0,1,1,1,'#77975b',0,0,0,'grass');
+    r.add('riverShore',0,0,0,1,1,1,'#ad9873',0,0,0,'dirt');
+    r.add('riverWater',0,0,0,1,1,1,'#3d9ab4',0,0,0,'water');
    }
    if(Math.abs(mid-viewZ)>coverage.detail+160)continue;
    if(chunk===Math.floor(RIVER_CENTER/200)){

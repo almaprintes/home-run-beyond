@@ -1,10 +1,10 @@
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
 import {drawPerfectFocus} from './perfect-focus.js?v=0.77.88';
-import {drawCinematicAccents} from './impact-fx.js?v=0.77.93';
+import {drawCinematicAccents} from './impact-fx.js?v=0.77.94';
 import {GULL_ATLAS,GULL_CELL,visibleGulls,gullFrame} from './gulls.js?v=0.77.88';
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.88';
-import {surfaceBelowBall,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint} from './world.js?v=0.77.93';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.94';
+import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint} from './world.js?v=0.77.94';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
 import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.88';
 import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.92';
@@ -649,7 +649,7 @@ export class BatterSprites{
     const visualY=support?ballGroundedScreenY(p.y,support.y,size,clearance,bounce,visibleRadius):p.y;
     const drawnY=departureSize===size?visualY:(support?ballGroundedScreenY(p.y,support.y,departureSize,clearance,bounce,visibleRadius):p.y);
     const shadow=projectToScreen(camera,target,[b.x,surface.y+.08,b.z],width,height,zoom);
-    if(shadow&&!b.waterState&&!farSolidObscuresPoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&!championStatueObscuresPoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&!stadiumContainersObscurePoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&shadow.x>-80&&shadow.x<width+80&&shadow.y>-80&&shadow.y<height+80){
+    if(shadow&&!b.waterState&&!riverValleyObscuresPoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&!farSolidObscuresPoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&!championStatueObscuresPoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&!stadiumContainersObscurePoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&shadow.x>-80&&shadow.x<width+80&&shadow.y>-80&&shadow.y<height+80){
      const altitude=Math.max(0,b.y-surface.y);
      ctx.save();
      ctx.globalAlpha=ballShadowOpacity(altitude);
@@ -660,7 +660,7 @@ export class BatterSprites{
      ctx.restore();
     }
     // Containers remain opaque even though the tracked ball is a canvas overlay.
-    if(stadiumContainersObscurePoint(camera,b)||championStatueObscuresPoint(camera,b)||farSolidObscuresPoint(camera,b))return;
+    if(riverValleyObscuresPoint(camera,b)||stadiumContainersObscurePoint(camera,b)||championStatueObscuresPoint(camera,b)||farSolidObscuresPoint(camera,b))return;
     if(game.save?.equippedBall==='sol'&&!b.waterState&&game.state==='flight'&&!game.save?.reducedEffects&&ctx.createRadialGradient){
      const speed=Math.hypot(b.vx||0,b.vy||0,b.vz||0);
      if(speed>.35){

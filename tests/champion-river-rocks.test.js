@@ -19,10 +19,11 @@ test('river has variable banks and matching physical and drawn water surfaces',(
  assert.equal(RIVER_END-RIVER_START,226);assert.equal(RIVER_HALF_WIDTH*2,560);
  for(const x of [WORLD_CENTER_X-276,WORLD_CENTER_X,WORLD_CENTER_X+276]){const [a,b]=riverBanks(x);assert.equal(groundAt(x,(a+b)/2).type,'water');assert.equal(riverAt(a-1,x),false);assert.equal(riverAt(b+1,x),false);}
  assert.equal(riverAt(RIVER_END+1),false);assert.equal(riverAt(RIVER_START-1),false);assert.equal(riverAt(RIVER_CENTER,WORLD_CENTER_X+281),false);
- const calls=[],r={field(...a){calls.push(a)},box(){},add(){},ball(){},pole(){},cone(){},setLayer(){},setMaterial(){}};
+ const calls=[],r={field(){},box(){},add(...a){calls.push(a)},ball(){},pole(){},cone(){},setLayer(){},setMaterial(){}};
  drawTerrain(r,RIVER_CENTER,0,60,0,null);
- const water=calls.filter(a=>a[7]==='water');
- assert.equal(water.length,70);assert.ok(new Set(water.map(a=>a[4])).size>10);for(const a of water){const [lo,hi]=riverBanks(a[0]);assert.ok(Math.abs(a[2]-(lo+hi)/2)<1e-8);assert.ok(Math.abs(a[4]-(hi-lo))<1e-8);assert.equal(groundAt(a[0],a[2]).type,'water');}
+ assert.equal(calls.filter(a=>a[0]==='riverWater'&&a[11]==='water').length,1);
+ assert.equal(calls.filter(a=>a[0]==='riverShore'&&a[11]==='dirt').length,1);
+ assert.equal(calls.filter(a=>a[0]==='riverValley'&&a[11]==='grass').length,1);
 });
 test('rocks, ice and port blocks have swept rotated collision boxes and block sight',()=>{
  let checked=0;

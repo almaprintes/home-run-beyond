@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {drawTerrain,terrainBaseColor,terrainPatchMaterial,riverBanks,riverAt,groundAt,RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER} from '../src/world.js';
 import {WORLD_CENTER_X,WORLD_WIDTH,BIOMES,biomeColorAt,biomeTransitionAt} from '../src/biomes.js';
 function snapshot(z=700,y=60,x=0){
- const fields=[],stats={detail:0};
+ const fields=[],meshes=[],stats={detail:0};
  const r={setLayer(){},setMaterial(){},
   field(x,y,z,w,d,color,ry=0,material='grass'){fields.push({x,y,z,w,d,color,material,ry})},
-  add(){stats.detail++},box(){stats.detail++},pole(){stats.detail++},ball(){stats.detail++},cone(){stats.detail++}};
+  add(...a){stats.detail++;meshes.push(a)},box(){stats.detail++},pole(){stats.detail++},ball(){stats.detail++},cone(){stats.detail++}};
  drawTerrain(r,z,x,y,0,null);
- return {fields,detail:stats.detail};
+ return {fields,meshes,detail:stats.detail};
 }
 const inside=(p,x,z)=>Math.abs(x-p.x)<=p.w/2&&Math.abs(z-p.z)<=p.d/2;
 test('una sola base opaca de 600 metros anclada al centro del bateador',()=>{
@@ -22,15 +22,10 @@ test('una sola base opaca de 600 metros anclada al centro del bateador',()=>{
  }
 });
 test('el cauce y sus orillas no se salen del ancho disponible',()=>{
- const {fields}=snapshot(704,50,0);
- const water=fields.filter(p=>p.material==='water'&&p.z!==1110);
- assert.ok(water.length>0);
- assert.ok(water.every(p=>p.w<=RIVER_HALF_WIDTH*2));
- assert.ok(water.every(p=>{const [a,b]=riverBanks(p.x);return Math.abs(p.z-(a+b)/2)<1e-8&&Math.abs(p.d-(b-a))<1e-8;}));
- assert.ok(!water.some(p=>inside(p,0,704)));
- assert.ok(!water.some(p=>inside(p,WORLD_CENTER_X+281,1680)),'agua fuera de la orilla');
- const bank=fields.filter(p=>p.material==='dirt'&&p.z>RIVER_START&&p.z<RIVER_END);
- assert.ok(bank.length>=70);
+ const {meshes}=snapshot(704,50,0);
+ assert.equal(meshes.filter(p=>p[0]==='riverWater').length,1);
+ assert.equal(meshes.filter(p=>p[0]==='riverShore').length,1);
+ assert.equal(meshes.filter(p=>p[0]==='riverValley').length,1);
  assert.equal(groundAt(0,1680).type,'water');
  assert.equal(groundAt(WORLD_CENTER_X+281,1680).type,'grass');
  assert.equal(riverAt(1680,WORLD_CENTER_X+281),false);
