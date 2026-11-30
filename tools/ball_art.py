@@ -229,6 +229,12 @@ def draw_ball(item):
         return polished_billiard()
     color=rgba(item["color"])
     accent=rgba(item["accent"])
+    if mode=="soccer":
+        from pathlib import Path
+        import subprocess
+        script=Path(__file__).resolve().parent/"render_football.mjs"
+        pixels=subprocess.check_output(["node",str(script)])
+        return Image.frombytes("RGBA",(320,320),pixels).resize((SIZE,SIZE),Image.Resampling.LANCZOS)
     if mode=="skull":
         # Same analytic 3D model used during flight and the final orbit.
         from pathlib import Path
@@ -387,12 +393,6 @@ def draw_ball(item):
         d.polygon([(47,72),(65,74),(52,89)],(67,48,41,255))
         d.polygon([(89,74),(107,72),(98,89)],(67,48,41,255))
         d.line([(80,20),(84,34)],(55,132,65,255),7)
-    elif mode=="soccer":
-        d.polygon([(80,50),(104,66),(97,94),(65,99),(56,72)],accent)
-        for x,y in [(38,45),(122,46),(119,110),(45,119)]:
-            d.polygon([(x-11,y-7),(x+10,y-9),(x+15,y+9),(x-5,y+17)],accent)
-        for x,y in [(50,63),(108,67),(98,112),(57,108)]:
-            d.line([(80,80),(x,y)],(45,47,53,115),2)
     elif mode=="bowling":
         for x,y in [(62,55),(96,60),(78,91)]:
             d.ellipse((x-8,y-8,x+8,y+8),(24,25,36,255))
@@ -469,6 +469,10 @@ def verify_ball(path, design):
             for x in range(28,133):
                 if (x-80)**2+(y-80)**2<=50**2 and px[x,y][3]!=255:
                     raise ValueError(f"{path}: transparent core at {x},{y}: {px[x,y][3]}")
+    if design=="soccer":
+        solid=[p for p in img.getdata() if p[3]==255]
+        if not (sum(p[0]<65 for p in solid)>1500 and sum(p[0]>175 for p in solid)>4000 and sum(80<p[0]<170 for p in solid)>1000):
+            raise ValueError(f"{path}: football panel contrast or spherical shading missing")
     if design=="billiard":
         if not (px[80,80][0]<70 and px[80,73][0]>140 and px[80,86][0]>140):
             raise ValueError(f'{path}: billiard number inlay missing')
