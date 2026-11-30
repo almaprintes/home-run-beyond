@@ -54,3 +54,5 @@
 
 ## Reposo gravitatorio de objetos irregulares (0.77.105)
 Cada geometría volumétrica debe exponer su soporte real y un centro de masas aproximado. Antes del giro final, se busca un mínimo local de altura del centro de masas desde la orientación visible, se anima el vuelco y se conserva la pose. No se fuerza una cara fija; no se cambia el radio de colisión arcade ni se inventan metros durante el ajuste angular. Si la nueva pose libera la rodadura en una pendiente, se reanuda la simulación. Agua y túneles quedan excluidos.
+
+Desde 0.77.106, el asentamiento angular tiene velocidad limitada a 0,32 rad/s como máximo, adaptada a la rodadura visual previa, y rampas cosenoidales de inicio y final. La duración depende del recorrido angular, sin comprimir vuelcos grandes en una animación corta.

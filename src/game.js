@@ -1,4 +1,4 @@
-import {planBallRest,advanceBallRest} from './ball-settle.js?v=0.77.105';
+import {planBallRest,advanceBallRest} from './ball-settle.js?v=0.77.106';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
 import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.99';
 import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.96';
@@ -938,7 +938,7 @@ export class BaseballGame{
     b.y=support+radius;b.vx=0;b.vy=0;b.vz=0;
     if(profile.renderMode==='volume'&&!b.waterState&&!b.tunnelEntry){
      const natural=Math.abs(support-ground.y)<=.02&&naturalGround(ground.type),slope=natural?terrainSlopeAt(b.x,b.z,ground):{x:0,z:0};
-     const spin=b.spin||initBallSpin(b),plan=planBallRest(item.design,spin.visualOrientation||spin.orientation,equipmentSupport,[-slope.x,1,-slope.z]);
+     const spin=b.spin||initBallSpin(b),plan=planBallRest(item.design,spin.visualOrientation||spin.orientation,equipmentSupport,[-slope.x,1,-slope.z],spin.slowRollReference||spin.visualRate||0);
      if(plan.total>.002){b.shapeRest={...plan,natural,wallNormal:hit?.normal};return;}
      spin.orientation=plan.path.at(-1).q.slice();spin.visualOrientation=spin.orientation.slice();
     }
@@ -1093,7 +1093,11 @@ export class BaseballGame{
    // First ground impact permanently switches the visible axis from backspin to
    // rolling topspin, including small airborne hops between bounces.
    if(this.state==='flight'){
-    if(!this.ball.shapeRest)advanceVisualSpin(this.ball,dt);
+    if(!this.ball.shapeRest){
+     const spin=advanceVisualSpin(this.ball,dt),speed=Math.hypot(this.ball.vx,this.ball.vz);
+     // Capture the last visible rolling rate before the near-zero dead zone.
+     if(spin?.groundEngaged&&speed>=.35&&speed<=1.2&&Math.abs(spin.visualRate)>.05)spin.slowRollReference=Math.abs(spin.visualRate);
+    }
     if(this.save?.equippedBall==='sol'&&!this.ball.waterState&&!this.save?.reducedEffects)this.impactFX?.spawnSolarTrail(this.ball,dt);
     if(this.save?.equippedBall==='nieve'&&!this.save?.reducedEffects)this.impactFX?.spawnSnowTrail(this.ball,dt);
    }

@@ -22,7 +22,7 @@ function axes(normal){
 // Follow a descending path in support height, from the last visible pose.
 // Search in all tangent directions, including exact unstable equilibria.
 // Do not force a global preferred face: different rolls can rest differently.
-export function planBallRest(kind,orientation,support,normal=[0,1,0]){
+export function planBallRest(kind,orientation,support,normal=[0,1,0],rollingRate=0){
  const up=norm(normal),directions=axes(up),start=norm(orientation),path=[{q:start,angle:0}];
  let q=start,energy=restEnergy(kind,q,support,up),total=0;
  for(const step of [.16,.045,.012,.003,.0008]){
@@ -36,7 +36,11 @@ export function planBallRest(kind,orientation,support,normal=[0,1,0]){
    q=best;energy=low;total+=step;path.push({q,angle:total});
   }
  }
- return {path,total,elapsed:0,duration:Math.min(.85,Math.max(.16,total*.36)),energy,normal:up};
+ // Match the preceding slow roll where possible. A tiny gravitational
+ // tip from absolute rest is allowed, but never a fast corrective spin.
+ const limit=Math.min(.32,Math.max(.18,Math.abs(rollingRate)||.24));
+ const duration=Math.max(.50,total/limit+.40),ramp=Math.min(.40,duration/2);
+ return {path,total,elapsed:0,duration,ramp,maxRate:total/(duration-ramp),energy,normal:up};
 }
 function slerp(a,b,t){
  let d=dot(a,b);if(d<0){b=b.map(x=>-x);d=-d;}
@@ -44,10 +48,19 @@ function slerp(a,b,t){
  const angle=Math.acos(Math.min(1,d)),s=Math.sin(angle);
  return a.map((x,i)=>(Math.sin((1-t)*angle)*x+Math.sin(t*angle)*b[i])/s);
 }
+// Integrate a cosine acceleration/deceleration ramp with a bounded cruise
+// velocity. Both endpoints have zero angular velocity and acceleration.
+export function restTravel(p,time){
+ const t=Math.max(0,Math.min(p.duration,time)),r=p.ramp,v=p.maxRate;
+ const rampTravel=x=>v*(x/2-r/(2*Math.PI)*Math.sin(Math.PI*x/r));
+ if(t<r)return rampTravel(t);
+ if(t>p.duration-r)return p.total-rampTravel(p.duration-t);
+ return v*(t-r/2);
+}
 export function advanceBallRest(ball,dt){
  const p=ball.shapeRest;if(!p)return true;
  p.elapsed=Math.min(p.duration,p.elapsed+Math.max(0,dt));
- const t=p.elapsed/p.duration,distance=p.total*(1-(1-t)**2);
+ const t=p.elapsed/p.duration,distance=restTravel(p,p.elapsed);
  let i=1;while(i<p.path.length&&p.path[i].angle<distance)i++;
  const a=p.path[Math.max(0,i-1)],b=p.path[Math.min(i,p.path.length-1)];
  const q=t===1?p.path.at(-1).q:slerp(a.q,b.q,b.angle>a.angle?(distance-a.angle)/(b.angle-a.angle):0);
