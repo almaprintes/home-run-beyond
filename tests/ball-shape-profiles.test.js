@@ -15,6 +15,7 @@ test('every catalog ball has explicit 3D shape, weight and rendering policy',()=
   assert.equal(p.shape==='sphere',p.pin===0);
  }
  assert.throws(()=>ballShapeProfile({design:'unknown'}));
+ assert.throws(()=>shadeSolidEquipment(null,cam,target,new Uint8ClampedArray(n*n*4),n,'unknown'));
  const source=readFileSync(new URL('../src/sprites.js',import.meta.url),'utf8');
  const draw=source.slice(source.indexOf(' drawEquippedBall('),source.indexOf(' resize(){'));
  assert.doesNotMatch(draw,/ctx\.rotate\(spin/);
@@ -36,7 +37,7 @@ test('heavy sphere accelerates farther down same slope and irregular shapes can 
  let sample=null;
  for(let z=2300;z<3500&&!sample;z+=2)for(let x=-25;x<=25;x+=2){
   const g=groundAt(x,z),s=terrainSlopeAt(x,z,g),grade=Math.hypot(s.x,s.z);
-  if(g.type==='grass'&&grade>.032&&grade<.058){sample={x,z,g};break;}
+  if(g.type==='grass'&&grade>.040&&grade<.058){sample={x,z,g};break;}
  }
  assert.ok(sample);const {x,z,g}=sample;
  const accel=(design,speed=0,spin=null)=>terrainRollAcceleration(x,z,g,null,ballShapeProfile({design}),spin,speed);

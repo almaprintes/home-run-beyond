@@ -438,6 +438,7 @@ function shadeLobedVolume(spin,camera,target,output,size,kind){
 // Raycast actual 3D volume for non-spherical cosmetics.
 export function shadeSolidEquipment(spin,camera,target,output,size,kind){
  if(LOBED_PARTS[kind])return shadeLobedVolume(spin,camera,target,output,size,kind);
+ if(!['skull','puck','donut','dice','crystal','saturn'].includes(kind))throw Error('Missing volumetric geometry for '+kind);
  const view=lookAt(camera,target),q=spin?.visualOrientation||spin?.orientation||[0,0,0,1],inv=[-q[0],-q[1],-q[2],q[3]];
  const rot=(v,qq)=>{const [x,y,z,w]=qq,[a,b,c]=v,t=[2*(y*c-z*b),2*(z*a-x*c),2*(x*b-y*a)];return [a+w*t[0]+y*t[2]-z*t[1],b+w*t[1]+z*t[0]-x*t[2],c+w*t[2]+x*t[1]-y*t[0]]};
  const X=rot([view[0],view[4],view[8]],inv),Y=rot([view[1],view[5],view[9]],inv),Z=rot([view[2],view[6],view[10]],inv),d=Z.map(v=>-v);
