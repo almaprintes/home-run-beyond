@@ -836,15 +836,51 @@ function farPropSite(j,k){
  const n=j*59+k*197,h=worldHeight(x,z);
  return {x,z,n,h,biome};
 }
+// Fixed, recognisable farm groups on both sides of the usual batting line.
+const ruralLandmarks=[];
+const ruralDimensions={mill:[15,26,15],barn:[30,13,22],house:[22,10,17],silo:[10,19,10]};
+function ruralOverlaps(p,x,z,w,d,pad=0){
+ return Math.abs(p.x-x)<(p.w+w)/2+pad&&Math.abs(p.z-z)<(p.d+d)/2+pad;
+}
+function addRuralLandmark(x,z,kind){
+ const [w,h,d]=ruralDimensions[kind];
+ if(Math.abs(x-WORLD_CENTER_X)+w/2>WORLD_HALF_WIDTH-8||
+    z+d/2>RIVER_START&&z-d/2<RIVER_END||
+    ROAD_CENTERS.some(c=>Math.abs(c-z)<14+d/2+6)||
+    RURAL_LANES.some(l=>z+d/2+5>l.z0&&z-d/2-5<l.z1&&Math.abs(x-l.x)<(l.w+w)/2+5)||
+    ruralLandmarks.some(p=>ruralOverlaps(p,x,z,w,d,14)))return false;
+ for(const dx of [-w/2,0,w/2])for(const dz of [-d/2,0,d/2])
+  if(wetAreaAt(x+dx,z+dz))return false;
+ if(z<1603)for(let j=0;j<=24;j++)for(let i=-4;i<=4;i++){
+  const b=buildingAt(i,j);if(b&&ruralOverlaps(buildingParcel(b),x,z,w,d,5))return false;
+ }
+ ruralLandmarks.push(Object.freeze({x,z,y:worldHeight(x,z)+h/2,w,h,d,ry:0,
+  color:kind==='mill'?'#eee3cc':kind==='barn'?'#a64535':kind==='silo'?'#b3b6ac':'#e3c7a3',
+  material:kind==='barn'?'wood':kind==='silo'?'metal':'concrete',kind:'far-rural-'+kind}));
+ return true;
+}
+function placeRural(x,z,kind){
+ for(const dz of [0,16,-16,32,-32,48,-48])for(const dx of [0,18,-18,36,-36])
+  if(addRuralLandmark(x+dx,z+dz,kind))return;
+}
+// Small approach landmark before the river; then recognisable, spaced farm
+// clusters through the green hills and valley, not a uniform row of buildings.
+placeRural(-75,1550,'mill');
+for(let n=0;n<17;n++){
+ const z=1920+n*235+(n%3)*13,s=n%2===0?1:-1;
+ placeRural(-s*(42+n%3*12),z,'mill');
+ placeRural(s*(56+n%4*8),z+43,'barn');
+ placeRural(s*(87+n%3*6),z+83,'house');
+ if(n%2===0)placeRural(s*48,z+111,'silo');
+}
+export function ruralLandmarkSites(){return ruralLandmarks.slice();}
+function ruralClearForTree(x,z){
+ return !ruralLandmarks.some(p=>ruralOverlaps(p,x,z,0,0,p.kind==='far-rural-mill'?24:12));
+}
 export function farSolidProps(j){
  if(j<36)return [];
  const out=[];
- const rural=[[-220,1540,'mill'],[220,1580,'house'],[-220,1900,'mill'],[220,1940,'barn'],[-65,1980,'house'],[65,2060,'mill'],[230,2100,'house'],[-230,2180,'barn'],[65,2260,'house']];
- for(const [x,z,kind] of rural){
-  if(Math.floor(z/40)!==j||ROAD_CENTERS.some(c=>Math.abs(c-z)<26)||wetAreaAt(x,z))continue;
-  const h=kind==='mill'?18:8,w=kind==='mill'?10:18,d=kind==='mill'?10:14;
-  out.push({x,z,y:worldHeight(x,z)+h/2,w,h,d,ry:0,color:kind==='mill'?'#eee3cc':kind==='barn'?'#a66c46':'#e3c7a3',material:'concrete',kind:'far-rural-'+kind});
- }
+ for(const p of ruralLandmarks)if(Math.floor(p.z/40)===j)out.push(p);
  for(let k=0;k<3;k++){
   const {x,z,n,h,biome}=farPropSite(j,k);let p=null;
   if(['hills','valley','pines'].includes(biome.id)&&rand(n,5)>.70)p={x,y:h+2,z:z+14,w:8,h:4,d:8,color:'#8d987e',ry:0,material:'concrete',kind:'far-rock'};
@@ -852,7 +888,7 @@ export function farSolidProps(j){
   else if(biome.id==='port')p={x,y:h+4,z,w:15,h:8,d:19,color:choose(n,['#537b87','#c7805b','#d8b66f']),ry:0,material:'metal',kind:'far-container'};
   else if(['mountain','volcano','canyon'].includes(biome.id)){const height=12+rand(n,2)*15;p={x,y:h+height/2-.3,z,w:16+rand(n)*16,h:height,d:19,color:biome.id==='volcano'?'#444345':biome.id==='canyon'?'#bd7560':'#969b97',ry:rand(n,1),material:'concrete',kind:'far-rock'};}
   else if(['tundra','glacier'].includes(biome.id))p={x,y:h+4.5,z,w:13,h:9,d:14,color:biome.id==='glacier'?'#b6dfed':'#d1d9d7',ry:rand(n,1),material:'concrete',kind:'far-rock'};
-  if(!p||RURAL_LANES.some(l=>p.z>=l.z0-20&&p.z<=l.z1+20&&Math.abs(p.x-l.x)<l.w/2+p.w/2+5))continue;
+  if(!p||ruralLandmarks.some(q=>ruralOverlaps(q,p.x,p.z,p.w,p.d,12))||RURAL_LANES.some(l=>p.z>=l.z0-20&&p.z<=l.z1+20&&Math.abs(p.x-l.x)<l.w/2+p.w/2+5))continue;
   const halfZ=Math.abs(Math.sin(p.ry))*p.w/2+Math.abs(Math.cos(p.ry))*p.d/2;
   if(p.z+halfZ>RIVER_START&&p.z-halfZ<RIVER_END||ROAD_CENTERS.some(r=>Math.abs(r-p.z)<14+halfZ))continue;
   out.push(p);
@@ -898,14 +934,44 @@ function drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree,time=0){
  const first=Math.max(36,Math.floor((viewZ-coverage.detail-150)/40));
  const last=Math.floor((viewZ+coverage.detail+150)/40);
  for(let j=first;j<=last;j++){
-  for(const p of farSolidProps(j)){r.setLayer?.('solid');r.setMaterial?.(p.material);r.box(p.x,p.y,p.z,p.w,p.h,p.d,p.color,p.ry);if(p.kind==='far-rural-mill'){
-   const top=p.y+p.h/2;r.cone(p.x,top+2,p.z,7,5,'#524b43');
-   const hub=top-3,front=p.z-p.d/2-.5;r.ball(p.x,hub,front,1.8,'#694a32');
-   for(let a=0;a<4;a++){const angle=time*.65+a*Math.PI/2,dx=Math.cos(angle),dy=Math.sin(angle);
-    for(let k=1;k<=7;k++)r.box(p.x+dx*k*1.3,hub+dy*k*1.3,front,1.5,1.5,.45,k<3?'#79583d':'#d8c3a0');
+  for(const p of farSolidProps(j)){
+   r.setLayer?.('solid');r.setMaterial?.(p.material);
+   r.box(p.x,p.y,p.z,p.w,p.h,p.d,p.color,p.ry);
+   const top=p.y+p.h/2,front=p.z-p.d/2-.08;
+   if(p.kind==='far-rural-mill'){
+    r.setMaterial?.('roof');r.cone(p.x,top+2.5,p.z,p.w*.59,5,'#55483b');
+    const hub=top-4,face=front-.5;
+    r.setMaterial?.('wood');r.ball(p.x,hub,face,1.8,'#694a32');
+    for(let a=0;a<4;a++){
+     const angle=time*.65+a*Math.PI/2,dx=Math.cos(angle),dy=Math.sin(angle);
+     r.box(p.x+dx*8,hub+dy*8,face,16,.85,.8,'#674b32',0,0,angle);
+     r.box(p.x+dx*11.7,hub+dy*11.7,face-.25,8,3.3,.55,'#efe6ca',0,0,angle);
+     for(let k=0;k<3;k++){const d=8.6+k*2.5;r.box(p.x+dx*d,hub+dy*d,face-.6,.26,3.4,.25,'#8b6c49',0,0,angle);}
+    }
+    r.box(p.x,p.y-p.h/2+2.5,front,3.4,5,.2,'#694a32');
+    r.box(p.x,p.y+2,front,2,3,.2,'#527083');
+   }else if(p.kind==='far-rural-silo'){
+    r.setMaterial?.('metal');r.cone(p.x,top+2,p.z,p.w*.7,4,'#92988d');
+    for(let k=1;k<5;k++)r.box(p.x,p.y-p.h/2+k*p.h/5,front,p.w,.24,.15,'#777d73');
+   }else if(p.kind.startsWith('far-rural-')){
+    const barn=p.kind==='far-rural-barn',roof=barn?'#713b30':'#a34c36',slope=.40,half=p.w*.28;
+    r.setMaterial?.('roof');
+    for(const s of [-1,1])r.box(p.x+s*half,top+half*Math.tan(slope),p.z,p.w*.62,1.1,p.d+2,roof,0,0,-s*slope);
+    r.setMaterial?.('wood');
+    r.box(p.x,p.y-p.h/2+(barn?3.8:2.3),front,barn?9:3,barn?7.6:4.6,.22,'#684d38');
+    if(barn){
+     for(const s of [-1,1])r.box(p.x,p.y-p.h/2+3.8,front-.15,8,.35,.18,'#e8d6b9',0,0,s*.72);
+     for(const s of [-1,1])r.box(p.x+s*10,p.y+1,front,4,2.8,.18,'#eddac1');
+     for(let k=0;k<7;k++)r.box(p.x-p.w/2+3+k*4,top-1.2,front,.22,2,.1,'#ce9273');
+    }else{
+     for(const s of [-1,1]){r.box(p.x+s*6,p.y+1,front,3.6,3,.2,'#f3e4cf');r.box(p.x+s*6,p.y+1,front-.15,2.8,2.2,.15,'#54798b');}
+     r.box(p.x+6,top+3,p.z+2,1.7,5,1.7,'#90604d');
+    }
+   }else if(p.kind==='far-building'){
+    r.box(p.x,p.y+p.h/2-.2,p.z,p.w+.3,.4,p.d+.3,'#a65f4b');r.box(p.x,p.y,p.z-p.d/2-.02,2.4,2.1,.04,'#54798b');
    }
-  }else if(p.kind.startsWith('far-rural-')){r.box(p.x,p.y+p.h/2,p.z,p.w+1,1.2,p.d+1,'#8d4b38');r.box(p.x,p.y-1,p.z-p.d/2-.05,3,4,.12,'#684d38');r.box(p.x-5,p.y+1,p.z-p.d/2-.06,3,2,.12,'#54798b');}
-  if(p.kind==='far-building'){r.box(p.x,p.y+p.h/2-.2,p.z,p.w+.3,.4,p.d+.3,'#a65f4b');r.box(p.x,p.y,p.z-p.d/2-.02,2.4,2.1,.04,'#54798b');}r.setLayer?.('opaque');r.setMaterial?.('plain');}
+   r.setLayer?.('opaque');r.setMaterial?.('plain');
+  }
   for(let k=0;k<3;k++){
    const {x,z,n,h,biome}=farPropSite(j,k);
    if(riverAt(z,x)||roadAt(z)||ruralLaneAt(x,z))continue;
@@ -948,6 +1014,7 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
   if(b>a){r.setMaterial?.('asphalt');r.box(lane.x,.035,(a+b)/2,lane.w,.09,b-a,'#364f5c');r.setMaterial?.('plain');}
  }
  const drawTree=(x,z,h,seed)=>{
+  if(!ruralClearForTree(x,z))return;
   if(focusBall&&treeObscuresBall(cam,focusBall,x,z,h))r.setLayer?.('ghost');
   tree(r,x,z,h,seed);r.setLayer?.('opaque');
  };
