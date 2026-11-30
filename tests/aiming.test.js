@@ -127,12 +127,12 @@ test('101 sueltas distintas generan 101 rumbos uniformes, sin azar',()=>{
  assert.ok(Math.abs(preciseAim(period/4,1,1,10))<1e-12);
 });
 test('dentro de PERFECTO cambia suavemente velocidad, elevación y contacto milimétrico',()=>{
- const levels={power:10,swing:1,multiplier:1},a=calculateShot(levels,0),b=calculateShot(levels,30),c=calculateShot(levels,-30);
+ const levels={power:10,swing:1,multiplier:1},a=calculateShot(levels,0),b=calculateShot(levels,6),c=calculateShot(levels,-6);
  assert.equal(a.quality,b.quality);assert.equal(b.quality,c.quality);
  assert.ok(a.initialSpeed>b.initialSpeed);assert.equal(b.initialSpeed,c.initialSpeed);
  assert.ok(c.angle<a.angle&&a.angle<b.angle);
  assert.ok(c.contactOffsetMm<0&&b.contactOffsetMm>0);
- assert.deepEqual(b,calculateShot(levels,30));
+ assert.deepEqual(b,calculateShot(levels,6));
 });
 test('el reloj conserva fracciones de fotograma de la entrada',()=>{
  const g=Object.create(BaseballGame.prototype);g.last=1000;
