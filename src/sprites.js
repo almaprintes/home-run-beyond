@@ -1,3 +1,4 @@
+import {shadePirateSkull,skullVisibleRadius} from './pirate-skull.js?v=0.77.101';
 import {ballShapeProfile} from './ball-shapes.js?v=0.77.99';
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
@@ -8,7 +9,7 @@ import {lookAt,perspective,mul4} from './engine.js?v=0.77.100';
 import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint} from './world.js?v=0.77.100';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
 import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.100';
-import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.96';
+import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.101';
 
 
 // Recortes 2.5D tomados de las tres láminas aprobadas. No hay re-render ni
@@ -437,13 +438,13 @@ function shadeLobedVolume(spin,camera,target,output,size,kind){
 
 // Raycast actual 3D volume for non-spherical cosmetics.
 export function shadeSolidEquipment(spin,camera,target,output,size,kind){
+ if(kind==='skull')return shadePirateSkull(spin,camera,target,output,size);
  if(LOBED_PARTS[kind])return shadeLobedVolume(spin,camera,target,output,size,kind);
- if(!['skull','puck','donut','dice','crystal','saturn'].includes(kind))throw Error('Missing volumetric geometry for '+kind);
+ if(!['puck','donut','dice','crystal','saturn'].includes(kind))throw Error('Missing volumetric geometry for '+kind);
  const view=lookAt(camera,target),q=spin?.visualOrientation||spin?.orientation||[0,0,0,1],inv=[-q[0],-q[1],-q[2],q[3]];
  const rot=(v,qq)=>{const [x,y,z,w]=qq,[a,b,c]=v,t=[2*(y*c-z*b),2*(z*a-x*c),2*(x*b-y*a)];return [a+w*t[0]+y*t[2]-z*t[1],b+w*t[1]+z*t[0]-x*t[2],c+w*t[2]+x*t[1]-y*t[0]]};
  const X=rot([view[0],view[4],view[8]],inv),Y=rot([view[1],view[5],view[9]],inv),Z=rot([view[2],view[6],view[10]],inv),d=Z.map(v=>-v);
  const norm=v=>{const n=Math.hypot(...v)||1;return v.map(x=>x/n)};
- const skull=[[[0,.20,0],[.77,.75,.66]],[[0,-.34,.17],[.51,.55,.47]],[[0,-.61,.22],[.43,.29,.42]]];
  for(let j=0;j<size;j++)for(let i=0;i<size;i++){
   const u=(2*(i+.5)/size-1)*1.07,v=(1-2*(j+.5)/size)*1.07,k=(j*size+i)*4,o=X.map((x,k)=>x*u+Y[k]*v+Z[k]*2);
   let hit=Infinity,normal=null,part=0;
@@ -492,12 +493,6 @@ export function shadeSolidEquipment(spin,camera,target,output,size,kind){
     if(distance<.006){const a=(radial-major)/Math.max(.001,radial);set(t,norm([x*a,y,z*a]),0);break;}
     t+=Math.max(.008,distance*.9);
    }
-  }else{
-   for(let n=0;n<skull.length;n++){
-    const [c,r]=skull[n],a=o.map((v,i)=>(v-c[i])/r[i]),b=d.map((v,i)=>v/r[i]);
-    const A=b.reduce((s,v)=>s+v*v,0),B=2*a.reduce((s,v,i)=>s+v*b[i],0),C=a.reduce((s,v)=>s+v*v,0)-1,D=B*B-4*A*C;
-    if(D<0)continue;const t=(-B-Math.sqrt(D))/(2*A);set(t,norm(o.map((v,i)=>(v+t*d[i]-c[i])/(r[i]*r[i]))),n);
-   }
   }
   if(!normal){output[k]=output[k+1]=output[k+2]=output[k+3]=0;continue;}
   const [x,y,z]=o.map((a,i)=>a+hit*d[i]),n=rot(normal,q),light=.40+.60*Math.max(0,-.35*n[0]+.78*n[1]+.52*n[2]);
@@ -522,10 +517,6 @@ export function shadeSolidEquipment(spin,camera,target,output,size,kind){
   }else if(kind==='donut'){
    const a=Math.atan2(z,x),icing=y>-.025+.035*Math.sin(a*8),sprinkle=icing&&Math.sin(a*31+y*43)>.94&&Math.sin(y*67-a*19)>.35;
    rgb=sprinkle?[255,235,108]:icing?[242,124,171]:[210,148,87];
-  }else{
-   const face=z>.25,eye=face&&(((Math.abs(x)-.32)/.235)**2+((y+.04)/.205)**2<1),nose=face&&Math.abs(x)<.13&&y<-.17&&y>-.39;
-   const teeth=face&&y<-.48&&y>-.79&&Math.abs(x)<.39,seam=teeth&&(Math.abs(y+.64)<.026||Math.abs(Math.sin(x*46))<.15);
-   rgb=eye||nose?[48,39,33]:seam?[94,75,59]:teeth?[246,231,200]:[230,216,186];
   }
   for(let c=0;c<3;c++)output[k+c]=Math.round(rgb[c]*light);output[k+3]=255;
  }
@@ -880,7 +871,7 @@ export class BatterSprites{
     const bounce=ballBounceCompression(item.id,b.bounceVisual||0,game.state);
     // The special-ball artwork has a slight transparent rim; the projected
     // baseball sphere fills its canvas. Correct only near actual support.
-    const visibleRadius=LOBED_PARTS[item.design]?pumpkinVisibleRadius(b.spin,camera,target,item.design):item.design==='baseball'||['playa','naranja','arcoiris','tenis'].includes(item.id)?.5:.47;
+    const visibleRadius=item.design==='skull'?skullVisibleRadius(b.spin,camera,target):LOBED_PARTS[item.design]?pumpkinVisibleRadius(b.spin,camera,target,item.design):item.design==='baseball'||['playa','naranja','arcoiris','tenis'].includes(item.id)?.5:.47;
     const support=!b.waterState&&clearance>=-.18&&clearance<2.9
      ?projectToScreen(camera,target,[b.x,Math.max(surface.y,b.y-1.45),b.z],width,height,zoom):null;
     const visualY=support?ballGroundedScreenY(p.y,support.y,size,clearance,bounce,visibleRadius):p.y;

@@ -229,28 +229,22 @@ def draw_ball(item):
         return polished_billiard()
     color=rgba(item["color"])
     accent=rgba(item["accent"])
-    if mode in ("skull","puck"):
+    if mode=="skull":
+        # Same analytic 3D model used during flight and the final orbit.
+        from pathlib import Path
+        import subprocess
+        script=Path(__file__).resolve().parent/"render_skull.mjs"
+        pixels=subprocess.check_output(["node",str(script)])
+        return Image.frombytes("RGBA",(320,320),pixels).resize((SIZE,SIZE),Image.Resampling.LANCZOS)
+    if mode=="puck":
         img=Image.new("RGBA",(DIAM,DIAM));d=Painter(img)
-        if mode=="puck":
-            d.ellipse((15,55,145,119),(21,25,30,255))
-            d.polygon([(15,63),(145,63),(145,89),(15,89)],(31,36,42,255))
-            d.ellipse((15,30,145,94),(55,61,68,255),(108,117,124,255),2)
-            d.ellipse((25,37,135,86),(41,46,52,255),(76,84,90,255),2)
-            for i in range(1,19):
-                x=17+i*7;d.line([(x,90),(x,99+10*math.sin(i*math.pi/19))],(72,77,83,255),1)
-            d.ellipse((56,49,104,74),None,(111,121,129,255),2)
-        else:
-            d.ellipse((20,12,140,128),(164,148,121,255))
-            d.ellipse((26,14,134,119),(232,220,193,255))
-            d.ellipse((35,20,112,89),(247,238,213,255))
-            d.polygon([(42,84),(118,84),(110,133),(98,146),(63,146),(48,132)],(219,202,172,255),(150,132,108,255),2)
-            for x in (54,106):
-                d.ellipse((x-20,60,x+20,99),(61,50,42,255),(143,122,98,255),2)
-                d.ellipse((x-15,63,x+15,93),(34,31,29,255))
-            d.polygon([(80,87),(68,108),(80,104),(92,108)],(52,43,37,255))
-            d.ellipse((51,115,109,133),(112,91,72,255))
-            for x in range(55,107,9):d.line([(x,117),(x,134)],(243,230,202,255),6)
-            d.line([(52,127),(108,127)],(106,89,73,255),2)
+        d.ellipse((15,55,145,119),(21,25,30,255))
+        d.polygon([(15,63),(145,63),(145,89),(15,89)],(31,36,42,255))
+        d.ellipse((15,30,145,94),(55,61,68,255),(108,117,124,255),2)
+        d.ellipse((25,37,135,86),(41,46,52,255),(76,84,90,255),2)
+        for i in range(1,19):
+            x=17+i*7;d.line([(x,90),(x,99+10*math.sin(i*math.pi/19))],(72,77,83,255),1)
+        d.ellipse((56,49,104,74),None,(111,121,129,255),2)
         return img.resize((SIZE,SIZE),Image.Resampling.LANCZOS)
     if mode=="dice":
         img=Image.new("RGBA",(DIAM,DIAM));d=Painter(img)
@@ -454,8 +448,15 @@ def verify_ball(path, design):
     px=img.load()
     # A cube is NOT circular: outside its polygon and on anti-aliased edges
     # transparency is intentional. Validate solid points on each cube face.
-    if design in ("skull","puck"):
-        for x,y in ([(80,80),(55,74),(106,75),(80,130)] if design=="skull" else [(80,55),(40,65),(120,65),(80,100)]):
+    if design=="skull":
+        solid=[p for p in img.getdata() if p[3]==255]
+        if not (8000<len(solid)<18000 and sum(p[0]<85 for p in solid)>200 and sum(p[0]>190 for p in solid)>500):
+            raise ValueError(f"{path}: missing skull volume or deep cavities")
+        if not any(p[0]>125 and p[1]<p[0]*.80 and p[2]<p[0]*.4 for p in solid):
+            raise ValueError(f"{path}: missing pirate gold tooth")
+        return
+    if design=="puck":
+        for x,y in [(80,55),(40,65),(120,65),(80,100)]:
             if px[x,y][3]<250:raise ValueError(f"{path}: missing solid detail {x},{y}")
         return
     if design=="dice":
