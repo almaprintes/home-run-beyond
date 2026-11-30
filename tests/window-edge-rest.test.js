@@ -16,9 +16,24 @@ test('slow ball on the outside edge of a broken window slides off instead of bou
   const g=Object.create(BaseballGame.prototype);
   Object.assign(g,{state:'flight',ball:{x,y,z,vx:0,vy:-.08,vz:0,bounces:0,maxZ:z},brokenWindows:new Set(broken),simElapsed:0,save:{equippedBall:'nieve',reducedEffects:true},audio:{impact(){}}});
   g.finishShot=()=>{g.state='rest'};
-  for(let i=0;i<Math.ceil(12/dt)&&g.state==='flight';i++)g.simulateStep(dt);
-  assert.equal(g.state,'rest','endless edge contact at '+dt);
+  // Keep the original deadline for translational physics. The new
+  // gravity pose is a separately bounded angular animation on real support.
+  for(let i=0;i<Math.ceil(12/dt)&&g.state==='flight'&&!g.ball.shapeRest;i++)g.simulateStep(dt);
+  assert.ok(g.state==='rest'||g.ball.shapeRest,'endless edge contact at '+dt);
   assert.ok(g.ball.z<z-.03||g.ball.y<y-.03);
   assert.ok(g.ball.bounces<12);
+  if(g.ball.shapeRest){
+   const b=g.ball,plan=b.shapeRest,pos=[b.x,b.y,b.z],bounces=b.bounces;
+   assert.ok(Math.abs(b.y-groundAt(b.x,b.z).y-r)<.02,'settling must happen on the ground');
+   assert.equal(Math.hypot(b.vx,b.vy,b.vz),0);
+   assert.ok(Number.isFinite(plan.duration)&&plan.duration>0&&plan.duration<20);
+   assert.ok(plan.maxRate<=.32+1e-10);
+   for(let i=0;i<Math.ceil((plan.duration+.1)/dt)&&g.state==='flight';i++){
+    g.simulateStep(dt);
+    assert.deepEqual([b.x,b.y,b.z],pos,'angular settling must not bounce or translate');
+    assert.equal(b.bounces,bounces);
+   }
+  }
+  assert.equal(g.state,'rest','bounded gravity pose must finish at '+dt);
  }
 });
