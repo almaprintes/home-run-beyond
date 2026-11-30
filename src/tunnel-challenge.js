@@ -10,14 +10,12 @@ function pointAt(a,b,t){return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a
 // the shot. Solid boundary collision remains the fallback everywhere else.
 export function traceTunnelPortal(from,to,radius=1.45){
  if(!from||!to)return null;
- const dx=to.x-from.x;
  for(const side of [-1,1]){
   const edge=WORLD_CENTER_X+side*WORLD_HALF_WIDTH;
   const a=side*(from.x-edge),b=side*(to.x-edge);
   if(Math.max(a,b)<-radius||a>1e-6)continue;
-  if(b<a&&b< -radius)continue;
   const t0=a>=-radius?0:(-radius-a)/(b-a);
-  const t1=b>=0&&b>a?(0-a)/(b-a):1;
+  const t1=b>=0&&b>a?(0-a)/(b-a):b< -radius&&b<a?(-radius-a)/(b-a):1;
   if(t0<0||t0>1||t1<t0||t1>1)continue;
   const start=pointAt(from,to,t0),end=pointAt(from,to,t1);
   // Ground solver corrects the small downward step of a rolling ball.
@@ -41,6 +39,7 @@ export function drawTunnelMarker(r,z,side,done){
  r.setLayer?.('opaque');r.setMaterial?.('plain');
  r.box(x,y,z,.36,4.6,4.6,'#223541');
  const line=(a,b,c,d,color)=>{
+  a*=side;c*=side;
   const dz=c-a,dy=d-b,len=Math.hypot(dz,dy);
   r.box(x-side*.23,y+(b+d)/2,z+(a+c)/2,.26,len,.62,color,0,Math.atan2(dz,dy),0);
  };

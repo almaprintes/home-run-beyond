@@ -11,6 +11,7 @@ test('all 16 openings can be entered, not the surrounding wall or roof',()=>{
   const edge=WORLD_CENTER_X+side*WORLD_HALF_WIDTH,a={x:edge-side*5,y:1.45,z};
   const approaching=traceTunnelPortal(a,{...a,x:edge-side*.5});
   assert.equal(approaching.id,tunnelId(z,side));assert.equal(approaching.entry,null);
+  assert.equal(traceTunnelPortal({...a,x:edge-side*.5},a).entry,null);
   const hit=traceTunnelPortal(a,{...a,x:edge+side*5}).entry;
   assert.equal(hit.id,tunnelId(z,side));assert.equal(hit.point.x,edge);
   assert.equal(traceTunnelPortal({...a,y:9},{x:edge+side*5,y:9,z}),null);
@@ -44,8 +45,9 @@ test('entry ends physics immediately, marks ball hidden and keeps camera inside'
  }
 });
 test('each physical portal has a red cross or green check, never both',()=>{
- const draw=done=>{const a=[];drawTunnelMarker({box(...p){a.push(p)}},665,1,done);return a;};
+ const draw=(done,side=1)=>{const a=[];drawTunnelMarker({box(...p){a.push(p)}},665,side,done);return a;};
  assert.equal(draw(false).filter(a=>a[6]==='#f34849').length,2);
  assert.equal(draw(true).filter(a=>a[6]==='#47e486').length,2);
  assert.ok(!draw(true).some(a=>a[6]==='#f34849'));
+ assert.equal(draw(true,-1)[1][2]-665,-(draw(true,1)[1][2]-665));
 });
