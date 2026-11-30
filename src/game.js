@@ -1,6 +1,6 @@
 import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.96';
 import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.94';
-import {drawWorld,groundAt,riverValleyHeight,riverValleyGradient,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.95';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.95';
 import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
 import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.96';
 import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.96';
@@ -21,6 +21,35 @@ const el=id=>document.getElementById(id);
 export function groundRollRetention(type,dt){
  const friction=type==='road'?1.05:type==='paving'?1.25:2.05;
  return Math.exp(-friction*Math.max(0,Number(dt)||0));
+}
+// Sample the same dry terrain height as the contact solver. Do not treat
+// discontinuities at roads, puddles, or solid objects as artificial slopes.
+const naturalGround=type=>['grass','rock','sand','snow'].includes(type);
+const slopeThreshold=type=>type==='sand'?.045:type==='snow'?.035:.025;
+export function terrainSlopeAt(x,z,ground=groundAt(x,z)){
+ if(z<1578||!naturalGround(ground.type))return {x:0,z:0};
+ const e=.35;
+ const derivative=(a,b)=>{
+  const left=a.type===ground.type,right=b.type===ground.type;
+  return left&&right?(b.y-a.y)/(2*e):left?(ground.y-a.y)/e:right?(b.y-ground.y)/e:0;
+ };
+ return {x:derivative(groundAt(x-e,z),groundAt(x+e,z)),z:derivative(groundAt(x,z-e),groundAt(x,z+e))};
+}
+export function terrainRollAcceleration(x,z,ground=groundAt(x,z),normal=null){
+ const s=terrainSlopeAt(x,z,ground),grade=Math.hypot(s.x,s.z);
+ if(grade<=slopeThreshold(ground.type))return {x:0,z:0};
+ // Tangential gravity, including the inertia of a rolling solid sphere.
+ const factor=-(5/7)*9.81/(1+grade*grade);
+ let ax=s.x*factor,az=s.z*factor;
+ const lo=WORLD_CENTER_X-WORLD_HALF_WIDTH+1.45,hi=WORLD_CENTER_X+WORLD_HALF_WIDTH-1.45;
+ if((x<=lo+.01&&ax<0)||(x>=hi-.01&&ax>0))ax=0;
+ // An actual blocking wall can support the ball; retain downhill motion
+ // parallel to the obstacle, rather than endlessly pushing into it.
+ if(normal&&Math.abs(normal.y)<.5){
+  const length=normal.x**2+normal.z**2,dot=ax*normal.x+az*normal.z;
+  if(length>1e-8&&dot<0){ax-=dot*normal.x/length;az-=dot*normal.z/length;}
+ }
+ return {x:ax,z:az};
 }
 // Keep the launch composition while the ball departs in real simulation time.
 export const LAUNCH_VIEW_SECONDS=.65;
@@ -643,8 +672,20 @@ export class BaseballGame{
   const radius=1.45,prev={x:b.x,y:b.y,z:b.z};
   b.impactAge=(b.impactAge??99)+dt;
   if(b.waterState){this.advanceWaterBall(dt);return;}
+  // A slow rolling ball follows a continuous slope instead of losing
+  // contact each time the ground falls away by a few millimetres.
+  const priorGround=b.z>=1578?groundAt(b.x,b.z):null;
+  const followTerrain=priorGround&&naturalGround(priorGround.type)&&Math.abs(b.y-radius-priorGround.y)<=.018&&Math.abs(b.vy)<=.25&&Math.hypot(b.vx,b.vz)<=8;
   b.vy-=9.81*dt;
   const next={x:b.x+b.vx*dt,y:b.y+b.vy*dt,z:b.z+b.vz*dt};
+  let followingSlope=false;
+  if(followTerrain){
+   const nextGround=groundAt(next.x,next.z),delta=nextGround.y-priorGround.y;
+   const travel=Math.hypot(next.x-b.x,next.z-b.z);
+   if(nextGround.type===priorGround.type&&Math.abs(delta)>1e-7&&Math.abs(delta)<=.025+travel*2){
+    next.y=nextGround.y+radius;followingSlope=true;
+   }
+  }
   const buildingHit=traceBuildingCollision(prev,next,radius,this.brokenWindows);
   const fountainHit=traceFountainCollision(prev,next,radius);
   const statueHit=traceChampionStatueCollision(prev,next,radius);
@@ -658,7 +699,7 @@ export class BaseballGame{
   // del siguiente fotograma: edificios, muros y contenedores compiten por t.
   const hit=[buildingHit,fountainHit,statueHit,rockHit,boundaryHit,containerHit,fenceHit,carHit,gullHit].filter(Boolean)
    .reduce((first,candidate)=>!first||candidate.t<first.t?candidate:first,null);
-  let touching=false;
+  let touching=false,rollingAcceleration=null;
   if(hit?.kind==='gull'){
    (this.gullHits??=new Map()).set(hit.bird.id,hit.at);
    const gulls=b.hitGulls??=new Set(),newGull=!gulls.has(hit.bird.id);gulls.add(hit.bird.id);
@@ -764,6 +805,7 @@ export class BaseballGame{
    }
   }else{
    b.x=next.x;b.y=next.y;b.z=next.z;
+   if(followingSlope)b.vy=0;
   }
   b.x=clamp(b.x,WORLD_CENTER_X-WORLD_HALF_WIDTH+radius,
     WORLD_CENTER_X+WORLD_HALF_WIDTH-radius);
@@ -829,7 +871,8 @@ export class BaseballGame{
      b.vy=0;
      const drag=groundRollRetention(type,dt);
      b.vz*=drag;b.vx*=drag;
-     if(type==='grass'){const slope=riverValleyGradient(b.x,b.z);b.vx-=9.81*slope.x*dt;b.vz-=9.81*slope.z*dt;}
+     rollingAcceleration=terrainRollAcceleration(b.x,b.z,ground,hit?.normal);
+     b.vx+=rollingAcceleration.x*dt;b.vz+=rollingAcceleration.z*dt;
      touching=true;
     }
     if(hit?.kind!=='glass'&&!hit?.kind?.startsWith('traffic-'))b.lastCollision=iceContact?'¡AGUA CONGELADA!':type==='road'?'ASFALTO':type==='paving'?'ADOQUINES':'CÉSPED';
@@ -850,6 +893,12 @@ export class BaseballGame{
     const gap=b.y-radius-floor.y;
     if(gap>=-.02&&gap<=.12)support=floor.y;
    }
+  }
+  // Zero speed on a slope is a turning point, not the end of the shot.
+  // Also cover near-ground rest detection between solver contacts.
+  if(support!==null&&Math.abs(support-ground.y)<=.02&&naturalGround(ground.type)){
+   const a=rollingAcceleration||terrainRollAcceleration(b.x,b.z,ground,hit?.normal);
+   if(Math.hypot(a.x,a.z)>1e-5)support=null;
   }
   if(support!==null){
    b.restTime=(b.restTime||0)+dt;

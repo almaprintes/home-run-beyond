@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {BaseballGame,terrainSlopeAt,terrainRollAcceleration} from '../src/game.js';
+import {groundAt,riverBanks,surfaceBelowBall,traceFarSolidCollision} from '../src/world.js';
+import {forwardDistance} from '../src/logic.js';
+function game(x,z,vx=0,vz=0){
+ const g=Object.create(BaseballGame.prototype),y=groundAt(x,z).y+1.45;
+ Object.assign(g,{state:'flight',ball:{x,y,z,vx,vy:0,vz,bounces:0,maxZ:z},simElapsed:0,save:{reducedEffects:true},audio:{impact(){}}});
+ g.finishShot=()=>{g.state='rest'};return g;
+}
+function step(g,seconds,dt){for(let i=0;i<Math.ceil(seconds/dt)&&g.state==='flight';i++)g.simulateStep(dt);}
+function hill(){
+ for(let z=2250;z<3500;z+=5)for(let x=-35;x<=35;x+=5){
+  const ground=groundAt(x,z),a=terrainRollAcceleration(x,z,ground);
+  if(ground.type!=='grass'||a.z>=-.18||Math.abs(a.x)>.25||ground.y<.3)continue;
+  const end={x:x+a.x*5,z:z+a.z*5,y:ground.y+1.45};
+  if(surfaceBelowBall({x,y:ground.y+1.45,z}).y!==ground.y||traceFarSolidCollision({x,y:ground.y+1.45,z},end))continue;
+  return {x,z,a};
+ }
+ throw Error('missing open uphill terrain');
+}
+test('stationary or uphill-moving ball reverses under gravity in the green hills before settling',()=>{
+ const {x,z,a}=hill();
+ for(const dt of [1/60,1/120,1/240]){
+  const g=game(x,z,-a.x*.15,-a.z*.15),initial=groundAt(x,z).y;
+  g.simulateStep(dt);assert.equal(g.state,'flight');
+  step(g,5,dt);
+  assert.ok(g.ball.z<z-.08,'must roll backward rather than finish uphill');
+  assert.ok(groundAt(g.ball.x,g.ball.z).y<initial);
+  assert.ok(g.ball.vz<0||g.state==='rest');
+  assert.ok(forwardDistance(g.ball)<Math.floor(z)+1);
+  assert.ok(Math.abs(g.ball.y-groundAt(g.ball.x,g.ball.z).y-1.45)<.04);
+ }
+});
+test('river slope rolls a stationary ball downhill at every timestep, with no new bounce',()=>{
+ const x=0,z=riverBanks(x)[1]+5,a=terrainRollAcceleration(x,z);
+ assert.ok(Math.hypot(a.x,a.z)>.1);
+ for(const dt of [1/60,1/120,1/240]){
+  const g=game(x,z),y=g.ball.y;
+  g.simulateStep(dt);assert.equal(g.state,'flight');
+  step(g,1,dt);
+  assert.ok(g.ball.y<y-.03);
+  assert.ok(g.ball.z<z);assert.equal(g.ball.bounces,0);
+ }
+});
+test('flat terrain, roads, water and solid support do not acquire a downhill acceleration',()=>{
+ const g=game(0,80);g.simulateStep(1/60);assert.equal(g.state,'rest');
+ for(const [x,z] of [[0,80],[0,665],[0,1680]])assert.deepEqual(terrainRollAcceleration(x,z),{x:0,z:0});
+ const {x,z,a}=hill(),len=Math.hypot(a.x,a.z);
+ const blocked=terrainRollAcceleration(x,z,groundAt(x,z),{x:-a.x/len,y:0,z:-a.z/len});
+ assert.ok(Math.hypot(blocked.x,blocked.z)<1e-9);
+ const s=terrainSlopeAt(x,z);assert.ok(s.x*a.x+s.z*a.z<0);
+});
