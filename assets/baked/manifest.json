@@ -2,13 +2,13 @@
   "version": 1,
   "generator": "tools/build_cosmetics.py",
   "counts": {
-    "outfits": 33,
-    "outfitFrames": 332,
-    "uniformAlphaValidated": 332,
+    "outfits": 34,
+    "outfitFrames": 342,
+    "uniformAlphaValidated": 342,
     "bats": 36,
     "balls": 34,
     "ballsValidated": 34,
-    "total": 402
+    "total": 412
   },
   "poses": [
     "ready",
@@ -48,6 +48,7 @@
     "retro",
     "cricket",
     "portero",
+    "fontanero",
     "chef",
     "pescador",
     "pirata",
