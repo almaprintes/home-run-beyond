@@ -1,5 +1,5 @@
-import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs} from './logic.js?v=0.77.129';
-import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.129';
+import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs} from './logic.js?v=0.77.130';
+import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.130';
 
 // One clock for rendering, timing assistance and event-time sampling.
 export const FOCUS_RATE=.90;

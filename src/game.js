@@ -1,21 +1,21 @@
-import {planBallRest,advanceBallRest} from './ball-settle.js?v=0.77.129';
+import {planBallRest,advanceBallRest} from './ball-settle.js?v=0.77.130';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
-import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.129';
-import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.129';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.129';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,planTunnelSquirrel,tunnelSquirrelPose} from './world.js?v=0.77.129';
+import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.130';
+import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.130';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.130';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,planTunnelSquirrel,tunnelSquirrelPose} from './world.js?v=0.77.130';
 import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
-import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.129';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.129';
+import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.130';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.130';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
 import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.88';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.129';
-import {bakedAssetUrl} from './baked-assets.js?v=0.77.129';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.129';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.130';
+import {bakedAssetUrl} from './baked-assets.js?v=0.77.130';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.130';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
-import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.129';
+import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.130';
 import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.88';
 import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.88';
 const el=id=>document.getElementById(id);
@@ -442,11 +442,29 @@ export class BaseballGame{
     const piece=document.createElement('div');piece.className='pack-piece'+(p.owned?' owned':'');
     const discovered=p.owned||isDiscovered(this.save,p.category,p.id);
     const text=document.createElement('small');
+    const item=cosmeticItem(p.category,p.id);
     if(discovered){
      const img=document.createElement('img');img.alt='';img.src=bakedAssetUrl(p.category,p.id);piece.append(img);
-     text.textContent=(p.owned?'✓ ':'')+cosmeticItem(p.category,p.id).name;
+     text.textContent=(p.owned?'✓ ':'')+item.name;
     }else{text.textContent='🔒 Por descubrir';}
-    piece.append(text);items.append(piece);
+    piece.append(text);
+    if(discovered&&!p.owned){
+     const buy=document.createElement('button');buy.type='button';buy.className='shop-buy pack-piece-buy';
+     buy.textContent='✦ '+formatInt(item.price);
+     buy.disabled=this.save.coins<item.price;
+     buy.setAttribute('aria-label','Comprar '+item.name+' por '+formatInt(item.price)+' monedas');
+     if(buy.disabled)buy.title='Monedas insuficientes';
+     buy.addEventListener('click',e=>{
+      e.stopPropagation();
+      // Buying a piece for the collection does not disturb the active loadout.
+      if(equipCosmetic(this.save,p.category,p.id,{equip:false})!=='purchased')return;
+      this.audio?.cash?.();this.persist();this.drawUI();this.renderShop();
+     });
+     piece.append(buy);
+    }else if(p.owned){
+     const purchased=document.createElement('span');purchased.className='pack-piece-status';purchased.textContent='ADQUIRIDO';piece.append(purchased);
+    }
+    items.append(piece);
    }
    const btn=document.createElement('button');btn.type='button';btn.className='shop-buy pack-equip';
    btn.disabled=owned!==3||active?.id===pack.id;

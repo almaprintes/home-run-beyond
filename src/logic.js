@@ -1,6 +1,6 @@
 import {TUNNEL_REWARD,sanitizeTunnels} from './tunnel-challenge.js?v=0.77.102';
-import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.129';
-import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.129';
+import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.130';
+import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.130';
 export const SAVE_KEY='hrb-v1-progress';
 export const MAX_LEVEL=10000;
 export const MULTIPLIER_MAX_LEVEL=51;
@@ -197,7 +197,7 @@ export function createCatalogTestSave(realSave){
  test.discovered=[...discovered];
  return test;
 }
-export function equipCosmetic(save,section,id){
+export function equipCosmetic(save,section,id,{equip=true}={}){
  const catalog=SHOP_SECTIONS[section];
  const item=catalog?.items.find(x=>x.id===id);
  if(!catalog||!item)return 'invalid';
@@ -208,9 +208,10 @@ export function equipCosmetic(save,section,id){
   save[catalog.owned].push(id);
   if(!Array.isArray(save.discovered))save.discovered=[...STARTER_DISCOVERIES];
   if(!save.discovered.includes(section+':'+id))save.discovered.push(section+':'+id);
-  save[catalog.equipped]=id;
+  if(equip)save[catalog.equipped]=id;
   return 'purchased';
  }
+ if(!equip)return 'owned';
  save[catalog.equipped]=id;
  return 'equipped';
 }
