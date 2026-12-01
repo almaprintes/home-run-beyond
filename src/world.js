@@ -1,8 +1,8 @@
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.133';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.134';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.133';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.133';
-import {lerp} from './engine.js?v=0.77.133';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.134';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.134';
+import {lerp} from './engine.js?v=0.77.134';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
@@ -23,7 +23,7 @@ function tree(r,x,z,h=7,seed=1){
  r.setMaterial?.('plain');
 }
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.133';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.134';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -1441,7 +1441,7 @@ export function drawBaseball(r,x,y,z,spin=0){
 }
 // A rare, cosmetic assist at the end of a shot. The nearest physical portal
 // determines eligibility; a green portal never triggers a squirrel.
-export const SQUIRREL_RADIUS=30,SQUIRREL_CHANCE=.10;
+export const SQUIRREL_RADIUS=30,SQUIRREL_CHANCE=.10,SQUIRREL_MAX_ELIGIBLE_ATTEMPTS=10;
 export function planTunnelSquirrel(ball,completed=[],random=Math.random){
  if(!ball||![ball.x,ball.y,ball.z].every(Number.isFinite)||ball.tunnelEntry||ball.waterState||ball.shapeRest)return null;
  const land=groundAt(ball.x,ball.z);
@@ -1467,7 +1467,20 @@ export function planTunnelSquirrel(ball,completed=[],random=Math.random){
  const approach=Math.max(.65,length/14),pickup=.38,carry=Math.max(.8,length/11);
  return {...nearest,portal,landing:end,elapsed:0,approach,pickup,carry,total:approach+pickup+carry};
 }
-export function tunnelSquirrelPose(plan,elapsed=plan.elapsed){
+// Count only reachable, uncompleted tunnels. Keep the 10% base draw,
+ // but guarantee the tenth eligible attempt after nine consecutive misses.
+ // Persist the streak with the shot, not with frames or playback speed.
+ export function tryTunnelSquirrel(ball,save,random=Math.random){
+  const misses=Number.isSafeInteger(save?.squirrelMisses)?Math.max(0,Math.min(SQUIRREL_MAX_ELIGIBLE_ATTEMPTS-1,save.squirrelMisses)):0;
+  let eligible=false;
+  const plan=planTunnelSquirrel(ball,save?.completedTunnels||[],()=>{
+   eligible=true;const roll=random();
+   return misses>=SQUIRREL_MAX_ELIGIBLE_ATTEMPTS-1?0:roll;
+  });
+  if(eligible&&save)save.squirrelMisses=plan?0:Math.min(SQUIRREL_MAX_ELIGIBLE_ATTEMPTS-1,misses+1);
+  return plan;
+ }
+ export function tunnelSquirrelPose(plan,elapsed=plan.elapsed){
  const t=Math.max(0,Math.min(plan.total,elapsed)),a=plan.portal,b=plan.landing;
  const phase=t<plan.approach?'approach':t<plan.approach+plan.pickup?'pickup':'carry';
  const u=phase==='approach'?t/plan.approach:phase==='pickup'?1:1-(t-plan.approach-plan.pickup)/plan.carry;

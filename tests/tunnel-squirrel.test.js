@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {planTunnelSquirrel,tunnelSquirrelPose,drawTunnelSquirrel,groundAt} from '../src/world.js';
+import {planTunnelSquirrel,tryTunnelSquirrel,SQUIRREL_MAX_ELIGIBLE_ATTEMPTS,tunnelSquirrelPose,drawTunnelSquirrel,groundAt} from '../src/world.js';
 import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from '../src/biomes.js';
 import {tunnelId,TUNNEL_REWARD} from '../src/tunnel-challenge.js';
 import {BaseballGame} from '../src/game.js';
-import {initialSave,settleShot} from '../src/logic.js';
+import {initialSave,sanitizeSave,settleShot} from '../src/logic.js';
 function sample(side=1){const edge=WORLD_CENTER_X+side*WORLD_HALF_WIDTH,x=edge-side*12,z=665;return {x,y:groundAt(x,z).y+1.45,z,vx:0,vy:0,vz:0};}
 test('exactly ten percent of eligible red tunnel stops, one draw, never for a green tunnel',()=>{
  for(const side of [-1,1]){
@@ -54,4 +54,30 @@ test('invalid or incomplete ball coordinates never trigger a squirrel or consume
  const b=sample(),random=()=>{throw Error('invalid position must not roll')};
  for(const k of ['x','y','z'])for(const v of [undefined,NaN,Infinity,-Infinity,null])assert.equal(planTunnelSquirrel({...b,[k]:v},[],random),null);
  assert.equal(planTunnelSquirrel({z:45,maxZ:45,encounters:{}},[],random),null);
+});
+
+test('unlucky player is guaranteed a squirrel by the tenth eligible stop, even after reloading',()=>{
+ let save=initialSave(),calls=0;const b=sample(),random=()=>{calls++;return .99};
+ for(let i=1;i<SQUIRREL_MAX_ELIGIBLE_ATTEMPTS;i++){
+  assert.equal(tryTunnelSquirrel(b,save,random),null);assert.equal(save.squirrelMisses,i);
+  save=sanitizeSave(JSON.parse(JSON.stringify(save)));
+ }
+ const p=tryTunnelSquirrel(b,save,random);assert.ok(p);assert.equal(calls,10);assert.equal(save.squirrelMisses,0);
+ assert.equal(tryTunnelSquirrel(b,save,random),null);assert.equal(save.squirrelMisses,1);
+ assert.ok(tryTunnelSquirrel(b,save,()=>.05));assert.equal(save.squirrelMisses,0);
+});
+test('ineligible stops do not consume a chance or progress the squirrel guarantee',()=>{
+ const b=sample(),save=initialSave();save.squirrelMisses=9;
+ const noRoll=()=>{throw Error('ineligible stop must not draw')};
+ assert.equal(tryTunnelSquirrel({...b,x:0},save,noRoll),null);
+ assert.equal(tryTunnelSquirrel({...b,y:20},save,noRoll),null);
+ assert.equal(tryTunnelSquirrel({...b,waterState:{}},save,noRoll),null);
+ assert.equal(tryTunnelSquirrel({...b,x:undefined},save,noRoll),null);
+ save.completedTunnels.push(tunnelId(665,1));
+ assert.equal(tryTunnelSquirrel(b,save,noRoll),null);
+ assert.equal(save.squirrelMisses,9);
+ assert.ok(tryTunnelSquirrel(sample(-1),save,()=>.99));
+ assert.equal(save.squirrelMisses,0);
+ assert.equal(sanitizeSave({squirrelMisses:999}).squirrelMisses,9);
+ assert.equal(sanitizeSave({}).squirrelMisses,0);
 });
