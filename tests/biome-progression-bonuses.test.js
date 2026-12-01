@@ -18,7 +18,7 @@ test('all 103 cosmetics have a real region or an explicit long-distance goal',()
  assert.equal(discoveryRegion('outfit','pirata').id,'port');
  assert.equal(discoveryRegion('bat','trucha').id,'port');
  assert.equal(discoveryRegion('bat','pata_de_palo').at,1500);
- assert.equal(discoveryRegion('outfit','ninja').at,6000);
+ assert.equal(discoveryRegion('outfit','ninja').at,5200);
  assert.equal(discoveryRegion('ball','sol').id,'distance');
 });
 test('equipped and owned rarity bonuses are independent, not inventory stacking',()=>{

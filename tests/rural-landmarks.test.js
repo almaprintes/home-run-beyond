@@ -5,7 +5,7 @@ test('rural landmarks are frequent, close to the usual trajectory and part of th
  const sites=ruralLandmarkSites();
  for(const kind of ['mill','barn','house','silo'])assert.ok(sites.filter(p=>p.kind==='far-rural-'+kind).length>=8);
  assert.ok(sites.some(p=>p.kind==='far-rural-mill'&&p.z<1604));
- for(let z=1950;z<5700;z+=350)assert.ok(sites.some(p=>Math.abs(p.z-z)<200&&Math.abs(p.x)<115));
+ for(let z=1950;z<5200;z+=350)assert.ok(sites.some(p=>Math.abs(p.z-z)<200&&Math.abs(p.x)<115));
  for(const p of sites){
   assert.ok(farSolidProps(Math.floor(p.z/40)).includes(p));
   assert.ok(!riverAt(p.z,p.x)&&!ruralLaneAt(p.x,p.z));

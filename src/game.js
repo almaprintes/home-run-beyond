@@ -2,17 +2,17 @@ import {planBallRest,advanceBallRest} from './ball-settle.js?v=0.77.108';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
 import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.99';
 import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.96';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.112';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.112';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.113';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.113';
 import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
 import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.102';
 import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.96';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
 import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.88';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.112';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.113';
 import {bakedAssetUrl} from './baked-assets.js?v=0.77.111';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.112';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.113';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
 import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.102';
@@ -1131,7 +1131,7 @@ export class BaseballGame{
   }
  }
  if(flight&&this.ball&&Math.abs(this.ball.x-WORLD_CENTER_X)>WORLD_HALF_WIDTH-55&&this.state!=='orbit'&&!this.shotOrbit){desiredCam[0]=tunnelCameraX(desiredCam[0]);}
- if(flight&&this.ball){desiredCam[1]=Math.max(desiredCam[1],riverValleyHeight(desiredCam[0],desiredCam[2])+7);}
+ if(flight&&this.ball){desiredCam[1]=Math.max(desiredCam[1],groundAt(desiredCam[0],desiredCam[2]).y+7);}
  const smooth=departure||cutToFlight||this.shotOrbit&&['orbit','rest'].includes(this.state)?1:1-Math.exp(-dt*(flight?3.6:this.state==='aiming'?7.5:2.8));for(let i=0;i<3;i++){this.camera[i]=lerp(this.camera[i],desiredCam[i],smooth);this.target[i]=lerp(this.target[i],desiredTarget[i],smooth)}
  if(this.ball?.tunnelEntry&&this.state==='rest')this.camera[0]=tunnelCameraX(this.camera[0]);
  if(cutToFlight)this.launchCamera=null;

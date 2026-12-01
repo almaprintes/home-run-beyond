@@ -21,9 +21,14 @@ export const RURAL_LANES=Object.freeze(Array.from({length:2},(_,i)=>Array.from({
  const a=Math.min(...rows.map(p=>p[0])),b=Math.max(...rows.map(p=>p[1]));
  return Object.freeze({x:(a+b)/2,w:b-a,z0,z1});
 })).flat());
+const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+const mound=(x,z,cx,cz,rx,rz,h)=>h*Math.exp(-(((x-cx)/rx)**2+((z-cz)/rz)**2));
+const wetBasins=[[15,2140,72,55],[-95,2520,34,22],[105,2970,45,30],[-26,3480,66,40]];
+function wetClearance(x,z){let t=1;for(const [cx,cz,rx,rz] of wetBasins)t=Math.min(t,smooth((Math.hypot((x-cx)/rx,(z-cz)/rz)-1)/.7));return t;}
 export function ruralHillHeight(x,z){
  const a=Math.sin(z*.004+x*.013)*.65+Math.sin(z*.015-x*.009)*.3;
- return Math.max(0,a*4);
+ const hills=mound(x,z,-65,2030,95,105,19)+mound(x,z,76,2300,85,110,28)+mound(x,z,-82,2595,105,125,23)+mound(x,z,48,2820,104,115,31)+mound(x,z,-45,3060,85,95,15);
+ return (Math.max(0,a*4)+hills)*wetClearance(x,z)*smooth((RURAL_END-z)/70);
 }
 export function ruralHeight(x,z){
  let d=Infinity;
@@ -78,4 +83,51 @@ export function ruralRoadMeshes(){
  }
  meshes.ruralAsphalt=new Float32Array(asphalt);
  return meshes;
+}
+
+export const HIGHLAND_START=RURAL_END,HIGHLAND_END=5350,CREEK_START=3800,CREEK_END=4780,CREEK_Y=.12;
+const VX=15,VZ=10,LEFT=WORLD_CENTER_X-WORLD_HALF_WIDTH;
+function creekRaw(z){const t=z-CREEK_START;return [84+43*Math.sin(t*.009)+17*Math.sin(t*.018),9.5+2*Math.sin(t*.022)];}
+export function valleyCreekBounds(z){
+ if(z<CREEK_START||z>CREEK_END)return null;
+ const a=CREEK_START+Math.floor((z-CREEK_START)/VZ)*VZ,b=Math.min(CREEK_END,a+VZ),u=b===a?0:(z-a)/(b-a);
+ const row=q=>{const [x,w]=creekRaw(q),t=smooth((q-CREEK_START)/40)*smooth((CREEK_END-q)/40);return [x-w*t,x+w*t];};
+ const p=row(a),q=row(b);return p.map((v,i)=>v+(q[i]-v)*u);
+}
+export function valleyCreekAt(x,z){const b=valleyCreekBounds(z);return !!b&&x>b[0]&&x<b[1];}
+function highlandRaw(x,z){
+ const edge=smooth((z-HIGHLAND_START)/85)*smooth((HIGHLAND_END-z)/130);
+ const ridge=mound(x,z,-115,3340,115,120,23)+mound(x,z,130,3530,105,145,30)
+ +mound(x,z,-176,3860,120,210,39)+mound(x,z,209,4060,102,180,28)
+ +mound(x,z,-125,4350,130,165,25)+mound(x,z,212,4540,110,190,43)
+ +mound(x,z,-130,4860,125,175,27)+mound(x,z,120,5130,120,155,15);
+ const base=Math.max(0,Math.sin(x*.008+z*.008)*2+Math.cos(z*.012-x*.009)*1.5);
+ const creek=valleyCreekBounds(z);
+ const clearance=creek?smooth((Math.max(creek[0]-x,x-creek[1],0)-23)/55):1;
+ const fade=creek?smooth((z-CREEK_START)/55)*smooth((CREEK_END-z)/55):0;
+ return (ridge+base)*edge*wetClearance(x,z)*(1-fade*(1-clearance));
+}
+export function highlandHeight(x,z){
+ if(z<HIGHLAND_START||z>HIGHLAND_END)return 0;
+ const gx=Math.max(0,Math.min(40,(x-LEFT)/VX)),gz=(z-HIGHLAND_START)/VZ;
+ const ix=Math.min(39,Math.floor(gx)),iz=Math.min((HIGHLAND_END-HIGHLAND_START)/VZ-1,Math.floor(gz)),u=gx-ix,v=gz-iz;
+ const x0=LEFT+ix*VX,z0=HIGHLAND_START+iz*VZ;
+ const a=highlandRaw(x0,z0),b=highlandRaw(x0+VX,z0),c=highlandRaw(x0+VX,z0+VZ),d=highlandRaw(x0,z0+VZ);
+ return u>=v?a+(b-a)*u+(c-b)*v:a+(c-d)*u+(d-a)*v;
+}
+export const HIGHLAND_BANDS=Object.freeze(Array.from({length:Math.ceil((HIGHLAND_END-HIGHLAND_START)/50)},(_,i)=>{
+ const z0=HIGHLAND_START+i*50;return Object.freeze({name:'highlandGround'+i,z0,z1:Math.min(HIGHLAND_END,z0+50)});
+}));
+export function highlandMeshes(){
+ const meshes={},water=[];
+ for(const band of HIGHLAND_BANDS){
+  const out=[];
+  for(let z=band.z0;z<band.z1;z+=VZ){
+   for(let i=0;i<40;i++){const x=LEFT+i*VX,p=(a,b)=>[a,highlandRaw(a,b)-.06,b];quad(out,p(x,z),p(x+VX,z),p(x+VX,z+VZ),p(x,z+VZ));}
+   const a=valleyCreekBounds(z),b=valleyCreekBounds(z+VZ);
+   if(a&&b)quad(water,[a[0],CREEK_Y,z],[a[1],CREEK_Y,z],[b[1],CREEK_Y,z+VZ],[b[0],CREEK_Y,z+VZ]);
+  }
+  meshes[band.name]=new Float32Array(out);
+ }
+ meshes.valleyCreek=new Float32Array(water);return meshes;
 }
