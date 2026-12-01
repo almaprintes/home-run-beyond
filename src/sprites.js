@@ -4,14 +4,14 @@ import {shadePirateSkull,skullVisibleRadius,skullSupport} from './pirate-skull.j
 import {ballShapeProfile} from './ball-shapes.js?v=0.77.99';
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawPerfectFocus} from './perfect-focus.js?v=0.77.102';
-import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.125';
+import {drawPerfectFocus} from './perfect-focus.js?v=0.77.126';
+import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.126';
 import {GULL_ATLAS,GULL_CELL,visibleGulls,gullFrame} from './gulls.js?v=0.77.88';
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.125';
-import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes} from './world.js?v=0.77.125';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.126';
+import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes} from './world.js?v=0.77.126';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
-import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.125';
-import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.125';
+import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.126';
+import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.126';
 
 
 // Recortes 2.5D tomados de las tres láminas aprobadas. No hay re-render ni

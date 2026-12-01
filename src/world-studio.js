@@ -1,6 +1,6 @@
 
-import {Renderer} from './engine.js?v=0.77.125';
-import {drawWorld,buildingAt,buildingBoxes,fountainParts,stadiumFenceParts,stadiumContainers,stadiumContainerParts,areaAt} from './world.js?v=0.77.125';
+import {Renderer} from './engine.js?v=0.77.126';
+import {drawWorld,buildingAt,buildingBoxes,fountainParts,stadiumFenceParts,stadiumContainers,stadiumContainerParts,areaAt} from './world.js?v=0.77.126';
 import {visibleRoadTraffic,trafficCollisionParts} from './traffic.js?v=0.77.88';
 import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
 
