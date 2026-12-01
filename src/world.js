@@ -1,8 +1,8 @@
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.134';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.135';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.134';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.134';
-import {lerp} from './engine.js?v=0.77.134';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.135';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.135';
+import {lerp} from './engine.js?v=0.77.135';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
@@ -23,7 +23,7 @@ function tree(r,x,z,h=7,seed=1){
  r.setMaterial?.('plain');
 }
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.134';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.135';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -1464,7 +1464,7 @@ export function planTunnelSquirrel(ball,completed=[],random=Math.random){
  if(!(random()<SQUIRREL_CHANCE))return null;
  const portal={x:edge+side*2,y:1.45,z:roadZ};
  const length=Math.hypot(portal.x-end.x,portal.z-end.z);
- const approach=Math.max(.65,length/14),pickup=.38,carry=Math.max(.8,length/11);
+ const approach=Math.max(.65,length/12),pickup=1.85,carry=Math.max(.8,length/17);
  return {...nearest,portal,landing:end,elapsed:0,approach,pickup,carry,total:approach+pickup+carry};
 }
 // Count only reachable, uncompleted tunnels. Keep the 10% base draw,
@@ -1480,24 +1480,29 @@ export function planTunnelSquirrel(ball,completed=[],random=Math.random){
   if(eligible&&save)save.squirrelMisses=plan?0:Math.min(SQUIRREL_MAX_ELIGIBLE_ATTEMPTS-1,misses+1);
   return plan;
  }
+// Cinematic sequence: run out, investigate without moving the ball,
+ // lift it, turn around and sprint into the real tunnel.
  export function tunnelSquirrelPose(plan,elapsed=plan.elapsed){
  const t=Math.max(0,Math.min(plan.total,elapsed)),a=plan.portal,b=plan.landing;
  const phase=t<plan.approach?'approach':t<plan.approach+plan.pickup?'pickup':'carry';
- const u=phase==='approach'?t/plan.approach:phase==='pickup'?1:1-(t-plan.approach-plan.pickup)/plan.carry;
- const x=a.x+(b.x-a.x)*u,z=a.z+(b.z-a.z)*u;
- const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
- const lift=phase==='approach'?0:phase==='pickup'?Math.min(1,(t-plan.approach)/plan.pickup):1;
- const turn=Math.PI*lift,fx=(dx*Math.cos(turn)-dz*Math.sin(turn))/len,fz=(dx*Math.sin(turn)+dz*Math.cos(turn))/len;
- const y=groundAt(x,z).y;
- return {x,z,y,fx,fz,phase,lift,clock:t,done:t>=plan.total,ball:{x,y:y+1.45+lift*1.05,z}};
-}
-export function drawTunnelSquirrel(r,pose){
+ const local=t-plan.approach,dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
+ const fx0=dx/len,fz0=dz/len,stand=Math.max(0,len-2.0);
+ const u=phase==='approach'?t/plan.approach:phase==='pickup'?1:1-(local-plan.pickup)/plan.carry;
+ const x=a.x+fx0*stand*u,z=a.z+fz0*stand*u,y=groundAt(x,z).y;
+ const lift=phase==='approach'?0:phase==='carry'?1:Math.max(0,Math.min(1,(local-1.20)/.32));
+ const turn=phase==='carry'?Math.PI:Math.PI*Math.max(0,Math.min(1,(local-1.55)/.30));
+ const fx=fx0*Math.cos(turn)-fz0*Math.sin(turn),fz=fx0*Math.sin(turn)+fz0*Math.cos(turn);
+ const stage=phase==='approach'?'run':phase==='carry'?'escape':local<.22?'alert':local<1.12?'sniff':local<1.45?'reach':local<1.55?'grab':'turn';
+ const ball=lift===0?{...b}:{x:b.x+(x+fx*1.25-b.x)*lift,y:b.y+(y+2.35-b.y)*lift,z:b.z+(z+fz*1.25-b.z)*lift};
+ return {x,z,y,fx,fz,phase,stage,lift,clock:t,local,done:t>=plan.total,ball,portal:plan.portal,edge:plan.edge,side:plan.side};
+ }
+ export function drawTunnelSquirrel(r,pose){
  if(!pose||pose.done)return;
  // Volumetric russet squirrel: articulated legs, paws, snout, ears and
  // a tall curled bushy tail. The equipped ball remains the real game sprite.
  const {fx,fz,phase,lift,clock}=pose,rx=fz,rz=-fx;
  const gait=phase==='pickup'?0:Math.sin(clock*20);
- const offset=-1.65;
+ const offset=0;
  const x=pose.x+fx*offset,z=pose.z+fz*offset,y=groundAt(x,z).y+Math.abs(gait)*.16;
  const angle=Math.atan2(fx,fz),fur='#a7592c',light='#db9555',dark='#743d25',cream='#f1d1a2';
  const part=(f,h,side,w,hh,d,color)=>r.add('ball',x+fx*f+rx*side,y+h,z+fz*f+rz*side,w,hh,d,color,angle);
@@ -1530,7 +1535,7 @@ export function drawWorld(r,cam,game){
  if(!game.worldStudio&&game.state!=='menu'&&!game.sprites?.images?.gull)drawGulls(r,cam,game);
  drawTerrain(r,z,x,game.worldStudio?200:cam[1],game.clock||0,(['flight','landing','rest'].includes(game.state)||game.state==='orbit')?game.ball:null,game.brokenWindows,!game.worldStudio&&game.ball&&!game.ball.tunnelEntry&&['orbit','rest'].includes(game.state)?{cam,ball:game.ball}:null,game.worldStudio?null:game.save?.completedTunnels||[]);
  if(!game.worldStudio)drawFrozenWater(r,game.ball,cam);
- if(game.state==='squirrel'&&game.ball?.squirrelPlan)drawTunnelSquirrel(r,tunnelSquirrelPose(game.ball.squirrelPlan));
+ if(game.state==='squirrel'&&game.ball?.squirrelPlan&&!game.sprites?.images?.squirrel)drawTunnelSquirrel(r,tunnelSquirrelPose(game.ball.squirrelPlan));
  if(!game.worldStudio&&!game.save?.reducedEffects)game.impactFX?.drawGlassShards?.(r,cam);
  // Tráfico volumétrico: misma matriz, misma profundidad, 4 ruedas por coche.
  if(game.state!=='menu')drawProceduralTraffic(r,visibleRoadTraffic(z,game.clock||0,410),cam);if(z<460&&(game.worldStudio||cam[1]<340)){stadium(r);if(!game.worldStudio){if(game.state==='flight'&&game.launchView)drawActors(r,(game.pitchElapsed||0)/(game.pitchDuration||1.52),game.swing||0,game.batColor,!!game.spriteReady,true,game.ballStyleColor||'#fffefa',pitcherPose(game),!!(game.sprites?.images?.pitcher&&game.sprites?.ctx));

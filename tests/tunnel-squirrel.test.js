@@ -81,3 +81,19 @@ test('ineligible stops do not consume a chance or progress the squirrel guarante
  assert.equal(sanitizeSave({squirrelMisses:999}).squirrelMisses,9);
  assert.equal(sanitizeSave({}).squirrelMisses,0);
 });
+
+import {squirrelSpriteFrame,SQUIRREL_CELL,BATTER_ASSETS} from '../src/sprites.js';
+import {readFileSync} from 'node:fs';
+test('premium squirrel atlas is cached and includes independent run, sniff, grip and escape poses',()=>{
+ const asset=readFileSync(new URL('../assets/environment/squirrel-premium.webp',import.meta.url));
+ assert.equal(asset.length,71064);assert.equal(asset.toString('ascii',0,4),'RIFF');assert.equal(asset.toString('ascii',8,12),'WEBP');
+ assert.equal(SQUIRREL_CELL,144);assert.match(BATTER_ASSETS.squirrel,/squirrel-premium\.webp/);
+ const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');assert.ok(sw.includes(BATTER_ASSETS.squirrel));
+ const p=planTunnelSquirrel(sample(),[],()=>0);
+ const frames=Array.from({length:Math.ceil(p.total*120)},(_,i)=>squirrelSpriteFrame(tunnelSquirrelPose(p,i/120)));
+ for(const i of [0,1,2,3,4,5,6,7,8,9,10,11])assert.ok(frames.includes(i),'frame '+i);
+ const sniff=tunnelSquirrelPose(p,p.approach+.65);assert.equal(sniff.stage,'sniff');assert.equal(sniff.lift,0);assert.deepEqual(sniff.ball,p.landing);
+ const grip=tunnelSquirrelPose(p,p.approach+1.5);assert.ok(grip.lift>0);
+ const carry=tunnelSquirrelPose(p,p.approach+p.pickup+.2);assert.equal(carry.stage,'escape');assert.equal(carry.lift,1);
+ assert.ok(p.pickup>1.5);assert.equal(tunnelSquirrelPose(p,p.total).done,true);
+});

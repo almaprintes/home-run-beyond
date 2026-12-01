@@ -1,21 +1,21 @@
-import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.134';
+import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.135';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
-import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.134';
-import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.134';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.134';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose} from './world.js?v=0.77.134';
+import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.135';
+import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.135';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.135';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose} from './world.js?v=0.77.135';
 import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
-import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.134';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.134';
+import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.135';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.135';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
 import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.88';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.134';
-import {bakedAssetUrl} from './baked-assets.js?v=0.77.134';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.134';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.135';
+import {bakedAssetUrl} from './baked-assets.js?v=0.77.135';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.135';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
-import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.134';
+import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.135';
 import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.88';
 import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.88';
 const el=id=>document.getElementById(id);
@@ -1121,7 +1121,7 @@ export class BaseballGame{
  advanceTunnelSquirrel(dt){
   const b=this.ball,p=b?.squirrelPlan;if(this.state!=='squirrel'||!p)return;
   p.elapsed=Math.min(p.total,p.elapsed+dt);const pose=tunnelSquirrelPose(p);
-  if(pose.phase!=='approach')Object.assign(b,pose.ball);
+  if(pose.lift>0)Object.assign(b,pose.ball);
   if(!pose.done)return;
   // The actual shot distance stays frozen at the resting point. Reward only
   // after delivery, through the same one-time tunnel accounting as a hit.
@@ -1234,7 +1234,7 @@ export class BaseballGame{
   desiredCam=this.launchCamera.camera;desiredTarget=this.launchCamera.target;zoom=62;
  }else if(this.state==='squirrel'&&this.ball?.squirrelPlan){
   const p=this.ball.squirrelPlan,pose=tunnelSquirrelPose(p),side=p.side;
-  desiredCam=[tunnelCameraX(pose.x-side*19),pose.y+11,pose.z-20];desiredTarget=[(pose.x+this.ball.x)/2,pose.y+2.3,(pose.z+this.ball.z)/2];zoom=62;
+  desiredCam=[tunnelCameraX(pose.x-side*15),pose.y+7,pose.z-12];desiredTarget=[(pose.x+this.ball.x)/2,pose.y+2.1,(pose.z+this.ball.z)/2];zoom=56;
  }else if(this.ball?.tunnelEntry&&this.state==='rest'&&!this.shotOrbit){
   const pose=tunnelCameraPose(this.ball.tunnelEntry);desiredCam=pose.camera;desiredTarget=pose.target;zoom=pose.zoom;
  }else if(this.shotOrbit&&['orbit','rest'].includes(this.state)){
