@@ -38,7 +38,39 @@ function axes(normal){
   timeline:[{angle:0,time:0,speed:0},{angle:total,time:duration,speed:impactRate}],
   duration,maxRate:impactRate,energy,normal:up,hardLanding:true};
  }
- export function planBallRest(kind,orientation,support,normal=[0,1,0],rollingRate=0){
+ // The nut is a polygonal wheel, not a sphere. On dry ground its bore
+// becomes the axle, then its six faces successively support its weight.
+// The physical collider stays conservative; the projected height follows
+// the exact chamfered hexagon. The last lateral tip starts before creep.
+export const NUT_TIP_SPEED=1.25,NUT_LEAN_SPEED=3.0;
+export function advanceNutGroundRoll(ball,previous,dt,support,normal=[0,1,0]){
+ const spin=ball.spin;if(!spin||spin.frozen||!(dt>0))return;
+ const speed=Math.hypot(ball.vx,ball.vz),up=norm(normal);
+ const dx=ball.x-previous.x,dz=ball.z-previous.z;
+ const distance=Math.min(Math.hypot(dx,dz),(speed+3)*dt*1.5);
+ let q=norm(spin.visualOrientation||spin.orientation);
+ if(speed>NUT_TIP_SPEED){
+  const axle=norm(cross(up,[ball.vx,0,ball.vz]));
+  const face=rotateQuaternion(q,[0,1,0]);
+  const sign=dot(face,axle)>=0?1:-1,from=face.map(v=>v*sign);
+  const leanSide=dot(from,up)<-1e-6?-1:1;
+  const lean=.38*Math.max(0,Math.min(1,(NUT_LEAN_SPEED-speed)/(NUT_LEAN_SPEED-NUT_TIP_SPEED)));
+  const desired=norm(axle.map((v,i)=>v*Math.cos(lean)+up[i]*Math.sin(lean)*leanSide));
+  const error=Math.acos(Math.max(-1,Math.min(1,dot(from,desired))));
+  if(error>1e-6)q=turned(q,cross(from,desired),error*(1-Math.exp(-11*dt)));
+  const axis=rotateQuaternion(q,[0,1,0]).map(v=>v*sign);
+  const localUp=rotateQuaternion([-q[0],-q[1],-q[2],q[3]],up);
+  // With the fixed bore axle the support height repeats every 60 degrees.
+  // Use that height to roll on each flat face/vertex instead of a round tyre.
+  const radius=Math.max(.45,support('nut',localUp)*1.45/1.07);
+  const angle=distance/radius;
+  if(angle>0)q=turned(q,axis,angle);
+  spin.visualRate=angle/dt;
+ }else spin.visualRate=0;
+ spin.visualOrientation=q;spin.orientation=q.slice();
+ spin.rate=spin.visualRate;ball.nutRolling=true;ball.nutRollNormal=up;
+}
+export function planBallRest(kind,orientation,support,normal=[0,1,0],rollingRate=0){
  if(kind==='nut')return planNutRest(orientation,support,normal);
  const up=norm(normal),directions=axes(up),start=norm(orientation),path=[{q:start,angle:0}];
  let q=start,energy=restEnergy(kind,q,support,up),total=0;

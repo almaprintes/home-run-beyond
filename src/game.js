@@ -1,21 +1,21 @@
-import {planBallRest,advanceBallRest} from './ball-settle.js?v=0.77.132';
+import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.133';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
-import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.132';
-import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.132';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.132';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,planTunnelSquirrel,tunnelSquirrelPose} from './world.js?v=0.77.132';
+import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.133';
+import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.133';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.133';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,planTunnelSquirrel,tunnelSquirrelPose} from './world.js?v=0.77.133';
 import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
-import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.132';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.132';
+import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.133';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.133';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
 import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.88';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.132';
-import {bakedAssetUrl} from './baked-assets.js?v=0.77.132';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.132';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.133';
+import {bakedAssetUrl} from './baked-assets.js?v=0.77.133';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.133';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
-import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.132';
+import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.133';
 import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.88';
 import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.88';
 const el=id=>document.getElementById(id);
@@ -757,6 +757,7 @@ export class BaseballGame{
    if(Math.hypot(a.x,a.z)>1e-5){delete b.nutRestNormal;b.vx=a.x*dt;b.vz=a.z*dt;b.restTime=0;return;}
    this.finishShot();return;
   }
+  if(item.design==='nut'){b.nutRolling=false;delete b.nutRollNormal;}
   b.impactAge=(b.impactAge??99)+dt;
   if(b.waterState){this.advanceWaterBall(dt);return;}
   // A slow rolling ball follows a continuous slope instead of losing
@@ -996,13 +997,25 @@ export class BaseballGame{
   if(!slowSlopeContact)b.slowSlopeTime=0;
   b.spinContact=touching;
   integratePhysicalSpin(b,prev,dt,touching,hit?.material||(iceContact?'road':groundAt(b.x,b.z).type));
-  // No time, distance or bounce-count cap. Confirm actual surface support.
+  // A hex nut rolls on its own six-sided rim and tips while it still
+  // has a little forward momentum. Never initiate the tip in midair.
   const planarSpeed=Math.hypot(b.vx,b.vz);
+  let nutFloor=null;
+  if(item.design==='nut'&&!b.waterState&&Math.abs(b.vy)<.65){
+   const floor=surfaceBelowBall(b),gap=b.y-radius-floor.y;
+   if(!['water','swamp','puddle'].includes(floor.type)&&(touching||gap>=-.02&&gap<=.055)){
+    nutFloor=floor;
+    const slope=Math.abs(floor.y-ground.y)<=.02&&naturalGround(ground.type)?terrainSlopeAt(b.x,b.z,ground):{x:0,z:0};
+    advanceNutGroundRoll(b,prev,dt,equipmentSupport,[-slope.x,1,-slope.z]);
+   }
+  }
+  // No time, distance or bounce-count cap. Confirm actual surface support.
   const planarMoved=Math.hypot(b.x-prev.x,b.z-prev.z);
   // Tiny vertical solver corrections on a roof are not airborne flight.
   // Check an actual supporting surface, and only when nearly stationary.
   let support=null;
-  if(planarSpeed<.20&&Math.abs(b.vy)<1.5&&planarMoved<=.25*dt+.001){
+  if(nutFloor&&planarSpeed<=NUT_TIP_SPEED)support=nutFloor.y;
+  else if(planarSpeed<.20&&Math.abs(b.vy)<1.5&&planarMoved<=.25*dt+.001){
    if(touching)support=b.y-radius;
    else{
     const floor=surfaceBelowBall(b);
@@ -1019,7 +1032,7 @@ export class BaseballGame{
   if(support!==null){
    b.restTime=(b.restTime||0)+dt;
    // Supported, nearly stationary contact needs no artificial waiting.
-   if(touching||b.restTime>=.10){
+   if(touching||nutFloor&&planarSpeed<=NUT_TIP_SPEED||b.restTime>=.10){
     b.y=support+radius;b.vx=0;b.vy=0;b.vz=0;
     if(profile.renderMode==='volume'&&!b.waterState&&!b.tunnelEntry){
      const natural=Math.abs(support-ground.y)<=.02&&naturalGround(ground.type),slope=natural?terrainSlopeAt(b.x,b.z,ground):{x:0,z:0};
@@ -1154,7 +1167,7 @@ export class BaseballGame{
    b.bounceVisual=Math.max(0,(b.bounceVisual||0)-SNOW_TICK*5.5);
    // Rest planning uses visualOrientation and slowRollReference. Advance
    // these in the same fixed sequence too, never once per screen refresh.
-   if(this.state==='flight'&&!b.shapeRest){
+   if(this.state==='flight'&&!b.shapeRest&&!b.nutRolling){
     const spin=advanceVisualSpin(b,SNOW_TICK),speed=Math.hypot(b.vx,b.vz);
     if(spin?.groundEngaged&&speed>=.35&&speed<=1.2&&Math.abs(spin.visualRate)>.05)spin.slowRollReference=Math.abs(spin.visualRate);
    }

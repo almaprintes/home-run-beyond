@@ -1,17 +1,17 @@
 import {shadeBowling} from './bowling-volume.js?v=0.77.109';
 import {shadeFootball} from './football-volume.js?v=0.77.104';
 import {shadePirateSkull,skullVisibleRadius,skullSupport} from './pirate-skull.js?v=0.77.105';
-import {ballShapeProfile} from './ball-shapes.js?v=0.77.132';
+import {ballShapeProfile} from './ball-shapes.js?v=0.77.133';
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
 import {pitchBallSpin,rotateQuaternion} from './ball-spin.js?v=0.77.88';
-import {drawPerfectFocus} from './perfect-focus.js?v=0.77.132';
-import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.132';
+import {drawPerfectFocus} from './perfect-focus.js?v=0.77.133';
+import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.133';
 import {GULL_ATLAS,GULL_CELL,visibleGulls,gullFrame} from './gulls.js?v=0.77.88';
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.132';
-import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes} from './world.js?v=0.77.132';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.133';
+import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes} from './world.js?v=0.77.133';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
-import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.132';
-import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.132';
+import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.133';
+import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.133';
 
 
 // Recortes 2.5D tomados de las tres láminas aprobadas. No hay re-render ni
@@ -997,7 +997,7 @@ export class BatterSprites{
     const support=!(game.state==='squirrel'&&b.squirrelPlan?.elapsed>=b.squirrelPlan?.approach)&&!b.waterState&&clearance>=-.18&&clearance<2.9
      ?projectToScreen(camera,target,[b.x,Math.max(surface.y,b.y-1.45),b.z],width,height,zoom):null;
     const groundedY=diameter=>!support?p.y:item.design==='nut'
-     ?nutGroundedScreenY(p.y,support.y,diameter,clearance,b.spin,camera,target,b.shapeRest?.normal||b.nutRestNormal||[0,1,0])
+     ?nutGroundedScreenY(p.y,support.y,diameter,clearance,b.spin,camera,target,b.shapeRest?.normal||b.nutRestNormal||b.nutRollNormal||[0,1,0])
      :ballGroundedScreenY(p.y,support.y,diameter,clearance,bounce,visibleRadius);
     const visualY=groundedY(size),drawnY=departureSize===size?visualY:groundedY(departureSize);
     const shadow=projectToScreen(camera,target,[b.x,surface.y+.08,b.z],width,height,zoom);

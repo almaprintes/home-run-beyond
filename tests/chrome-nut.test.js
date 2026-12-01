@@ -6,7 +6,7 @@ import {initialSave,equipPack,settleShot} from '../src/logic.js';
 import {discoveryRegion,DISCOVERY_RULES} from '../src/discoveries.js';
 import {ballShapeProfile} from '../src/ball-shapes.js';
 import {equipmentSupport,shadeSolidEquipment,nutGroundedScreenY} from '../src/sprites.js';
-import {planBallRest,restEnergy,restTravel} from '../src/ball-settle.js';
+import {planBallRest,restEnergy,restTravel,advanceNutGroundRoll,NUT_TIP_SPEED} from '../src/ball-settle.js';
 import {bakedAssetUrl} from '../src/baked-assets.js';
 test('chrome nut is a real approved transparent asset with a solid metal body and a through hole',()=>{
  const a=readFileSync(new URL('../assets/approved/balls/tuerca.webp',import.meta.url));
@@ -70,4 +70,35 @@ test('flat nut is placed at its true support height rather than floating over it
   assert.ok(nutGroundedScreenY(60,100,44,0,side,camera,target)<y);
   assert.equal(nutGroundedScreenY(60,100,44,5,spin,camera,target),60);
  }
+});
+
+test('hex nut rolls on its six straight sides, with six distinct support-height cycles per turn',()=>{
+ const b={x:0,y:1.45,z:0,vx:0,vy:0,vz:6};initBallSpin(b);
+ const upright={orientation:[0,0,0,1]};spinQuaternion(upright,[0,0,1],-Math.PI/2);
+ b.spin.visualOrientation=upright.orientation.slice();b.spin.orientation=upright.orientation.slice();
+ const heights=[];
+ for(let i=0;i<240;i++){
+  const prev={x:b.x,z:b.z};b.z+=6/120;advanceNutGroundRoll(b,prev,1/120,equipmentSupport);
+  const q=b.spin.visualOrientation,face=rotateQuaternion(q,[0,1,0]);
+  assert.ok(Math.abs(face[0])>1-1e-8,'bore stays the axle');
+  const local=rotateQuaternion([-q[0],-q[1],-q[2],q[3]],[0,1,0]);
+  heights.push(equipmentSupport('nut',local));
+ }
+ assert.ok(Math.min(...heights)<.824);assert.ok(Math.max(...heights)>.944);
+ const q=upright.orientation,values=[];
+ for(let i=0;i<=6;i++){
+  const h={orientation:q};spinQuaternion(h,[1,0,0],i*Math.PI/3);
+  const r=h.orientation;values.push(equipmentSupport('nut',rotateQuaternion([-r[0],-r[1],-r[2],r[3]],[0,1,0])));
+ }
+ for(const v of values)assert.ok(Math.abs(v-values[0])<1e-8,'sixfold rim symmetry');
+});
+test('nut tips before its slow crawl and stays airborne when not actually supported',()=>{
+ const make=(y,speed)=>{const ball={x:0,y,z:80,vx:0,vy:0,vz:speed,bounces:0,maxZ:80};initBallSpin(ball);
+  ball.spin.visualOrientation=[0,0,-Math.SQRT1_2,Math.SQRT1_2];
+  const g=Object.create(BaseballGame.prototype);Object.assign(g,{state:'flight',ball,save:{equippedBall:'tuerca'},simElapsed:0,audio:{impact(){}},finishShot(){this.state='rest'}});return g;};
+ const g=make(1.45,NUT_TIP_SPEED*.85);
+ g.simulateStep(1/120);assert.ok(g.ball.shapeRest?.hardLanding,'starts while still rolling');
+ for(let i=0;i<40&&g.state==='flight';i++)g.simulateStep(1/120);
+ assert.equal(g.state,'rest');assert.ok(Math.abs(rotateQuaternion(g.ball.spin.orientation,[0,1,0])[1])>1-1e-8);
+ const airborne=make(8,.8);airborne.simulateStep(1/120);assert.equal(airborne.state,'flight');assert.ok(!airborne.ball.shapeRest);assert.ok(!airborne.ball.nutRolling);
 });
