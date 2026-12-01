@@ -2,17 +2,17 @@ import {planBallRest,advanceBallRest} from './ball-settle.js?v=0.77.108';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
 import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.99';
 import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.96';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.116';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.116';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.117';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.117';
 import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
 import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.102';
 import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.96';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
 import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.88';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.116';
-import {bakedAssetUrl} from './baked-assets.js?v=0.77.116';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.116';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.117';
+import {bakedAssetUrl} from './baked-assets.js?v=0.77.117';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.117';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
 import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.102';
@@ -53,6 +53,17 @@ export function terrainRollAcceleration(x,z,ground=groundAt(x,z),normal=null,pro
   if(length>1e-8&&dot<0){ax-=dot*normal.x/length;az-=dot*normal.z/length;}
  }
  return {x:ax,z:az};
+}
+// Grass and other deformable natural surfaces resist very slow rolling.
+// Static contact builds only while supported, at walking-subthreshold speed
+// and on a gentle slope. A genuine steep descent or any airborne shot is
+// never ended by a global timer. Blend resistance in before accepting rest.
+export const SLOW_SLOPE_SECONDS=1.4,SLOW_SLOPE_BLEND=.6;
+export function slowSlopeResistance(grade,speed,acceleration,elapsed,dt){
+ const eligible=grade<=.17&&speed<=.85&&acceleration<=1.4;
+ const time=eligible?Math.max(0,elapsed||0)+dt:0;
+ const t=Math.max(0,Math.min(1,(time-SLOW_SLOPE_SECONDS)/SLOW_SLOPE_BLEND));
+ return {time,blend:t*t*(3-2*t)};
 }
 // Keep the launch composition while the ball departs in real simulation time.
 export const LAUNCH_VIEW_SECONDS=.65;
@@ -684,7 +695,7 @@ export class BaseballGame{
    const plan=b.shapeRest;delete b.shapeRest;
    const ground=groundAt(b.x,b.z);
    // A changed pose may release a ball previously caught on a slope.
-   const a=plan.natural?terrainRollAcceleration(b.x,b.z,ground,plan.wallNormal,profile,b.spin,0):{x:0,z:0};
+   const a=plan.natural&&!plan.creepSettled?terrainRollAcceleration(b.x,b.z,ground,plan.wallNormal,profile,b.spin,0):{x:0,z:0};
    if(Math.hypot(a.x,a.z)>1e-5){b.vx=a.x*dt;b.vz=a.z*dt;b.restTime=0;return;}
    this.finishShot();return;
   }
@@ -855,7 +866,7 @@ export class BaseballGame{
     b.x=x;b.z=z;ground=contact;
    }
   }
-  let iceContact=false;
+  let iceContact=false,slowSlopeContact=false,creepSettled=false;
   if(b.y<=ground.y+radius){
    b.y=ground.y+radius;
    iceContact=this.save?.equippedBall==='nieve'&&['water','swamp','puddle'].includes(ground.type);
@@ -906,12 +917,24 @@ export class BaseballGame{
      const drag=groundRollRetention(type,dt)*Math.exp(-(!iceContact&&profile.pin&&speed<.8?profile.pin*5*(1-speed/.8):0)*dt);
      b.vz*=drag;b.vx*=drag;
      rollingAcceleration=terrainRollAcceleration(b.x,b.z,ground,hit?.normal,profile,b.spin,speed);
+     if(!iceContact&&naturalGround(type)&&speed<=.85){
+      const slope=terrainSlopeAt(b.x,b.z,ground),grade=Math.hypot(slope.x,slope.z);
+      const resistance=slowSlopeResistance(grade,speed,Math.hypot(rollingAcceleration.x,rollingAcceleration.z),b.slowSlopeTime,dt);
+      b.slowSlopeTime=resistance.time;slowSlopeContact=resistance.time>0;
+      if(resistance.blend>0){
+       const damping=Math.exp(-4.5*resistance.blend*dt);
+       b.vx*=damping;b.vz*=damping;
+       rollingAcceleration={x:rollingAcceleration.x*(1-resistance.blend),z:rollingAcceleration.z*(1-resistance.blend)};
+       creepSettled=resistance.blend>=1;
+      }
+     }
      b.vx+=rollingAcceleration.x*dt;b.vz+=rollingAcceleration.z*dt;
      touching=true;
     }
     if(hit?.kind!=='glass'&&!hit?.kind?.startsWith('traffic-'))b.lastCollision=iceContact?'¡AGUA CONGELADA!':type==='road'?'ASFALTO':type==='paving'?'ADOQUINES':'CÉSPED';
    }
   }
+  if(!slowSlopeContact)b.slowSlopeTime=0;
   b.spinContact=touching;
   integratePhysicalSpin(b,prev,dt,touching,hit?.material||(iceContact?'road':groundAt(b.x,b.z).type));
   // No time, distance or bounce-count cap. Confirm actual surface support.
@@ -942,7 +965,7 @@ export class BaseballGame{
     if(profile.renderMode==='volume'&&!b.waterState&&!b.tunnelEntry){
      const natural=Math.abs(support-ground.y)<=.02&&naturalGround(ground.type),slope=natural?terrainSlopeAt(b.x,b.z,ground):{x:0,z:0};
      const spin=b.spin||initBallSpin(b),plan=planBallRest(item.design,spin.visualOrientation||spin.orientation,equipmentSupport,[-slope.x,1,-slope.z],spin.slowRollReference||spin.visualRate||0);
-     if(plan.total>.002){b.shapeRest={...plan,natural,wallNormal:hit?.normal};return;}
+     if(plan.total>.002){b.shapeRest={...plan,natural,creepSettled,wallNormal:hit?.normal};return;}
      spin.orientation=plan.path.at(-1).q.slice();spin.visualOrientation=spin.orientation.slice();
     }
     this.finishShot();return;

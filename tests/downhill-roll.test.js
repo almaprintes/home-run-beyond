@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {BaseballGame,terrainSlopeAt,terrainRollAcceleration} from '../src/game.js';
+import {BaseballGame,terrainSlopeAt,terrainRollAcceleration,slowSlopeResistance} from '../src/game.js';
 import {groundAt,riverBanks,surfaceBelowBall,traceFarSolidCollision} from '../src/world.js';
 import {forwardDistance} from '../src/logic.js';
 function game(x,z,vx=0,vz=0){
@@ -76,5 +76,34 @@ test('downhill gravity advances the score or rolls sideways, even from zero spee
    if(axis==='z')assert.ok(forwardDistance(g.ball)>p.z,'forward slope increases actual distance');
    assert.ok(Math.abs(g.ball.y-groundAt(g.ball.x,g.ball.z).y-1.45)<.04);
   }
+ }
+});
+
+test('gentle grass slopes cannot keep a nearly stopped ball creeping for minutes',()=>{
+ let site=null;
+ for(let z=2660;z<=2700&&!site;z+=2)for(let x=-100;x<=100;x+=2){
+  const g=groundAt(x,z),s=terrainSlopeAt(x,z,g),grade=Math.hypot(s.x,s.z);
+  if(g.type!=='grass'||grade<.035||grade>.085||s.z<.02)continue;
+  const p={x,y:g.y+1.45,z};
+  if(surfaceBelowBall(p).y!==g.y||traceFarSolidCollision(p,{...p,z:z-3}))continue;
+  site={x,z};break;
+ }
+ assert.ok(site,'gentle regression slope near reported 2680 m');
+ for(const id of ['classic','disco','dorada'])for(const dt of [1/60,1/120,1/240]){
+  const g=game(site.x,site.z,0,-.35);g.save.equippedBall=id;
+  step(g,5,dt);
+  assert.equal(g.state,'rest',id+' must settle instead of creeping');
+  assert.ok(Math.hypot(g.ball.x-site.x,g.ball.z-site.z)<2);
+  assert.equal(Math.hypot(g.ball.vx,g.ball.vz),0);
+ }
+});
+test('resistance only builds on slow gentle supported slopes, never on a steep descent or fast roll',()=>{
+ for(const dt of [1/60,1/120,1/240]){
+  let time=0,result;
+  for(let i=0;i<Math.ceil(2.2/dt);i++){result=slowSlopeResistance(.06,.3,.45,time,dt);time=result.time;}
+  assert.equal(result.blend,1);
+  assert.deepEqual(slowSlopeResistance(.25,.3,1,time,dt),{time:0,blend:0});
+  assert.deepEqual(slowSlopeResistance(.06,3,.45,time,dt),{time:0,blend:0});
+  assert.deepEqual(slowSlopeResistance(.14,.3,1.8,time,dt),{time:0,blend:0});
  }
 });

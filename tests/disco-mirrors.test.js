@@ -17,7 +17,7 @@ test('mirror tiles follow 3D spin with opaque spherical core and changing reflec
   if(a[i+3]===255){sum+=a[i];opaque++;if(a[i]<80)dark++;if(a[i]>200)light++;if(Math.abs(a[i]-b[i])>15)different++;}
  }
  assert.equal(a[3],0);assert.ok(light>100&&different>300);assert.ok(sum/opaque>150,'bright silver mirrors');
- assert.match(bakedAssetUrl('ball','disco'),/disco\.webp\?v=0\.77\.116/);
+ assert.match(bakedAssetUrl('ball','disco'),/disco\.webp\?v=0\.77\.117/);
  assert.match(readFileSync(new URL('../tools/ball_art.py',import.meta.url),'utf8'),/render_disco\.mjs/);
 });
 test('larger mirror facets and persistent colored light are not emitted inside water or buildings',()=>{
