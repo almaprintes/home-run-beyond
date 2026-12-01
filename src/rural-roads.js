@@ -51,6 +51,8 @@ function crossSection(z){
  return [WORLD_CENTER_X-WORLD_HALF_WIDTH,a-SHOULDER,a,b,b+SHOULDER,c-SHOULDER,c,d,d+SHOULDER,WORLD_CENTER_X+WORLD_HALF_WIDTH];
 }
 const roadIntervals=new Set([2,6]);
+// Fixed subdivisions keep adjacent rows watertight and limit vertex work on mobile.
+const crossColumns=[6,2,1,2,12,2,1,2,6];
 export function ruralRoadMeshes(){
  const meshes={},asphalt=[];
  for(const band of RURAL_BANDS){
@@ -64,7 +66,7 @@ export function ruralRoadMeshes(){
    const a=crossSection(z0),b=crossSection(z1);
    for(let j=0;j<a.length-1;j++){
     const road=roadIntervals.has(j),out=road?asphalt:grass;
-    const cols=road?1:(j===1||j===3||j===5||j===7)?4:Math.max(1,Math.ceil(Math.max(a[j+1]-a[j],b[j+1]-b[j])/10));
+    const cols=crossColumns[j];
     for(let k=0;k<cols;k++){
      const x=(r,t)=>r[j]+(r[j+1]-r[j])*t;
      const point=(r,z,t)=>{const xx=x(r,t);return [xx,road?.08:ruralHeight(xx,z)-.06,z];};
