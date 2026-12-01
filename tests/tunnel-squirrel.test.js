@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {planTunnelSquirrel,tryTunnelSquirrel,SQUIRREL_MAX_ELIGIBLE_ATTEMPTS,tunnelSquirrelPose,drawTunnelSquirrel,groundAt} from '../src/world.js';
+import {planTunnelSquirrel,tryTunnelSquirrel,inspectTunnelSquirrel,squirrelZonePoints,drawTunnelSquirrelZone,squirrelDiagnosticText,SQUIRREL_RADIUS,SQUIRREL_MAX_ELIGIBLE_ATTEMPTS,tunnelSquirrelPose,drawTunnelSquirrel,groundAt} from '../src/world.js';
 import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from '../src/biomes.js';
 import {tunnelId,TUNNEL_REWARD} from '../src/tunnel-challenge.js';
 import {BaseballGame} from '../src/game.js';
@@ -96,4 +96,29 @@ test('premium squirrel atlas is cached and includes independent run, sniff, grip
  const grip=tunnelSquirrelPose(p,p.approach+1.5);assert.ok(grip.lift>0);
  const carry=tunnelSquirrelPose(p,p.approach+p.pickup+.2);assert.equal(carry.stage,'escape');assert.equal(carry.lift,1);
  assert.ok(p.pickup>1.5);assert.equal(tunnelSquirrelPose(p,p.total).done,true);
+});
+
+test('visible semicircle has exactly the same 30 m radius as the eligibility check on both sides',()=>{
+ for(const side of [-1,1]){
+  const b=sample(side),edge=WORLD_CENTER_X+side*WORLD_HALF_WIDTH,pts=squirrelZonePoints(665,side);
+  assert.equal(pts.length,37);
+  for(const p of pts){assert.ok(Math.abs(Math.hypot(p.x-edge,p.z-665)-SQUIRREL_RADIUS)<1e-8);assert.ok((p.x-edge)*side<1e-8);assert.ok(p.y>groundAt(p.x,p.z).y);}
+  const draws=[];drawTunnelSquirrelZone({box(...args){draws.push(args)}},665,side);assert.equal(draws.length,36);
+  const outside={...b,x:edge-side*30.01};outside.y=groundAt(outside.x,outside.z).y+1.45;
+  assert.equal(inspectTunnelSquirrel(outside).reason,'outside');
+  const inside={...b,x:edge-side*29.99};inside.y=groundAt(inside.x,inside.z).y+1.45;
+  assert.ok(inspectTunnelSquirrel(inside).distance<SQUIRREL_RADIUS);
+  assert.equal(inspectTunnelSquirrel(b,[tunnelId(665,side)]).reason,'completed');
+ }
+});
+test('diagnostic reports the actual single draw and persistent eligible attempt count',()=>{
+ const b=sample(),save=initialSave();let d,calls=0;
+ const report=x=>{d=x;};
+ assert.equal(tryTunnelSquirrel(b,save,()=>{calls++;return .99},report),null);
+ assert.equal(calls,1);assert.equal(d.reason,'miss');assert.equal(d.attempt,1);assert.equal(d.remaining,9);
+ assert.match(squirrelDiagnosticText(d),/SÍ.*INTENTO 1\/10/);
+ assert.equal(tryTunnelSquirrel({...b,x:0},save,()=>{throw Error('no draw')},report),null);
+ assert.equal(d.reason,'outside');assert.equal(save.squirrelMisses,1);assert.match(squirrelDiagnosticText(d),/NO.*FUERA/);
+ save.squirrelMisses=9;assert.ok(tryTunnelSquirrel(b,save,()=>.99,report));assert.equal(d.reason,'found');assert.equal(d.attempt,10);assert.equal(save.squirrelMisses,0);
+ assert.match(squirrelDiagnosticText(d),/¡ARDILLA!/);
 });

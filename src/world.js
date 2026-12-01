@@ -1,8 +1,8 @@
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.139';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.140';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.139';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.139';
-import {lerp} from './engine.js?v=0.77.139';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.140';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.140';
+import {lerp} from './engine.js?v=0.77.140';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
@@ -23,7 +23,7 @@ function tree(r,x,z,h=7,seed=1){
  r.setMaterial?.('plain');
 }
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.139';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.140';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -848,7 +848,7 @@ export function orbitBoundaryFade(cam,ball,side,z,depth=32){
  return Math.abs(z-crossZ)<=64+depth/2||Math.abs(z-ball.z)<=48+depth/2;
 }
 // Paredes contextuales: x fijo ±300, transición de color y altura por smoothstep.
-export function drawSideBoundaries(r,viewZ,viewY=0,orbitView=null,completedTunnels=null){
+export function drawSideBoundaries(r,viewZ,viewY=0,orbitView=null,completedTunnels=null,viewX=0){
  const coverage=terrainCoverage(viewZ,viewY);
  const first=Math.floor((viewZ-coverage.behind-50)/32);
  const last=Math.ceil((viewZ+coverage.ahead+50)/32);
@@ -880,7 +880,12 @@ export function drawSideBoundaries(r,viewZ,viewY=0,orbitView=null,completedTunne
  }
  for(const roadZ of ROAD_CENTERS)if(roadZ>=first*32-32&&roadZ<=last*32+64)for(const side of [-1,1]){
   drawRoadTunnel(r,roadZ,side,!!orbitView&&orbitBoundaryFade(orbitView.cam,orbitView.ball,side,roadZ,28));
-  if(completedTunnels)drawTunnelMarker(r,roadZ,side,completedTunnels.includes(tunnelId(roadZ,side)));
+  if(completedTunnels){
+   const done=completedTunnels.includes(tunnelId(roadZ,side));
+   drawTunnelMarker(r,roadZ,side,done);
+   if(!done&&Math.abs(roadZ-viewZ)<=coverage.detail+45&&Math.abs(WORLD_CENTER_X+side*WORLD_HALF_WIDTH-viewX)<=coverage.detail+60)
+    drawTunnelSquirrelZone(r,roadZ,side);
+  }
  }
  r.setLayer?.('opaque');r.setMaterial?.('plain');
 }
@@ -1252,7 +1257,7 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
  }
  if(Math.abs(viewZ-FOUNTAIN.z)<coverage.detail+160){drawFountain(r,time);drawChampionStatue(r);}
  drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree,time);
- drawSideBoundaries(r,viewZ,viewY,orbitView,completedTunnels);
+ drawSideBoundaries(r,viewZ,viewY,orbitView,completedTunnels,viewX);
  // Una vista al horizonte no tiene por qué cargar el mundo completo.
 }
 function sky(r,camZ,camX,camY){if(camY>240) return;for(let i=0;i<11;i++){const z=camZ-230+((i*107+700)%900),x=camX+((i*193)%800)-400,y=100+(i%4)*22;const a=12+(i%3)*8;r.ball(x,y,z,a,'#f5faff');r.ball(x+10,y+3,z-3,a*.72,'#ffffff');r.ball(x-12,y-2,z+2,a*.85,'#e7f6ff')}}
@@ -1442,44 +1447,77 @@ export function drawBaseball(r,x,y,z,spin=0){
 // A rare, cosmetic assist at the end of a shot. The nearest physical portal
 // determines eligibility; a green portal never triggers a squirrel.
 export const SQUIRREL_RADIUS=30,SQUIRREL_CHANCE=.10,SQUIRREL_MAX_ELIGIBLE_ATTEMPTS=10;
-export function planTunnelSquirrel(ball,completed=[],random=Math.random){
- if(!ball||![ball.x,ball.y,ball.z].every(Number.isFinite)||ball.tunnelEntry||ball.waterState||ball.shapeRest)return null;
- const land=groundAt(ball.x,ball.z);
- if(['water','swamp','puddle'].includes(land.type)||Math.abs(ball.y-1.45-land.y)>.15)return null;
+export function squirrelTunnelMouth(roadZ,side){
+ return {id:tunnelId(roadZ,side),roadZ,side,edge:WORLD_CENTER_X+side*WORLD_HALF_WIDTH};
+}
+export function squirrelZonePoints(roadZ,side,segments=36){
+ const {edge}=squirrelTunnelMouth(roadZ,side);
+ return Array.from({length:segments+1},(_,i)=>{
+  const angle=-Math.PI/2+Math.PI*i/segments;
+  const x=edge-side*SQUIRREL_RADIUS*Math.cos(angle),z=roadZ+SQUIRREL_RADIUS*Math.sin(angle);
+  return {x,z,y:groundAt(x,z).y+.20};
+ });
+}
+export function drawTunnelSquirrelZone(r,roadZ,side){
+ const pts=squirrelZonePoints(roadZ,side);
+ r.setLayer?.('opaque');r.setMaterial?.('plain');
+ for(let i=1;i<pts.length;i++){
+  const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,dy=b.y-a.y,run=Math.hypot(dx,dz);
+  r.box((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,.72,.10,Math.hypot(run,dy)+.06,'#ffb82e',Math.atan2(dx,dz),-Math.atan2(dy,run),0,'plain');
+ }
+}
+export function inspectTunnelSquirrel(ball,completed=[]){
+ if(!ball||![ball.x,ball.y,ball.z].every(Number.isFinite))return {eligible:false,reason:'invalid',distance:null};
  let nearest=null;
  for(const roadZ of ROAD_CENTERS)for(const side of [-1,1]){
-  const edge=WORLD_CENTER_X+side*WORLD_HALF_WIDTH,distance=Math.hypot(ball.x-edge,ball.z-roadZ);
-  if(!nearest||distance<nearest.distance)nearest={id:tunnelId(roadZ,side),roadZ,side,edge,distance};
+  const mouth=squirrelTunnelMouth(roadZ,side),distance=Math.hypot(ball.x-mouth.edge,ball.z-roadZ);
+  if(!nearest||distance<nearest.distance)nearest={...mouth,distance};
  }
- if(!nearest||nearest.distance>SQUIRREL_RADIUS||completed.includes(nearest.id))return null;
+ const status=(reason,eligible=false)=>({...nearest,eligible,reason});
+ if(ball.tunnelEntry)return status('direct');
+ if(!nearest||nearest.distance>SQUIRREL_RADIUS)return status('outside');
+ if(completed.includes(nearest.id))return status('completed');
+ const land=groundAt(ball.x,ball.z);
+ if(ball.waterState||['water','swamp','puddle'].includes(land.type))return status('water');
+ if(ball.shapeRest||Math.abs(ball.y-1.45-land.y)>.15)return status('not-ground');
  const {edge,side,roadZ}=nearest,inside={x:edge-side*1.6,y:1.45,z:roadZ},end={x:ball.x,y:ball.y,z:ball.z};
- // Walk only over connected dry ground; do not enter buildings or jump over
- // barriers merely to award a bonus.
  for(let i=0;i<=Math.ceil(nearest.distance);i++){
   const t=i/Math.max(1,Math.ceil(nearest.distance)),x=inside.x+(end.x-inside.x)*t,z=inside.z+(end.z-inside.z)*t;
   const ground=groundAt(x,z),p={x,y:ground.y+1.45,z};
-  if(['water','swamp','puddle'].includes(ground.type)||Math.abs(surfaceBelowBall(p).y-ground.y)>.12)return null;
+  if(['water','swamp','puddle'].includes(ground.type))return status('path-water');
+  if(Math.abs(surfaceBelowBall(p).y-ground.y)>.12)return status('blocked');
  }
- if(traceBuildingCollision(inside,end,.8)||traceFarSolidCollision(inside,end,.8)||traceChampionStatueCollision(inside,end,.8)||traceFountainCollision(inside,end,.8))return null;
- if(!(random()<SQUIRREL_CHANCE))return null;
- const portal={x:edge+side*2,y:1.45,z:roadZ};
+ if(traceBuildingCollision(inside,end,.8)||traceFarSolidCollision(inside,end,.8)||traceChampionStatueCollision(inside,end,.8)||traceFountainCollision(inside,end,.8))return status('blocked');
+ return status('eligible',true);
+}
+export function planTunnelSquirrel(ball,completed=[],random=Math.random,report=()=>{}){
+ const check=inspectTunnelSquirrel(ball,completed);
+ if(!check.eligible){report(check);return null;}
+ if(!(random()<SQUIRREL_CHANCE)){report({...check,reason:'miss'});return null;}
+ report({...check,reason:'found'});
+ const {edge,side,roadZ}=check,portal={x:edge+side*2,y:1.45,z:roadZ},end={x:ball.x,y:ball.y,z:ball.z};
  const length=Math.hypot(portal.x-end.x,portal.z-end.z);
  const approach=Math.max(.65,length/12),pickup=1.85,carry=Math.max(.8,length/17);
- return {...nearest,portal,landing:end,elapsed:0,approach,pickup,carry,total:approach+pickup+carry};
+ return {...check,portal,landing:end,elapsed:0,approach,pickup,carry,total:approach+pickup+carry};
 }
-// Count only reachable, uncompleted tunnels. Keep the 10% base draw,
- // but guarantee the tenth eligible attempt after nine consecutive misses.
- // Persist the streak with the shot, not with frames or playback speed.
- export function tryTunnelSquirrel(ball,save,random=Math.random){
-  const misses=Number.isSafeInteger(save?.squirrelMisses)?Math.max(0,Math.min(SQUIRREL_MAX_ELIGIBLE_ATTEMPTS-1,save.squirrelMisses)):0;
-  let eligible=false;
-  const plan=planTunnelSquirrel(ball,save?.completedTunnels||[],()=>{
-   eligible=true;const roll=random();
-   return misses>=SQUIRREL_MAX_ELIGIBLE_ATTEMPTS-1?0:roll;
-  });
-  if(eligible&&save)save.squirrelMisses=plan?0:Math.min(SQUIRREL_MAX_ELIGIBLE_ATTEMPTS-1,misses+1);
-  return plan;
- }
+export function tryTunnelSquirrel(ball,save,random=Math.random,report=()=>{}){
+ const misses=Number.isSafeInteger(save?.squirrelMisses)?Math.max(0,Math.min(SQUIRREL_MAX_ELIGIBLE_ATTEMPTS-1,save.squirrelMisses)):0;
+ let diagnostic=null;
+ const plan=planTunnelSquirrel(ball,save?.completedTunnels||[],()=>{
+  const roll=random();return misses>=SQUIRREL_MAX_ELIGIBLE_ATTEMPTS-1?0:roll;
+ },check=>{diagnostic=check;});
+ if(diagnostic?.eligible&&save)save.squirrelMisses=plan?0:Math.min(SQUIRREL_MAX_ELIGIBLE_ATTEMPTS-1,misses+1);
+ if(diagnostic)report({...diagnostic,attempt:diagnostic.eligible?misses+1:null,remaining:diagnostic.eligible&&!plan?SQUIRREL_MAX_ELIGIBLE_ATTEMPTS-misses-1:null});
+ return plan;
+}
+export function squirrelDiagnosticText(d){
+ if(!d)return '';
+ const distance=Number.isFinite(d.distance)?d.distance.toFixed(1).replace('.',',')+' m':'—';
+ const reasons={outside:'FUERA DE 30 M',completed:'TÚNEL VERDE',water:'PELOTA EN AGUA','not-ground':'NO ESTÁ EN EL SUELO','path-water':'CAMINO CON AGUA',blocked:'CAMINO BLOQUEADO',direct:'TÚNEL ALCANZADO',invalid:'POSICIÓN NO VÁLIDA'};
+ if(d.reason==='found')return 'ZONA ARDILLA: SÍ · '+distance+' · ¡ARDILLA!';
+ if(d.reason==='miss')return 'ZONA ARDILLA: SÍ · '+distance+' · INTENTO '+d.attempt+'/10 · SIN SUERTE';
+ return 'ZONA ARDILLA: NO · '+distance+' · '+(reasons[d.reason]||'NO VÁLIDO');
+}
 // Cinematic sequence: run out, investigate without moving the ball,
  // lift it, turn around and sprint into the real tunnel.
  export function tunnelSquirrelPose(plan,elapsed=plan.elapsed){
