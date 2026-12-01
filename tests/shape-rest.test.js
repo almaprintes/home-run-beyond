@@ -42,7 +42,7 @@ test('gravity pose animates smoothly then stops; the actual game waits for it',(
 });
 
 test('gravity settling changes speed with centre-of-mass drop, with gentle endpoints',()=>{
- for(const kind of Object.keys(REST_CENTRES)){
+ for(const kind of Object.keys(REST_CENTRES).filter(k=>k!=='nut')){
   for(const reference of [0,.22,.29,.8]){
    const p=planBallRest(kind,q,equipmentSupport,[0,1,0],reference);
    assert.ok(p.maxRate<=REST_MAX_RATE+1e-10);

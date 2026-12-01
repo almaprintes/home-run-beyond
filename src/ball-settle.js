@@ -22,7 +22,24 @@ function axes(normal){
 // Follow a descending path in support height, from the last visible pose.
 // Search in all tangent directions, including exact unstable equilibria.
 // Do not force a global preferred face: different rolls can rest differently.
-export function planBallRest(kind,orientation,support,normal=[0,1,0],rollingRate=0){
+// A heavy hex nut must finish on a broad face, not balance on a side.
+ // Accelerate into the ground and dissipate the remaining rotation on impact.
+ export function planNutRest(orientation,support,normal=[0,1,0]){
+ const up=norm(normal),start=norm(orientation),face=rotateQuaternion(start,[0,1,0]);
+ const sign=dot(face,up)>=0?1:-1,from=face.map(v=>v*sign);
+ const total=Math.acos(Math.max(-1,Math.min(1,dot(from,up))));
+ const end=total<1e-8?start:turned(start,cross(from,up),total);
+ const energy=restEnergy('nut',end,support,up);
+ if(total<1e-8)return {path:[{q:end,angle:0}],total:0,elapsed:0,timeline:[{angle:0,time:0,speed:0}],duration:.01,maxRate:0,energy,normal:up,hardLanding:true};
+ // A short, accelerating tip with a non-zero contact speed: no ease-out.
+ const duration=Math.max(.055,Math.min(.30,Math.sqrt(2*total/36)));
+ const impactRate=2*total/duration;
+ return {path:[{q:start,angle:0},{q:end,angle:total}],total,elapsed:0,
+  timeline:[{angle:0,time:0,speed:0},{angle:total,time:duration,speed:impactRate}],
+  duration,maxRate:impactRate,energy,normal:up,hardLanding:true};
+ }
+ export function planBallRest(kind,orientation,support,normal=[0,1,0],rollingRate=0){
+ if(kind==='nut')return planNutRest(orientation,support,normal);
  const up=norm(normal),directions=axes(up),start=norm(orientation),path=[{q:start,angle:0}];
  let q=start,energy=restEnergy(kind,q,support,up),total=0;
  for(const step of [.16,.045,.012,.003,.0008]){

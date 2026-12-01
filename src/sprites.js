@@ -1,17 +1,17 @@
 import {shadeBowling} from './bowling-volume.js?v=0.77.109';
 import {shadeFootball} from './football-volume.js?v=0.77.104';
 import {shadePirateSkull,skullVisibleRadius,skullSupport} from './pirate-skull.js?v=0.77.105';
-import {ballShapeProfile} from './ball-shapes.js?v=0.77.130';
+import {ballShapeProfile} from './ball-shapes.js?v=0.77.131';
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
-import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawPerfectFocus} from './perfect-focus.js?v=0.77.130';
-import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.130';
+import {pitchBallSpin,rotateQuaternion} from './ball-spin.js?v=0.77.88';
+import {drawPerfectFocus} from './perfect-focus.js?v=0.77.131';
+import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.131';
 import {GULL_ATLAS,GULL_CELL,visibleGulls,gullFrame} from './gulls.js?v=0.77.88';
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.130';
-import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes} from './world.js?v=0.77.130';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.131';
+import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes} from './world.js?v=0.77.131';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
-import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.130';
-import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.130';
+import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.131';
+import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.131';
 
 
 // Recortes 2.5D tomados de las tres láminas aprobadas. No hay re-render ni
@@ -416,7 +416,19 @@ export function equipmentSupport(kind,up){
  if(kind==='saturn')return Math.max(.59,.96*radial+.025*Math.abs(y));
  throw Error('Missing support geometry for '+kind);
 }
-export function equipmentVisibleRadius(kind,spin,camera,target){
+// Place the rendered solid's lowest world-space support on the ground.
+ // Screen-bottom anchoring is incorrect for a flat object seen from above.
+ export function nutGroundedScreenY(centerY,groundY,diameter,clearance,spin,camera,target,normal=[0,1,0]){
+ if(![centerY,groundY,diameter,clearance].every(Number.isFinite)||clearance<-.18||clearance>=2.9)return centerY;
+ const q=spin?.visualOrientation||spin?.orientation||[0,0,0,1];
+ const local=rotateQuaternion([-q[0],-q[1],-q[2],q[3]],normal);
+ const h=equipmentSupport('nut',local)/Math.max(.25,normal[1]);
+ const cameraUp=lookAt(camera,target)[5];
+ const grounded=groundY-diameter/2.14*h*cameraUp;
+ const t=Math.max(0,Math.min(1,(clearance-.12)/2.78)),weight=1-t*t*(3-2*t);
+ return centerY+(grounded-centerY)*weight;
+ }
+ export function equipmentVisibleRadius(kind,spin,camera,target){
  const [,up]=pumpkinView(spin,camera,target);return equipmentSupport(kind,up)/2.14;
 }
 function pumpkinView(spin,camera,target){
@@ -984,11 +996,13 @@ export class BatterSprites{
     const visibleRadius=ballShapeProfile(item).renderMode==='volume'?equipmentVisibleRadius(item.design,b.spin,camera,target):item.design==='baseball'||['playa','naranja','arcoiris','tenis','disco'].includes(item.id)?.5:.47;
     const support=!(game.state==='squirrel'&&b.squirrelPlan?.elapsed>=b.squirrelPlan?.approach)&&!b.waterState&&clearance>=-.18&&clearance<2.9
      ?projectToScreen(camera,target,[b.x,Math.max(surface.y,b.y-1.45),b.z],width,height,zoom):null;
-    const visualY=support?ballGroundedScreenY(p.y,support.y,size,clearance,bounce,visibleRadius):p.y;
-    const drawnY=departureSize===size?visualY:(support?ballGroundedScreenY(p.y,support.y,departureSize,clearance,bounce,visibleRadius):p.y);
+    const groundedY=diameter=>!support?p.y:item.design==='nut'
+     ?nutGroundedScreenY(p.y,support.y,diameter,clearance,b.spin,camera,target,b.shapeRest?.normal||b.nutRestNormal||[0,1,0])
+     :ballGroundedScreenY(p.y,support.y,diameter,clearance,bounce,visibleRadius);
+    const visualY=groundedY(size),drawnY=departureSize===size?visualY:groundedY(departureSize);
     const shadow=projectToScreen(camera,target,[b.x,surface.y+.08,b.z],width,height,zoom);
     if(shadow&&!b.waterState&&!riverValleyObscuresPoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&!farSolidObscuresPoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&!championStatueObscuresPoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&!stadiumContainersObscurePoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&shadow.x>-80&&shadow.x<width+80&&shadow.y>-80&&shadow.y<height+80){
-     const altitude=Math.max(0,b.y-surface.y);
+     const altitude=item.design==='nut'?Math.max(0,clearance):Math.max(0,b.y-surface.y);
      ctx.save();
      ctx.globalAlpha=ballShadowOpacity(altitude);
      ctx.fillStyle=surface.type==='water'||surface.type==='swamp'||surface.type==='puddle'?'#d4f4e7':'#071820';

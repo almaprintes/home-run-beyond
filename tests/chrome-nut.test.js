@@ -5,8 +5,8 @@ import {cosmeticItem,EQUIPMENT_PACKS,equipmentBonuses,activeEquipmentPack} from 
 import {initialSave,equipPack,settleShot} from '../src/logic.js';
 import {discoveryRegion,DISCOVERY_RULES} from '../src/discoveries.js';
 import {ballShapeProfile} from '../src/ball-shapes.js';
-import {equipmentSupport,shadeSolidEquipment} from '../src/sprites.js';
-import {planBallRest,restEnergy} from '../src/ball-settle.js';
+import {equipmentSupport,shadeSolidEquipment,nutGroundedScreenY} from '../src/sprites.js';
+import {planBallRest,restEnergy,restTravel} from '../src/ball-settle.js';
 import {bakedAssetUrl} from '../src/baked-assets.js';
 test('chrome nut is a real approved transparent asset with a solid metal body and a through hole',()=>{
  const a=readFileSync(new URL('../assets/approved/balls/tuerca.webp',import.meta.url));
@@ -39,4 +39,35 @@ test('plumber set grants urban bonuses only for owned and equipped items; ordina
  assert.equal(urban.nutBonusCoins,64);assert.equal(urban.packBonusCoins,96);assert.equal(urban.glassDeduction,4);assert.equal(urban.coins,1956);
  s.equipped='classic';assert.equal(activeEquipmentPack(s),null);
  assert.equal(settleShot(s,1000,{urbanHit:true}).coins,810);
+});
+
+import {BaseballGame} from '../src/game.js';
+import {rotateQuaternion,initBallSpin,spinQuaternion} from '../src/ball-spin.js';
+import {lookAt} from '../src/engine.js';
+test('heavy nut always slams onto a broad face, even from exact edge balance',()=>{
+ for(const normal of [[0,1,0],[.12,Math.sqrt(1-.12**2),0]])for(const angle of [0,.02,.4,Math.PI/2,2.1,Math.PI]){
+  const holder={orientation:[0,0,0,1]};spinQuaternion(holder,[1,0,0],angle);
+  const p=planBallRest('nut',holder.orientation,equipmentSupport,normal),q=p.path.at(-1).q;
+  const face=rotateQuaternion(q,[0,1,0]);assert.ok(Math.abs(face.reduce((sum,v,i)=>sum+v*normal[i],0))>1-1e-8);
+  assert.ok(p.duration<=.30);
+  if(p.total>1e-8){assert.ok(restTravel(p,p.duration*.5)<p.total*.30);assert.ok(restTravel(p,p.duration)-restTravel(p,p.duration*.9)>p.total*.17);assert.ok(p.timeline.at(-1).speed>0);}
+ }
+ const g=Object.create(BaseballGame.prototype),ball={x:0,y:1.45,z:80,vx:0,vy:0,vz:0,bounces:0};
+ initBallSpin(ball);ball.spin.visualOrientation=[Math.SQRT1_2,0,0,Math.SQRT1_2];
+ const sounds=[];Object.assign(g,{state:'flight',ball,save:{equippedBall:'tuerca'},simElapsed:0,audio:{impact(...a){sounds.push(a)}},finishShot(){this.state='rest'}});
+ g.simulateStep(1/120);assert.ok(ball.shapeRest?.hardLanding);
+ for(let i=0;i<42&&g.state==='flight';i++)g.simulateStep(1/120);
+ assert.equal(g.state,'rest');assert.equal(ball.z,80);assert.equal(ball.y,1.45);
+ assert.equal(sounds.filter(a=>a[0]==='metal').length,1);assert.equal(ball.spin.visualRate,0);
+ assert.ok(Math.abs(rotateQuaternion(ball.spin.orientation,[0,1,0])[1])>1-1e-8);
+});
+test('flat nut is placed at its true support height rather than floating over its shadow',()=>{
+ const spin={orientation:[0,0,0,1]},target=[0,0,0];
+ for(const camera of [[0,20,30],[0,60,.01],[30,10,-10]]){
+  const y=nutGroundedScreenY(60,100,44,0,spin,camera,target);
+  assert.ok(Math.abs(y-(100-44/2.14*.34*lookAt(camera,target)[5]))<1e-8);
+  const side={orientation:[Math.SQRT1_2,0,0,Math.SQRT1_2]};
+  assert.ok(nutGroundedScreenY(60,100,44,0,side,camera,target)<y);
+  assert.equal(nutGroundedScreenY(60,100,44,5,spin,camera,target),60);
+ }
 });
