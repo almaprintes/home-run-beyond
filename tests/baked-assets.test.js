@@ -396,3 +396,14 @@ test('swordfish uses distinctive sculpted artwork and preserves the price and gr
  assert.match(generator,/if item\["id"\]=="pezespada":return swordfish_bat\(\)/);
  assert.equal(BAT_CATALOG.find(x=>x.id==='pezespada').price,9700);
 });
+
+test('polished titanium has a unique baked metallic finish and unchanged catalog price',()=>{
+ const uri=bakedAssetUrl('bat','titanio');
+ assert.match(uri,/titanio\.webp\?v=0\.77\.124$/);
+ assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('bat','classic')));
+ assert.ok(statSync(abs(uri)).size>2000);
+ const generator=readFileSync(new URL('../tools/build_cosmetics.py',import.meta.url),'utf8');
+ assert.match(generator,/def titanium_bat\(\):/);
+ assert.match(generator,/if item\["id"\]=="titanio":return titanium_bat\(\)/);
+ assert.equal(BAT_CATALOG.find(x=>x.id==='titanio').price,2600);
+});

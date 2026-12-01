@@ -420,7 +420,72 @@ def swordfish_bat():
     line([(66,49),(66,66)],(132,163,175,255),2)
     return img.resize((320,116),Image.Resampling.LANCZOS)
 
+def titanium_bat():
+    """Polished titanium cylinder, reflected studio strips and machined end cap.
+    Preserve the weapon's established 320x116 dimensions and hand anchor."""
+    S=4
+    img=Image.new("RGBA",(320*S,116*S))
+    d=ImageDraw.Draw(img)
+    def line(points,color,width):
+        d.line([(round(x*S),round(y*S)) for x,y in points],fill=color,width=max(1,round(width*S)),joint="curve")
+    def ellipse(box,color):
+        d.ellipse(tuple(round(v*S) for v in box),fill=color)
+    nodes=[(62,8),(75,9),(100,11),(130,15),(165,19),(205,23),(270,25),(292,25),(300,23),(305,17),(307,0)]
+    def shape(x):
+        for (a,ra),(b,rb) in zip(nodes,nodes[1:]):
+            if a<=x<=b:
+                t=(x-a)/(b-a)
+                t=t*t*(3-2*t)
+                return ra+(rb-ra)*t
+        return 0
+    px=img.load()
+    # Broad bands of light and dark simulate a curved mirror-polished surface.
+    stops=[(-1,(38,55,72)),(-.88,(85,113,138)),(-.68,(207,226,240)),(-.48,(250,253,255)),(-.32,(140,169,192)),(-.08,(69,89,108)),(.13,(115,143,164)),(.34,(225,240,248)),(.58,(172,197,213)),(.78,(78,100,119)),(1,(29,43,58))]
+    for xx in range(62*S,307*S):
+        x=xx/S
+        radius=shape(x)
+        for yy in range(max(0,int((57-radius)*S)),min(116*S,int((57+radius)*S)+1)):
+            q=(yy/S-57)/max(.01,radius)
+            if abs(q)>1:continue
+            reflect=q+.024*math.sin(x*.025)
+            col=stops[-1][1]
+            if reflect<=stops[0][0]:col=stops[0][1]
+            else:
+                for (a,ca),(b,cb) in zip(stops,stops[1:]):
+                    if a<=reflect<=b:
+                        u=(reflect-a)/(b-a)
+                        u=u*u*(3-2*u)
+                        col=tuple(v+(w-v)*u for v,w in zip(ca,cb))
+                        break
+            # Tiny longitudinal polishing grain and softened barrel ends.
+            grain=.75*math.sin(yy*.63)+.5*math.sin(xx*.17+yy*.31)
+            end=.80+.20*min(1,(x-62)/12,(307-x)/9)
+            # Fine turned grooves around the collar and machined end cap.
+            rings=0
+            for pos in (78,82,289,293):
+                rings+=math.exp(-((x-pos)/.65)**2)*.24
+            px[xx,yy]=tuple(max(0,min(255,round(v*end*(1-rings)+grain))) for v in col)+(255,)
+    # Short, subdued etched brand mark on the side of the barrel.
+    # These are integral metal details, not broad painted stripes.
+    for i,points in enumerate([[(211,60),(221,60)],[(216,60),(216,67)],[(224,60),(224,67)]]):
+        line(points,(54,77,97,255),.8)
+        line([(x,y+.8) for x,y in points],(160,186,205,255),.55)
+    # Black graphite/rubber grip, softly lit with spiral wrap.
+    for yy in range(47*S,68*S):
+        q=(yy/S-57.5)/10.5
+        lit=math.sqrt(max(0,1-q*q))
+        col=tuple(round(v+lit*w) for v,w in [(17,34),(23,37),(31,39)])
+        d.line([(18*S,yy),(70*S,yy)],fill=(*col,255))
+    ellipse((12,45,24,70),(33,46,57,255))
+    ellipse((14,47,22,68),(104,126,140,255))
+    for x in range(24,66,6):
+        line([(x,48),(x+4,66)],(17,26,34,255),1.2)
+        line([(x+1,49),(x+5,65)],(86,105,117,255),.65)
+    line([(70,49),(70,65)],(191,211,225,255),2)
+    return img.resize((320,116),Image.Resampling.LANCZOS)
+
 def draw_bat(item):
+    if item["id"]=="titanio":return titanium_bat()
     if item["id"]=="pezespada":return swordfish_bat()
     if item["id"]=="zanahoria":return carrot_bat()
     if item["id"]=="nova":return nova_bat()
