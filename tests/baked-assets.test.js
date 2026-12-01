@@ -18,20 +18,20 @@ function assertWebP(uri){
  assert.equal(buffer.toString('ascii',8,12),'WEBP',uri);
  return createHash('sha256').update(buffer).digest('hex');
 }
-test('412 imágenes WebP completas publicables, sin generación al renderizar ni overlays',()=>{
+test('413 imágenes WebP completas publicables, sin generación al renderizar ni overlays',()=>{
  const manifest=JSON.parse(readFileSync(abs('./assets/baked/manifest.json'),'utf8'));
- assert.equal(BAKED_ASSET_COUNT,412);
- assert.equal(manifest.counts.total,412);
+ assert.equal(BAKED_ASSET_COUNT,413);
+ assert.equal(manifest.counts.total,413);
  assert.equal(manifest.counts.outfitFrames,342);
  assert.equal(manifest.counts.uniformAlphaValidated,342);
  assert.equal(manifest.counts.bats,36);
- assert.equal(manifest.counts.balls,34);
- assert.equal(manifest.counts.ballsValidated,34);
+ assert.equal(manifest.counts.balls,35);
+ assert.equal(manifest.counts.ballsValidated,35);
  assert.equal(manifest.verified,true);
  assert.deepEqual(manifest.poses,OUTFIT_POSES);
  assert.equal(OUTFIT_CATALOG.length,34);
  assert.equal(BAT_CATALOG.length,36);
- assert.equal(BALL_CATALOG.length,34);
+ assert.equal(BALL_CATALOG.length,35);
  for(const item of OUTFIT_CATALOG){
   for(const pose of OUTFIT_POSES){
    assertWebP(bakedAssetUrl('outfit',item.id,pose));
@@ -123,7 +123,7 @@ test('el código de juego no usa las superposiciones rectangulares anteriores',(
  assert.match(sprite,/bakedAssetUrl\('outfit',outfit\.id,pose/);
  assert.match(game,/img\.src=bakedAssetUrl\(this\.shopSection,item\.id\)/);
  assert.match(wf,/python tools\/build_cosmetics\.py/);
- assert.match(assets,/BAKED_ASSET_COUNT=412/);
+ assert.match(assets,/BAKED_ASSET_COUNT=413/);
 });
 
 test('0.55: las anclas siguen la mano y la punta del bate de las cinco poses originales',()=>{
@@ -133,17 +133,17 @@ test('0.55: las anclas siguen la mano y la punta del bate de las cinco poses ori
  assert.match(generator,/BAT_FRAME_MASKS/);assert.doesNotMatch(generator,/wood_tone=/);
 });
 
-test('las 104 vistas previas son archivos únicos del catálogo, sin emoji sustituto',()=>{
+test('las 105 vistas previas son archivos únicos del catálogo, sin emoji sustituto',()=>{
  const entries=[...BAT_CATALOG.map(item=>['bat',item]),...OUTFIT_CATALOG.map(item=>['outfit',item]),...BALL_CATALOG.map(item=>['ball',item])];
- assert.equal(entries.length,104);
+ assert.equal(entries.length,105);
  const urls=entries.map(([category,item])=>bakedAssetUrl(category,item.id));
- assert.equal(new Set(urls).size,104);
+ assert.equal(new Set(urls).size,105);
  urls.forEach(assertWebP);
  const game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
  assert.match(game,/img\.onload=\(\)=>\{img\.hidden=false;status\.hidden=true\}/);
  assert.doesNotMatch(game,/preview\.textContent=item\.emoji/);
  const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
- assert.match(sw,/previews\.length!==104/);
+ assert.match(sw,/previews\.length!==105/);
  const workflow=readFileSync(new URL('../.github/workflows/pages.yml',import.meta.url),'utf8');
  assert.match(workflow,/git add assets\/baked/);
 });

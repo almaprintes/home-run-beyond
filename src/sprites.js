@@ -1,17 +1,17 @@
 import {shadeBowling} from './bowling-volume.js?v=0.77.109';
 import {shadeFootball} from './football-volume.js?v=0.77.104';
 import {shadePirateSkull,skullVisibleRadius,skullSupport} from './pirate-skull.js?v=0.77.105';
-import {ballShapeProfile} from './ball-shapes.js?v=0.77.99';
+import {ballShapeProfile} from './ball-shapes.js?v=0.77.127';
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawPerfectFocus} from './perfect-focus.js?v=0.77.126';
-import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.126';
+import {drawPerfectFocus} from './perfect-focus.js?v=0.77.127';
+import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.127';
 import {GULL_ATLAS,GULL_CELL,visibleGulls,gullFrame} from './gulls.js?v=0.77.88';
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.126';
-import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes} from './world.js?v=0.77.126';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.127';
+import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes} from './world.js?v=0.77.127';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
-import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.126';
-import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.126';
+import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.127';
+import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.127';
 
 
 // Recortes 2.5D tomados de las tres láminas aprobadas. No hay re-render ni
@@ -394,10 +394,21 @@ const CRYSTAL_VERTICES=[];
 for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i!==j)for(const a of [-1,1])for(const b of [-1,1]){
  const p=[0,0,0];p[i]=a*.67;p[j]=b*.41;CRYSTAL_VERTICES.push(p);
 }
+// Hexagonal solid with chamfered ends. The through-bore is subtracted in the raycast.
+const NUT_PLANES=[],NUT_VERTICES=[];
+for(let i=0;i<6;i++){
+ const a=i*Math.PI/3,n=[Math.cos(a),0,Math.sin(a)];
+ NUT_PLANES.push([n,.82,0]);
+ for(const side of [-1,1])NUT_PLANES.push([[n[0],side,n[2]],1.06,2]);
+ const angle=a+Math.PI/6;
+ for(const side of [-1,1])for(const [ap,h] of [[.82,.24],[.72,.34]])NUT_VERTICES.push([ap/Math.cos(Math.PI/6)*Math.cos(angle),side*h,ap/Math.cos(Math.PI/6)*Math.sin(angle)]);
+}
+NUT_PLANES.push([[0,1,0],.34,1],[[0,-1,0],.34,1]);
 export function equipmentSupport(kind,up){
  if(kind==='skull')return skullSupport(up);
  if(LOBED_PARTS[kind])return Math.max(...LOBED_PARTS[kind].map(p=>Math.hypot(...p.axes.map((a,i)=>pumpkinDot(a,up)*p.r[i]))-pumpkinDot(p.c,up)));
  const [x,y,z]=up,radial=Math.hypot(x,z);
+ if(kind==='nut')return Math.max(...NUT_VERTICES.map(p=>-pumpkinDot(p,up)));
  if(kind==='puck')return .91*radial+.24*Math.abs(y);
  if(kind==='donut')return .59*radial+.29;
  if(kind==='dice')return .52*(Math.abs(x)+Math.abs(y)+Math.abs(z));
@@ -505,7 +516,7 @@ function shadeLobedVolume(spin,camera,target,output,size,kind){
 export function shadeSolidEquipment(spin,camera,target,output,size,kind){
  if(kind==='skull')return shadePirateSkull(spin,camera,target,output,size);
  if(LOBED_PARTS[kind])return shadeLobedVolume(spin,camera,target,output,size,kind);
- if(!['puck','donut','dice','crystal','saturn'].includes(kind))throw Error('Missing volumetric geometry for '+kind);
+ if(!['puck','donut','dice','crystal','saturn','nut'].includes(kind))throw Error('Missing volumetric geometry for '+kind);
  const view=lookAt(camera,target),q=spin?.visualOrientation||spin?.orientation||[0,0,0,1],inv=[-q[0],-q[1],-q[2],q[3]];
  const rot=(v,qq)=>{const [x,y,z,w]=qq,[a,b,c]=v,t=[2*(y*c-z*b),2*(z*a-x*c),2*(x*b-y*a)];return [a+w*t[0]+y*t[2]-z*t[1],b+w*t[1]+z*t[0]-x*t[2],c+w*t[2]+x*t[1]-y*t[0]]};
  const X=rot([view[0],view[4],view[8]],inv),Y=rot([view[1],view[5],view[9]],inv),Z=rot([view[2],view[6],view[10]],inv),d=Z.map(v=>-v);
@@ -544,6 +555,22 @@ export function shadeSolidEquipment(spin,camera,target,output,size,kind){
      if(Math.abs(o[1]+t*d[1])<=.025){const sign=r>.8?1:-1;set(t,norm([sign*(o[0]+t*d[0]),0,sign*(o[2]+t*d[2])]),1);}
     }
    }
+  }else if(kind==='nut'){
+   let near=-Infinity,far=Infinity,N=null,P=0;
+   for(const [n,b,p] of NUT_PLANES){
+    const den=pumpkinDot(n,d),gap=b-pumpkinDot(n,o);
+    if(Math.abs(den)<1e-8){if(gap<0){far=-Infinity;break;}continue;}
+    const t=gap/den;
+    if(den<0&&t>near){near=t;N=n;P=p;}else if(den>0)far=Math.min(far,t);
+   }
+   if(N&&near<=far&&near>=0){
+    const r=.39,x=o[0]+near*d[0],z=o[2]+near*d[2];
+    if(x*x+z*z>=r*r)set(near,norm(N),P);
+    else{
+     const A=d[0]**2+d[2]**2,B=o[0]*d[0]+o[2]*d[2],C=o[0]**2+o[2]**2-r*r,D=B*B-A*C;
+     if(A>1e-9&&D>=0){const t=(-B+Math.sqrt(D))/A;if(t>=near-1e-8&&t<=far)set(t,norm([-o[0]-t*d[0],0,-o[2]-t*d[2]]),3);}
+    }
+   }
   }else if(kind==='puck'){
    const h=.24,R=.91,A=d[0]**2+d[2]**2,B=2*(o[0]*d[0]+o[2]*d[2]),C=o[0]**2+o[2]**2-R*R,D=B*B-4*A*C;
    if(A>1e-9&&D>=0)for(const t of [(-B-Math.sqrt(D))/(2*A),(-B+Math.sqrt(D))/(2*A)]){const y=o[1]+t*d[1];if(Math.abs(y)<=h)set(t,norm([o[0]+t*d[0],0,o[2]+t*d[2]]),0);}
@@ -576,6 +603,14 @@ export function shadeSolidEquipment(spin,camera,target,output,size,kind){
   }else if(kind==='saturn'){
    const stripe=.92+.08*Math.sin(y*42),ring=.82+.18*Math.sin(Math.hypot(x,z)*110);
    rgb=(part===1?[238,220,171]:[219,193,142]).map(c=>c*light*(part===1?ring:stripe));
+  }else if(kind==='nut'){
+   // Chrome with broad studio reflection bands, thin bright bevels and darker threaded bore.
+   const rad=Math.hypot(x,z),world=rot([x,y,z],q),band=.5+.5*Math.sin(5.2*n[1]+3.1*world[0]-2.7*world[2]);
+   const shine=120*Math.max(0,-.35*n[0]+.65*n[1]+.67*n[2])**7;
+   const rim=part===1?Math.max(0,1-Math.abs(rad-.43)/.045)*65:part===2?55:0;
+   const thread=part===3?25*Math.cos(y*110-Math.atan2(z,x)*2):0;
+   const chrome=(part===3?68:96)+100*band+shine+rim+thread;
+   rgb=[chrome*.91,chrome*.98,chrome*1.07].map(c=>Math.min(255,c)/light);
   }else if(kind==='puck'){
    const rad=Math.hypot(x,z),angle=Math.atan2(z,x),mark=part===1&&Math.abs(rad-.53)<.018,grooves=part===0?.89+.11*Math.sin(angle*100):1;
    rgb=(mark?[110,118,126]:part===1?[62,67,73]:[44,48,53]).map(v=>v*grooves);

@@ -7,13 +7,13 @@ test('v0.50 evita mezclar versiones de CSS, JS, WebAudio y PWA en caché',()=>{
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
  const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(html,/style\.css\?v=0\.77\.126/);
- assert.match(html,/src\/main\.js\?v=0\.77\.126/);
- assert.match(main,/game\.js\?v=0\.77\.126/);
+ assert.match(html,/style\.css\?v=0\.77\.127/);
+ assert.match(html,/src\/main\.js\?v=0\.77\.127/);
+ assert.match(main,/game\.js\?v=0\.77\.127/);
  for(const src of ['main.js','logic.js','engine.js','game.js','world.js','sprites.js','traffic.js','discoveries.js','cosmetic-render.js','cosmetic-catalog.js','cosmetic-art.js','baked-assets.js','impact-fx.js','river-valley.js','ball-shapes.js','world-studio.js','perfect-focus.js','pirate-skull.js','tunnel-challenge.js','football-volume.js','ball-settle.js','bowling-volume.js','rural-roads.js']){
   const code=readFileSync(new URL('../src/'+src,import.meta.url),'utf8');
   for(const [,path] of code.matchAll(/from '(\.\/[^']+\.js(?:\?[^']+)?)'/g)){
-   assert.ok(path.endsWith(['./game.js','./sprites.js','./world.js','./world-studio.js','./impact-fx.js','./engine.js','./rural-roads.js','./cosmetic-art.js','./champion-statue.js','./perfect-focus.js','./logic.js','./discoveries.js','./cosmetic-catalog.js'].includes(path.split('?')[0])?'?v=0.77.126':path.startsWith('./baked-assets.js?')?'?v=0.77.126':path.startsWith('./bowling-volume.js?')?'?v=0.77.109':path.startsWith('./ball-settle.js?')?'?v=0.77.108':['./pirate-skull.js'].includes(path.split('?')[0])?'?v=0.77.105':['./football-volume.js'].includes(path.split('?')[0])?'?v=0.77.104':['./tunnel-challenge.js'].includes(path.split('?')[0])?'?v=0.77.102':path.startsWith('./ball-shapes.js?')?'?v=0.77.99':['./discoveries.js','./cosmetic-catalog.js'].includes(path.split('?')[0])?'?v=0.77.96':['./river-valley.js'].includes(path.split('?')[0])?'?v=0.77.126':'?v=0.77.88'),src+' importa módulo sin versión: '+path);
+   assert.ok(path.endsWith(['./game.js','./sprites.js','./world.js','./world-studio.js','./impact-fx.js','./engine.js','./rural-roads.js','./cosmetic-art.js','./champion-statue.js','./perfect-focus.js','./logic.js','./discoveries.js','./cosmetic-catalog.js','./ball-shapes.js','./ball-settle.js'].includes(path.split('?')[0])?'?v=0.77.127':path.startsWith('./baked-assets.js?')?'?v=0.77.127':path.startsWith('./bowling-volume.js?')?'?v=0.77.109':path.startsWith('./ball-settle.js?')?'?v=0.77.108':['./pirate-skull.js'].includes(path.split('?')[0])?'?v=0.77.105':['./football-volume.js'].includes(path.split('?')[0])?'?v=0.77.104':['./tunnel-challenge.js'].includes(path.split('?')[0])?'?v=0.77.102':path.startsWith('./ball-shapes.js?')?'?v=0.77.99':['./discoveries.js','./cosmetic-catalog.js'].includes(path.split('?')[0])?'?v=0.77.96':['./river-valley.js'].includes(path.split('?')[0])?'?v=0.77.127':'?v=0.77.88'),src+' importa módulo sin versión: '+path);
   }
  }
  assert.match(sw,/hrb-v77-20261125-baguette-art/);
@@ -23,12 +23,12 @@ test('v0.50 evita mezclar versiones de CSS, JS, WebAudio y PWA en caché',()=>{
  assert.match(sw,/\.\/assets\/strike\.mp3/);
  assert.match(sw,/\.\/src\/biomes\.js\?v=0\.77\.88/);
  assert.match(sw,/\.\/src\/cosmetic-render\.js\?v=0\.77\.88/);
- assert.match(sw,/\.\/src\/cosmetic-catalog\.js\?v=0\.77\.126/);
- assert.match(sw,/\.\/src\/cosmetic-art\.js\?v=0\.77\.126/);
- assert.match(sw,/\.\/src\/baked-assets\.js\?v=0\.77\.126/);
+ assert.match(sw,/\.\/src\/cosmetic-catalog\.js\?v=0\.77\.127/);
+ assert.match(sw,/\.\/src\/cosmetic-art\.js\?v=0\.77\.127/);
+ assert.match(sw,/\.\/src\/baked-assets\.js\?v=0\.77\.127/);
  assert.match(sw,/\.\/assets\/baked\/manifest\.json/);
  assert.match(sw,/\.\/src\/traffic\.js\?v=0\.77\.88/);
- assert.match(sw,/\.\/src\/discoveries\.js\?v=0\.77\.126/);
+ assert.match(sw,/\.\/src\/discoveries\.js\?v=0\.77\.127/);
  assert.doesNotMatch(sw,/assets\/traffic\//);
 });
 
@@ -83,7 +83,7 @@ test('sprites aprobados persisten durante apuntado, sin dibujar la flecha antigu
 });
 
  test('Baskonia name is identical in the versioned catalog and discovery',async()=>{
- const {OUTFIT_CATALOG}=await import('../src/cosmetic-catalog.js?v=0.77.126');
+ const {OUTFIT_CATALOG}=await import('../src/cosmetic-catalog.js?v=0.77.127');
  const item=OUTFIT_CATALOG.find(x=>x.id==='basket_rojo');
  assert.equal(item.name,'Baloncesto Baskonia');
  assert.equal(item.price,3800);

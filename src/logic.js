@@ -1,6 +1,6 @@
 import {TUNNEL_REWARD,sanitizeTunnels} from './tunnel-challenge.js?v=0.77.102';
-import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.126';
-import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.126';
+import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.127';
+import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.127';
 export const SAVE_KEY='hrb-v1-progress';
 export const MAX_LEVEL=10000;
 export const MULTIPLIER_MAX_LEVEL=51;
@@ -150,16 +150,21 @@ export const GULL_REWARD=1000;
 export const CAR_REWARD=50;
 export const GLASS_COST=2;
 export const GULL_ACHIEVEMENT='ENCUENTRO CON GAVIOTA';
-export function settleShot(save,distance,{gull=false,gulls=0,cars=0,glass=0,tunnels=[]}={}){
- const pack=activeEquipmentPack(save),meters=Math.max(0,Math.floor(distance)),reward=coinRewardBreakdown(meters,save.levels,equipmentBonuses(save).coins,pack?.bonus||0);
+export function settleShot(save,distance,{gull=false,gulls=0,cars=0,glass=0,tunnels=[],urbanHit=false}={}){
+ const pack=activeEquipmentPack(save),meters=Math.max(0,Math.floor(distance)),reward=coinRewardBreakdown(meters,save.levels,equipmentBonuses(save).coins,pack?.scope==='urban'?0:pack?.bonus||0);
  const gullCount=Math.max(gull===true?1:0,Number.isSafeInteger(gulls)?Math.min(27,Math.max(0,gulls)):0);
  const eventCoins=gullCount*GULL_REWARD;
  const carCount=Number.isSafeInteger(cars)?Math.max(0,Math.min(54,cars)):0;
  const known=sanitizeTunnels(save.completedTunnels),newTunnels=sanitizeTunnels(tunnels).filter(id=>!known.includes(id));
  save.completedTunnels=[...known,...newTunnels];
  const tunnelCoins=newTunnels.length*TUNNEL_REWARD;
- const carCoins=carCount*CAR_REWARD,gross=reward.total+eventCoins+carCoins+tunnelCoins;
+ const carCoins=carCount*CAR_REWARD;
  const glassCount=Number.isSafeInteger(glass)?Math.max(0,Math.min(Math.floor(Number.MAX_SAFE_INTEGER/GLASS_COST),glass)):0;
+ // Urban bonus applies once per qualifying shot to positive shot, vehicle and tunnel rewards; glass remains a penalty.
+ const urbanBase=(urbanHit||carCount||glassCount||newTunnels.length)?reward.total+carCoins+tunnelCoins:0;
+ const nutBonusCoins=save.equippedBall==='tuerca'&&save.ownedBalls?.includes('tuerca')?Math.floor(urbanBase*.08):0;
+ const urbanPackCoins=pack?.scope==='urban'?Math.floor(urbanBase*pack.bonus):0;
+ const gross=reward.total+eventCoins+carCoins+tunnelCoins+nutBonusCoins+urbanPackCoins;
  const glassCost=glassCount*GLASS_COST,glassDeduction=Math.min(gross,glassCost),total=gross-glassDeduction;
  if(eventCoins){
   save.achievements??=[];
@@ -169,7 +174,7 @@ export function settleShot(save,distance,{gull=false,gulls=0,cars=0,glass=0,tunn
  save.earnedCoins=Math.max(0,Math.floor(Number(save.earnedCoins)||0))+total;
  save.shots++;save.totalMeters+=meters;
  const record=meters>save.best;if(record)save.best=meters;
- return {meters,coins:total,baseCoins:reward.base,bonusCoins:reward.bonus,multiplier:reward.multiplier,record,...(pack?{packName:pack.name,packBonusCoins:reward.total-coinRewardBreakdown(meters,save.levels,equipmentBonuses(save).coins).total}:{}),...(eventCoins?{eventCoins,gullCount}: {}),...(carCoins?{carCoins,carCount}:{}),...(tunnelCoins?{tunnelCoins,tunnelCount:newTunnels.length}:{}),...(glassCount?{glassCount,glassCost,glassDeduction}:{})};
+ return {meters,coins:total,baseCoins:reward.base,bonusCoins:reward.bonus,multiplier:reward.multiplier,record,...(pack?{packName:pack.name,packBonusCoins:pack.scope==='urban'?urbanPackCoins:reward.total-coinRewardBreakdown(meters,save.levels,equipmentBonuses(save).coins).total}:{}),...(nutBonusCoins?{nutBonusCoins}:{}),...(eventCoins?{eventCoins,gullCount}: {}),...(carCoins?{carCoins,carCount}:{}),...(tunnelCoins?{tunnelCoins,tunnelCount:newTunnels.length}:{}),...(glassCount?{glassCount,glassCost,glassDeduction}:{})};
 }
 export const MILESTONES=[{at:100,label:'FUERA DEL ESTADIO'},{at:250,label:'PRIMER BARRIO'},{at:500,label:'SOBRE LA AUTOPISTA'},{at:1000,label:'UN KILÓMETRO'},{at:1650,label:'RÍO A LA VISTA'},{at:3000,label:'TRES KILÓMETROS'},{at:10000,label:'DIEZ KILÓMETROS'},{at:50000,label:'CINCUENTA KILÓMETROS'}];
 // Todos los cosméticos están en un catálogo versionado con diseño procedural.

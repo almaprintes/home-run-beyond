@@ -1,4 +1,4 @@
-// Catálogo de 104 cosméticos. Bonificaciones únicamente del equipo activo.
+// Catálogo de 105 cosméticos. Bonificaciones únicamente del equipo activo.
 // Cada entrada tiene un diseño visible y una identidad visual (no etiquetas vacías).
 // Campos: id|nombre|precio|diseño|color principal|acento|emblema
 export const RARITY_BONUSES=Object.freeze({
@@ -14,8 +14,9 @@ function parse(rows,category){
   if(!id||!name||!Number.isFinite(Number(price)))throw Error('Cosmético incorrecto: '+row);
   const p=Number(price);
   const rarity=p>=12000?'LEYENDA':p>=4200?'ÉPICO':p>=1500?'RARO':p>=500?'POCO COMÚN':'COMÚN';
-  const bonus=RARITY_BONUSES[rarity][category];
-  const label=category==='bat'?'velocidad de salida':category==='outfit'?'amplitud del punto dulce':'monedas por batazo';
+  const urban=category==='ball'&&id==='tuerca';
+  const bonus=urban?8:RARITY_BONUSES[rarity][category];
+  const label=urban?'monedas por impactos urbanos':category==='bat'?'velocidad de salida':category==='outfit'?'amplitud del punto dulce':'monedas por batazo';
   return Object.freeze({id,name,price:p,design,color,accent,emoji,rarity,bonus,
    description:bonus?'+'+bonus+'% '+label:'Sin bonificación · equipamiento básico'});
  });
@@ -131,10 +132,11 @@ caramelo|Caramelo redondo|9400|candy|#f980c0|#e8edfa|🍬
 cristal|Cristal encantado|12500|crystal|#8bd9ea|#e3ffff|💎
 futbol|Balón de fútbol|6800|soccer|#f6f5f0|#26323e|⚽
 calavera|Calavera pirata|6500|skull|#e9dfc6|#57483e|💀
+tuerca|Tuerca cromada|4800|nut|#c6d6e5|#71899d|🔩
 disco_hockey|Disco de hockey|4400|puck|#30343a|#9aa5ae|🏒
 `,'ball');
 export const ALL_COSMETIC_COUNT=BAT_CATALOG.length+OUTFIT_CATALOG.length+BALL_CATALOG.length;
-if(ALL_COSMETIC_COUNT!==104)throw Error('Se esperaban 104 cosméticos, hay '+ALL_COSMETIC_COUNT);
+if(ALL_COSMETIC_COUNT!==105)throw Error('Se esperaban 105 cosméticos, hay '+ALL_COSMETIC_COUNT);
 export function cosmeticItem(category,id){
  const list=category==='bat'?BAT_CATALOG:category==='outfit'?OUTFIT_CATALOG:category==='ball'?BALL_CATALOG:null;
  return list?.find(x=>x.id===id)||null;
@@ -143,13 +145,14 @@ export function cosmeticItem(category,id){
 // Never grant bonuses for inventory alone, or for an unowned equipped ID.
 export function equipmentBonuses(save){
  const active=(category,owned,id)=>Array.isArray(owned)&&owned.includes(id)?(cosmeticItem(category,id)?.bonus||0)/100:0;
- return {power:active('bat',save?.owned,save?.equipped),precision:active('outfit',save?.ownedOutfits,save?.equippedOutfit),coins:active('ball',save?.ownedBalls,save?.equippedBall)};
+ return {power:active('bat',save?.owned,save?.equipped),precision:active('outfit',save?.ownedOutfits,save?.equippedOutfit),coins:save?.equippedBall==='tuerca'?0:active('ball',save?.ownedBalls,save?.equippedBall)};
 }
 
 export const EQUIPMENT_PACKS=Object.freeze([
  {id:'pirate',name:'Pirata',icon:'🏴‍☠️',outfit:'pirata',bat:'pata_de_palo',ball:'calavera',bonus:.10},
  {id:'hockey',name:'Hockey',icon:'🏒',outfit:'hockey_hielo',bat:'hockey',ball:'disco_hockey',bonus:.10},
  {id:'chef',name:'Chef',icon:'👨‍🍳',outfit:'chef',bat:'sarten',ball:'donut',bonus:.10},
+ {id:'plumber',name:'Fontanero',icon:'🔧',outfit:'fontanero',bat:'llave',ball:'tuerca',bonus:.12,scope:'urban'},
  {id:'space',name:'Astronauta',icon:'🚀',outfit:'astronauta',bat:'nova',ball:'tierra',bonus:.10}
 ].map(Object.freeze));
 export function packPieces(pack,save){

@@ -5,16 +5,16 @@ import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,RARITY_BONUSES,equipmentBonuses}
 import {COLLECTIONS,DISCOVERY_RULES,discoveryRegion,unlockEligible,recordDiscoveryShot,isDiscovered} from '../src/discoveries.js';
 import {preciseAim,aimSweepPeriod} from '../src/aiming.js';
 
-test('all 104 cosmetics have a real region or an explicit long-distance goal',()=>{
+test('all 105 cosmetics have a real region or an explicit long-distance goal',()=>{
  let total=0;
  for(const [category,items] of Object.entries(COLLECTIONS))for(const item of items){
   const region=discoveryRegion(category,item.id);
   assert.ok(region.label&&Number.isFinite(region.at)&&region.at>=0);
   if(item.rarity==='LEYENDA')assert.ok(region.at>=12000);
-  assert.equal(item.bonus,RARITY_BONUSES[item.rarity][category]);
+  assert.equal(item.bonus,item.id==='tuerca'?8:RARITY_BONUSES[item.rarity][category]);
   total++;
  }
- assert.equal(total,104);
+ assert.equal(total,105);
  assert.equal(discoveryRegion('outfit','pirata').id,'port');
  assert.equal(discoveryRegion('bat','trucha').id,'port');
  assert.equal(discoveryRegion('bat','pata_de_palo').at,1500);

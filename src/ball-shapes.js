@@ -7,7 +7,7 @@ export const BALL_SHAPE_PROFILES=Object.freeze({
  billiard:sphere(1.45),tennis:sphere(.65),golf:sphere(.9),beach:sphere(.22),watermelon:sphere(1.3),
  orange:sphere(1.05),eyeball:sphere(.9),disco:sphere(1.18),bowling:sphere(1.65),candy:sphere(1.05),soccer:sphere(.7),
  pumpkin:volume('lobed',1.18,.075),snow:volume('lumpy',.72,.085),skull:volume('irregular',1.08,.12),
- puck:volume('disc',1.4,.15),donut:volume('torus',.78,.13),dice:volume('cube',1.2,.22),
+ nut:volume('hexnut',1.65,.24),puck:volume('disc',1.4,.15),donut:volume('torus',.78,.13),dice:volume('cube',1.2,.22),
  meteor:volume('lumpy',1.6,.11),crystal:volume('faceted',1.5,.20),saturn:volume('ringed',1.1,.18),bomb:volume('fused',1.35,.09)
 });
 const gold=Object.freeze({...BALL_SHAPE_PROFILES.baseball,weight:1.55});

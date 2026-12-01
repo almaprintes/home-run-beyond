@@ -6,9 +6,9 @@
     "outfitFrames": 342,
     "uniformAlphaValidated": 342,
     "bats": 36,
-    "balls": 34,
-    "ballsValidated": 34,
-    "total": 412
+    "balls": 35,
+    "ballsValidated": 35,
+    "total": 413
   },
   "poses": [
     "ready",
@@ -130,6 +130,7 @@
     "cristal",
     "futbol",
     "calavera",
+    "tuerca",
     "disco_hockey"
   ],
   "verified": true

@@ -715,7 +715,7 @@ def wimbledon_uniform(image,pose):
 def main():
     verify_blaugrana_palette()
     outfits=catalog("outfit");bats=catalog("bat");balls=catalog("ball")
-    if (len(outfits),len(bats),len(balls))!=(34,36,34):
+    if (len(outfits),len(bats),len(balls))!=(34,36,35):
         raise ValueError("Unexpected cosmetic catalogue size")
     total=0
     classic=Image.open(APPROVED_CLASSIC).convert('RGBA')

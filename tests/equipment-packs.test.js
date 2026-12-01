@@ -4,7 +4,7 @@ import {EQUIPMENT_PACKS,activeEquipmentPack,equipmentBonuses} from '../src/cosme
 import {initialSave,equipPack,settleShot,coinRewardBreakdown} from '../src/logic.js';
 import {shadeSolidEquipment} from '../src/sprites.js';
 test('full packs grant an independent extra 10% only for three owned and equipped pieces',()=>{
- for(const p of EQUIPMENT_PACKS){
+ for(const p of EQUIPMENT_PACKS.filter(p=>p.scope!=='urban')){
   const s=initialSave();assert.equal(equipPack(s,p.id),false);
   s.owned.push(p.bat);s.ownedOutfits.push(p.outfit);s.ownedBalls.push(p.ball);
   assert.equal(activeEquipmentPack(s),null);assert.ok(equipPack(s,p.id));assert.equal(activeEquipmentPack(s).id,p.id);

@@ -461,6 +461,10 @@ def verify_ball(path, design):
         if not any(p[0]>125 and p[1]<p[0]*.80 and p[2]<p[0]*.4 for p in solid):
             raise ValueError(f"{path}: missing pirate gold tooth")
         return
+    if design=="nut":
+        if px[80,80][3]!=0 or any(px[x,y][3]<245 for x,y in [(80,30),(30,80),(130,80),(80,130)]):
+            raise ValueError(f"{path}: nut must have a transparent bore and solid chrome faces")
+        return
     if design=="puck":
         for x,y in [(80,55),(40,65),(120,65),(80,100)]:
             if px[x,y][3]<250:raise ValueError(f"{path}: missing solid detail {x},{y}")
