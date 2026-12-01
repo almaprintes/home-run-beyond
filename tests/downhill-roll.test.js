@@ -169,3 +169,14 @@ test('a fast descent and airborne ball never acquire low-speed settling resistan
  const airborne=game(p.x,p.z,0,.1);airborne.save.equippedBall='nieve';airborne.ball.y+=30;airborne.ball.slowSlopeTime=2;
  airborne.simulateStep(1/120);assert.equal(airborne.state,'flight');assert.equal(airborne.ball.slowSlopeTime,0);
 });
+
+test('short flat tail does not shorten the verified gravity reversal window',()=>{
+ for(const dt of [1/60,1/120,1/240]){
+  let flat=0,slope=0,a,b;
+  for(let i=0;i<Math.ceil(1.2/dt);i++){
+   a=slowSlopeResistance(0,.35,0,flat,dt);flat=a.time;
+   b=slowSlopeResistance(.06,.35,.4,slope,dt);slope=b.time;
+  }
+  assert.equal(a.blend,1);assert.equal(b.blend,0);
+ }
+});
