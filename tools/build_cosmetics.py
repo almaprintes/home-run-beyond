@@ -253,7 +253,90 @@ def closed_umbrella():
     ellipse((305,53,315,61),(91,108,126,255))
     return img.resize((320,116),Image.Resampling.LANCZOS)
 
+def carrot_bat():
+    """A sculpted carrot, with a round root, irregular growth scars and leafy crown.
+    The original grip registration and 320x116 asset bounds are preserved."""
+    import random
+    S=3
+    img=Image.new("RGBA",(320*S,116*S))
+    d=ImageDraw.Draw(img)
+    def line(points,color,width):
+        d.line([(round(x*S),round(y*S)) for x,y in points],fill=color,width=max(1,round(width*S)),joint="curve")
+    def poly(points,color):
+        d.polygon([(round(x*S),round(y*S)) for x,y in points],fill=color)
+    def ellipse(box,color):
+        d.ellipse(tuple(round(v*S) for v in box),fill=color)
+    # A short wrapped grip, kept on the established hand anchor.
+    for yy in range(47*S,68*S):
+        q=(yy/S-57)/11
+        shade=max(0,1-q*q)**.5
+        col=tuple(round(v+shade*w) for v,w in [(28,37),(31,39),(33,42)])
+        d.line([(18*S,yy),(77*S,yy)],fill=(*col,255))
+    ellipse((12,45,24,69),(43,47,51,255))
+    ellipse((14,47,22,65),(84,91,94,255))
+    for x in range(25,75,7):
+        line([(x,48),(x+3,66)],(28,32,36,255),1.2)
+        line([(x+1,49),(x+4,64)],(105,110,110,255),.6)
+    # Layered foliage emerges from the thick shoulder, not a single triangle.
+    fronds=[(287,16,7),(308,8,7),(315,28,8),(315,48,8),(314,74,7),(305,100,6),(289,102,5)]
+    for k,(ex,ey,width) in enumerate(fronds):
+        ax,ay=267,57
+        dx,dy=ex-ax,ey-ay
+        length=math.hypot(dx,dy)
+        nx,ny=-dy/length,dx/length
+        points=[(ax,ay),(ax+dx*.38,ay+dy*.38),(ax+dx*.73,ay+dy*.73),(ex,ey)]
+        line(points,(38,94,35,255),3.7)
+        for t in (.36,.55,.73):
+            x,y=ax+dx*t,ay+dy*t
+            for sign in (-1,1):
+                reach=width*(1-.38*t)
+                poly([(x-dx*.09,y-dy*.09),(x+nx*reach*sign+dx*.09,y+ny*reach*sign+dy*.09),(x+dx*.22,y+dy*.22),(x+nx*reach*.33*sign,y+ny*reach*.33*sign)],((38+9*(k%3)),(126+13*(k%3)),(48+8*(k%2)),255))
+        line(points,(112,181,64,255),1.25)
+    # Smooth irregular taper, rounded shoulder, and lighting on a cylindrical
+    # surface. Per-pixel skin shading follows the root cross section.
+    nodes=[(62,3),(76,7),(102,12),(136,18),(174,23),(211,29),(239,30),(255,26),(268,16),(274,0)]
+    def shape(x):
+        for (a,ra),(b,rb) in zip(nodes,nodes[1:]):
+            if a<=x<=b:
+                t=(x-a)/(b-a)
+                t=t*t*(3-2*t)
+                return ra+(rb-ra)*t
+        return 0
+    def center(x):
+        return 57+2.2*math.sin((x-75)*.018)+1.2*math.sin(x*.038)
+    px=img.load()
+    for xx in range(62*S,274*S):
+        x=xx/S
+        radius=shape(x)
+        cy=center(x)
+        for yy in range(max(0,int((cy-radius)*S)),min(116*S,int((cy+radius)*S)+1)):
+            y=yy/S
+            q=(y-cy)/max(.01,radius)
+            if abs(q)>1:continue
+            depth=math.sqrt(max(0,1-q*q))
+            lit=max(0,.82*depth-.58*q)
+            highlight=math.exp(-((q+.39)/.27)**2)*.24
+            grain=(math.sin(x*1.7+y*2.9)+math.sin(x*4.1-y*3.2))*2.0
+            mottling=3*math.sin(x*.16+y*.23)
+            colors=(158+91*lit+39*highlight,55+99*lit+66*highlight,16+31*lit+25*highlight)
+            px[xx,yy]=tuple(max(0,min(255,round(v+grain+mottling))) for v in colors)+(255,)
+    # Short staggered growth creases with an illuminated lower lip.
+    rnd=random.Random(741)
+    for x in (94,116,132,153,176,191,213,231,247,258):
+        radius=shape(x);cy=center(x)
+        q=rnd.choice((-.78,-.42,.25,.58))
+        y=cy+q*radius
+        length=min(radius*.50,5+rnd.random()*8)
+        pts=[(x,y-length*.40),(x-2.7,y),(x-1.6,y+length*.48),(x+1,y+length*.68)]
+        line(pts,(142,57,20,255),1.15)
+        line([(a+1.4,b+.4) for a,b in pts],(255,164,68,255),.85)
+    # Small shoulder crease, integrated into the skin and green crown.
+    line([(261,48),(265,55),(263,65)],(163,73,25,255),1.4)
+    line([(266,48),(269,55),(267,64)],(235,132,45,255),.8)
+    return img.resize((320,116),Image.Resampling.LANCZOS)
+
 def draw_bat(item):
+    if item["id"]=="zanahoria":return carrot_bat()
     if item["id"]=="nova":return nova_bat()
     if item["id"]=="paraguas":return closed_umbrella()
     img=Image.new("RGBA",(320,116),(0,0,0,0));d=ImageDraw.Draw(img,"RGBA")

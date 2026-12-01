@@ -374,3 +374,14 @@ test('dock fisherman has all five bespoke oilskin poses and independent bat vers
  assert.equal(hashes.size,10);
  assert.match(readFileSync(new URL('../tools/build_cosmetics.py',import.meta.url),'utf8'),/base=fisherman\(original,pose\)/);
 });
+
+test('carrot has independent sculpted baked artwork and a fresh cache key',()=>{
+ const uri=bakedAssetUrl('bat','zanahoria');
+ assert.match(uri,/zanahoria\.webp\?v=0\.77\.120$/);
+ assertWebP(uri);
+ assert.ok(statSync(abs(uri)).size>2000);
+ const generator=readFileSync(new URL('../tools/build_cosmetics.py',import.meta.url),'utf8');
+ assert.match(generator,/def carrot_bat\(\):/);
+ assert.match(generator,/if item\["id"\]=="zanahoria":return carrot_bat\(\)/);
+ assert.equal(BAT_CATALOG.find(x=>x.id==='zanahoria').price,9600);
+});
