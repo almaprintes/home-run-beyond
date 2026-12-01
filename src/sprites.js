@@ -5,13 +5,13 @@ import {ballShapeProfile} from './ball-shapes.js?v=0.77.99';
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
 import {drawPerfectFocus} from './perfect-focus.js?v=0.77.102';
-import {drawCinematicAccents} from './impact-fx.js?v=0.77.113';
+import {drawCinematicAccents} from './impact-fx.js?v=0.77.114';
 import {GULL_ATLAS,GULL_CELL,visibleGulls,gullFrame} from './gulls.js?v=0.77.88';
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.113';
-import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint} from './world.js?v=0.77.113';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.114';
+import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint} from './world.js?v=0.77.114';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
 import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.102';
-import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.111';
+import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.114';
 
 
 // Recortes 2.5D tomados de las tres láminas aprobadas. No hay re-render ni
@@ -202,6 +202,36 @@ export function shadeRollingSurface(source,w,h,spin,camera,target,output,size=BA
    const wx=xr*sx+xu*sy+xt*sz,wy=yr*sx+yu*sy+yt*sz,wz=zr*sx+zu*sy+zt*sz;
    const cx=2*(qy*wz-qz*wy),cy=2*(qz*wx-qx*wz),cz=2*(qx*wy-qy*wx);
    const ox=wx+qw*cx+qy*cz-qz*cy,oy=wy+qw*cy+qz*cx-qx*cz,oz=wz+qw*cz+qx*cy-qy*cx;
+   if(material==='disco'){
+    // Each mirror belongs to the sphere, not the flat screen. Latitude rows
+    // use fewer tiles near the poles to keep their aspect close to square.
+    const lat=Math.asin(Math.max(-1,Math.min(1,oy))),rowF=(lat/Math.PI+.5)*16;
+    const rowIndex=Math.min(15,Math.floor(rowF)),phi=((rowIndex+.5)/16-.5)*Math.PI;
+    const count=Math.max(4,Math.round(32*Math.cos(phi)));
+    const lonF=(Math.atan2(oz,ox)/tau+.5)*count,idx=Math.min(count-1,Math.floor(lonF));
+    const theta=((idx+.5)/count-.5)*tau;
+    const nx=Math.cos(phi)*Math.cos(theta),ny=Math.sin(phi),nz=Math.cos(phi)*Math.sin(theta);
+    // Rotate the individual flat mirror normal back to world coordinates.
+    const ax=-2*(qy*nz-qz*ny),ay=-2*(qz*nx-qx*nz),az=-2*(qx*ny-qy*nx);
+    const fx=nx+qw*ax-qy*az+qz*ay,fy=ny+qw*ay-qz*ax+qx*az,fz=nz+qw*az-qx*ay+qy*ax;
+    const vx=xr*fx+yr*fy+zr*fz,vy=xu*fx+yu*fy+zu*fz,vz=xt*fx+yt*fy+zt*fz;
+    // Reflected studio lights and cool coloured cards. Specular highlights
+    // move between physical mirrors as the orientation changes.
+    const lit=Math.max(0,-.38*vx+.55*vy+.74*vz);
+    const shine=155*Math.max(0,-.34*vx+.43*vy+.837*vz)**34;
+    const cool=70*Math.max(0,.64*vx+.23*vy+.73*vz)**14;
+    const lilac=48*Math.max(0,-.65*vx-.34*vy+.68*vz)**18;
+    const flicker=.76+.24*(.5+.5*Math.sin(rowIndex*17.3+idx*91.7));
+    const edge=Math.min(rowF%1,1-rowF%1,lonF%1,1-lonF%1);
+    const grout=Math.max(0,Math.min(1,(edge-.025)*size*.7+.25));
+    const bevel=Math.max(0,1-Math.abs(edge-.085)/.045)*14;
+    const body=(48+123*lit+32*Math.max(0,vz))*flicker;
+    const glint=shine+bevel;
+    const colors=[body+glint+cool*.26+lilac,body+glint+cool*.85+lilac*.36,body+glint+cool+lilac*.86];
+    for(let i=0;i<3;i++)output[k+i]=Math.min(255,(colors[i]*grout+(24+i*8)*(1-grout))*(.60+.40*sz));
+    output[k+3]=255*Math.min(1,(1-Math.sqrt(rr))*size*.5);
+    continue;
+   }
    if(material==='rainbow'){
     // Latitudinal bands around a tilted object-space axis; continuous at
     // all longitudes, including the invisible side of the original artwork.
@@ -297,6 +327,7 @@ export function shadeRollingSurface(source,w,h,spin,camera,target,output,size=BA
  return output;
 }
 export function shadeBeachSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'beach')}
+export function shadeDiscoSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'disco')}
 export function shadeRainbowSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'rainbow')}
 export function shadeBilliardSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'billiard')}
 export function shadeTennisSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'tennis')}
@@ -553,13 +584,14 @@ export function drawSpinningBaseball(ctx,image,size,spin,camera=null,target=null
     outCanvas.width=BALL_SURFACE_SIZE;outCanvas.height=BALL_SURFACE_SIZE;
     const outCtx=outCanvas.getContext('2d');
     cache.image=image;cache.loadedMode=cache.mode;
-    const sourceImage=['beach','orange','rainbow','billiard','tennis'].includes(cache.mode)?null:srcCtx.getImageData(0,0,srcCanvas.width,srcCanvas.height);
-    cache.source=['beach','orange','rainbow','billiard','tennis'].includes(cache.mode)?null:{width:sourceImage.width,height:sourceImage.height,
+    const sourceImage=['beach','orange','rainbow','billiard','tennis','disco'].includes(cache.mode)?null:srcCtx.getImageData(0,0,srcCanvas.width,srcCanvas.height);
+    cache.source=['beach','orange','rainbow','billiard','tennis','disco'].includes(cache.mode)?null:{width:sourceImage.width,height:sourceImage.height,
      data:cache.leatherColor?neutralizeBaseballLighting(sourceImage.data,sourceImage.width,sourceImage.height,cache.leatherColor):opaqueBaseballPixels(sourceImage.data,sourceImage.width,sourceImage.height)};
     cache.canvas=outCanvas;cache.context=outCtx;
     cache.frame=outCtx.createImageData(BALL_SURFACE_SIZE,BALL_SURFACE_SIZE);
    }
-   if(cache.mode==='beach')shadeBeachSphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
+   if(cache.mode==='disco')shadeDiscoSphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
+   else if(cache.mode==='beach')shadeBeachSphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
    else if(cache.mode==='tennis')shadeTennisSphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
    else if(cache.mode==='orange')shadeOrangeSphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
    else if(cache.mode==='billiard')shadeBilliardSphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
@@ -686,6 +718,12 @@ export class BatterSprites{
    this.ballSurfaceCache.leatherColor=null;
    this.ballSurfaceCache.textureRadius=.35;
    drawSpinningBaseball(ctx,image,size*.72,spin,camera,target,this.ballSurfaceCache);
+   return;
+  }
+  if(item.id==='disco'&&camera&&target){
+   this.ballSurfaceCache.mode='disco';this.ballSurfaceCache.leatherColor=null;
+   this.ballSurfaceCache.textureRadius=.47;
+   drawSpinningBaseball(ctx,image,size,spin||{orientation:[0,0,0,1]},camera,target,this.ballSurfaceCache);
    return;
   }
   if(item.id==='arcoiris'&&camera&&target){

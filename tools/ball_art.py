@@ -229,6 +229,16 @@ def draw_ball(item):
         return polished_billiard()
     color=rgba(item["color"])
     accent=rgba(item["accent"])
+    if mode=="disco":
+        # Identical analytic renderer to the game, with high-res antialiasing.
+        from pathlib import Path
+        import subprocess
+        script=Path(__file__).resolve().parent/"render_disco.mjs"
+        pixels=subprocess.check_output(["node",str(script)])
+        art=Image.frombytes("RGBA",(320,320),pixels).resize((256,256),Image.Resampling.LANCZOS)
+        img=Image.new("RGBA",(320,320))
+        img.alpha_composite(art,(32,32))
+        return img.resize((SIZE,SIZE),Image.Resampling.LANCZOS)
     if mode=="bowling":
         from pathlib import Path
         import subprocess
@@ -384,13 +394,6 @@ def draw_ball(item):
         d.ellipse((47,47,115,115),accent)
         d.ellipse((63,62,99,99),(29,33,45,255))
         d.ellipse((72,68,84,80),(255,255,255,255))
-    elif mode=="disco":
-        choices=[(183,210,235,230),(238,247,252,255),
-                 (135,170,211,250),(144,221,217,245)]
-        for y in range(19,143,13):
-            for x in range(21,141,13):
-                d.polygon([(x,y),(x+11,y),(x+11,y+11),(x,y+11)],
-                          choices[(x//13+y//13)%len(choices)])
     elif mode=="bomb":
         d.ellipse((40,34,79,66),(255,255,255,70))
     elif mode=="pumpkin":

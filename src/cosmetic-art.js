@@ -121,10 +121,19 @@ export function paintThemedBall(ctx,item,size=120){
    for(let i=0;i<19;i++){const x=(seeded(i)-.5)*85,y=(seeded(i+23)-.5)*85;
     if(x*x+y*y<2000)circle(ctx,x,y,3+seeded(i+43)*9,i%3?'#655d5a':'#f9a45b')}
    break;
-  case 'disco':
-   for(let y=-54;y<54;y+=15)for(let x=-54;x<54;x+=15){
-    const xx=x+(y%2?6:0);if(xx*xx+y*y<2600)stripe(ctx,xx,y,11,10,['#8da9d9','#dde9f4','#b8e3e6','#bfb9da'][Math.floor(seeded(xx*y)*4)])}
+  case 'disco':{
+   circle(ctx,0,0,52,'#263345');
+   for(let j=0;j<16;j++){
+    const a=(j/16-.5)*Math.PI,b=((j+1)/16-.5)*Math.PI,m=(a+b)/2,n=Math.max(3,Math.round(16*Math.cos(m)));
+    for(let i=0;i<n;i++){
+     const l=(i/n-.5)*Math.PI,r=((i+1)/n-.5)*Math.PI,p=(u,v)=>[50*Math.cos(v)*Math.sin(u),-50*Math.sin(v)];
+     const angle=(l+r)/2,depth=Math.cos(m)*Math.cos(angle),v=Math.round((75+143*depth+32*Math.max(0,Math.sin(m)))*(.75+.25*seeded(j*31+i)));
+     const tint=seeded(j*83+i),c=[v,Math.min(255,v+8+12*tint),Math.min(255,v+16+20*tint)];
+     poly(ctx,[p(l+.006,a+.006),p(r-.006,a+.006),p(r-.006,b-.006),p(l+.006,b-.006)],'rgb('+c.join(',')+')','#263345',.45);
+    }
+   }
    break;
+  }
   case 'bomb':circle(ctx,-14,-20,15,'#ffffff44');break;
   case 'pumpkin':
    for(let i=-3;i<=3;i++)ellipse(ctx,i*9,1,11,49,'#eda6483d','#a65f32aa',1.5);
