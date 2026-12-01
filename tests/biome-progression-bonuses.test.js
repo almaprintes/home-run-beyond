@@ -5,7 +5,7 @@ import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,RARITY_BONUSES,equipmentBonuses}
 import {COLLECTIONS,DISCOVERY_RULES,discoveryRegion,unlockEligible,recordDiscoveryShot,isDiscovered} from '../src/discoveries.js';
 import {preciseAim,aimSweepPeriod} from '../src/aiming.js';
 
-test('all 103 cosmetics have a real region or an explicit long-distance goal',()=>{
+test('all 104 cosmetics have a real region or an explicit long-distance goal',()=>{
  let total=0;
  for(const [category,items] of Object.entries(COLLECTIONS))for(const item of items){
   const region=discoveryRegion(category,item.id);
@@ -14,7 +14,7 @@ test('all 103 cosmetics have a real region or an explicit long-distance goal',()
   assert.equal(item.bonus,RARITY_BONUSES[item.rarity][category]);
   total++;
  }
- assert.equal(total,103);
+ assert.equal(total,104);
  assert.equal(discoveryRegion('outfit','pirata').id,'port');
  assert.equal(discoveryRegion('bat','trucha').id,'port');
  assert.equal(discoveryRegion('bat','pata_de_palo').at,1500);
@@ -76,4 +76,10 @@ test('paced discoveries cannot show a continuous queue of epic items',()=>{
  s.shots++;const unlocked=recordDiscoveryShot(s);assert.equal(unlocked.length,1);
  assert.equal(unlocked[0].item.rarity,'ÉPICO');
  s.shots++;assert.equal(recordDiscoveryShot(s).length,0);
+});
+
+test('fontanero is discovered in city, has outfit precision, and can wield the wrench',()=>{
+ const s=initialSave();s.earnedCoins=1e6;s.best=0;unlockEligible(s);assert.equal(isDiscovered(s,'outfit','fontanero'),false);
+ assert.equal(discoveryRegion('outfit','fontanero').id,'city');s.best=1499;s.discoveryFlags=['district'];unlockEligible(s);assert.equal(isDiscovered(s,'outfit','fontanero'),true);
+ s.ownedOutfits.push('fontanero');s.equippedOutfit='fontanero';s.owned.push('llave');s.equipped='llave';assert.deepEqual(equipmentBonuses(s),{power:.07,precision:.15,coins:0});
 });

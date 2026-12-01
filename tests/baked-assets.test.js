@@ -18,18 +18,18 @@ function assertWebP(uri){
  assert.equal(buffer.toString('ascii',8,12),'WEBP',uri);
  return createHash('sha256').update(buffer).digest('hex');
 }
-test('402 imágenes WebP completas publicables, sin generación al renderizar ni overlays',()=>{
+test('412 imágenes WebP completas publicables, sin generación al renderizar ni overlays',()=>{
  const manifest=JSON.parse(readFileSync(abs('./assets/baked/manifest.json'),'utf8'));
- assert.equal(BAKED_ASSET_COUNT,402);
- assert.equal(manifest.counts.total,402);
- assert.equal(manifest.counts.outfitFrames,332);
- assert.equal(manifest.counts.uniformAlphaValidated,332);
+ assert.equal(BAKED_ASSET_COUNT,412);
+ assert.equal(manifest.counts.total,412);
+ assert.equal(manifest.counts.outfitFrames,342);
+ assert.equal(manifest.counts.uniformAlphaValidated,342);
  assert.equal(manifest.counts.bats,36);
  assert.equal(manifest.counts.balls,34);
  assert.equal(manifest.counts.ballsValidated,34);
  assert.equal(manifest.verified,true);
  assert.deepEqual(manifest.poses,OUTFIT_POSES);
- assert.equal(OUTFIT_CATALOG.length,33);
+ assert.equal(OUTFIT_CATALOG.length,34);
  assert.equal(BAT_CATALOG.length,36);
  assert.equal(BALL_CATALOG.length,34);
  for(const item of OUTFIT_CATALOG){
@@ -123,7 +123,7 @@ test('el código de juego no usa las superposiciones rectangulares anteriores',(
  assert.match(sprite,/bakedAssetUrl\('outfit',outfit\.id,pose/);
  assert.match(game,/img\.src=bakedAssetUrl\(this\.shopSection,item\.id\)/);
  assert.match(wf,/python tools\/build_cosmetics\.py/);
- assert.match(assets,/BAKED_ASSET_COUNT=402/);
+ assert.match(assets,/BAKED_ASSET_COUNT=412/);
 });
 
 test('0.55: las anclas siguen la mano y la punta del bate de las cinco poses originales',()=>{
@@ -133,17 +133,17 @@ test('0.55: las anclas siguen la mano y la punta del bate de las cinco poses ori
  assert.match(generator,/BAT_FRAME_MASKS/);assert.doesNotMatch(generator,/wood_tone=/);
 });
 
-test('las 103 vistas previas son archivos únicos del catálogo, sin emoji sustituto',()=>{
+test('las 104 vistas previas son archivos únicos del catálogo, sin emoji sustituto',()=>{
  const entries=[...BAT_CATALOG.map(item=>['bat',item]),...OUTFIT_CATALOG.map(item=>['outfit',item]),...BALL_CATALOG.map(item=>['ball',item])];
- assert.equal(entries.length,103);
+ assert.equal(entries.length,104);
  const urls=entries.map(([category,item])=>bakedAssetUrl(category,item.id));
- assert.equal(new Set(urls).size,103);
+ assert.equal(new Set(urls).size,104);
  urls.forEach(assertWebP);
  const game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
  assert.match(game,/img\.onload=\(\)=>\{img\.hidden=false;status\.hidden=true\}/);
  assert.doesNotMatch(game,/preview\.textContent=item\.emoji/);
  const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
- assert.match(sw,/previews\.length!==103/);
+ assert.match(sw,/previews\.length!==104/);
  const workflow=readFileSync(new URL('../.github/workflows/pages.yml',import.meta.url),'utf8');
  assert.match(workflow,/git add assets\/baked/);
 });
@@ -406,4 +406,10 @@ test('polished titanium has a unique baked metallic finish and unchanged catalog
  assert.match(generator,/def titanium_bat\(\):/);
  assert.match(generator,/if item\["id"\]=="titanio":return titanium_bat\(\)/);
  assert.equal(BAT_CATALOG.find(x=>x.id==='titanio').price,2600);
+});
+
+test('urban plumber has ten independent registered WebP poses and uses the existing wrench',()=>{
+ const item=OUTFIT_CATALOG.find(x=>x.id==='fontanero');assert.equal(item.price,5800);assert.equal(item.bonus,15);assert.equal(item.rarity,'ÉPICO');
+ const hashes=new Set();for(const pose of OUTFIT_POSES){for(const noBat of [false,true]){const uri=bakedAssetUrl('outfit','fontanero',pose,noBat);assert.match(uri,/v=0\.77\.125$/);hashes.add(assertWebP(uri));assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('outfit','red',pose,noBat)));}assert.deepEqual(weaponPlacement(pose,100,200,300,400,'fontanero','llave'),weaponPlacement(pose,100,200,300,400,'red','llave'));}
+ assert.equal(hashes.size,10);assert.ok(equippedAssetPaths('fontanero','llave','classic').includes(bakedAssetUrl('bat','llave')));
 });

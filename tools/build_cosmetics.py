@@ -9,6 +9,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 from outfit_alpha import repair_reference, opaque_core, verify_uniform
 from fisher_outfit import fisherman
+from plumber_outfit import plumber
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "src" / "cosmetic-catalog.js"
@@ -50,7 +51,7 @@ def pattern(mode,u,v,ident):
         return abs(v-(.43+.23*abs(u-.54)))<.026
     if mode in ("boxing","kimono","ninja"):
         return abs(u-v*.6-.06)<.045
-    if mode in ("fireman","fisher"):
+    if mode in ("fireman","fisher","plumber"):
         return (v%.13)<.025
     if mode=="retro":return ((u+.01)%.05)<.012
     if mode=="pirate":return abs((u-.28)-(v-.39)*1.2)<.03
@@ -156,6 +157,8 @@ def bake_uniform(original,item,pose,remove_bat=False):
             if color:px[x,y]=(*color,alpha)
     if mode=='fisher':
         base=fisherman(original,pose)
+    if mode=='plumber':
+        base=plumber(original,pose,JERSEY[pose],HELMET[pose],legacy_bat_mask(original,pose))
     # High-contrast details painted into the SAME complete full-frame asset.
     if mode not in ("classic","shoulders","polo","stripes","pinstripes","hoops","chevron","hockey","basket","cycling","running","boxing","kimono","wrestling","retro","golf","jersey","rugby","fireman","fisher"):
         overlay=Image.new("RGBA",base.size);dr=ImageDraw.Draw(overlay,"RGBA")
@@ -712,7 +715,7 @@ def wimbledon_uniform(image,pose):
 def main():
     verify_blaugrana_palette()
     outfits=catalog("outfit");bats=catalog("bat");balls=catalog("ball")
-    if (len(outfits),len(bats),len(balls))!=(33,36,34):
+    if (len(outfits),len(bats),len(balls))!=(34,36,34):
         raise ValueError("Unexpected cosmetic catalogue size")
     total=0
     classic=Image.open(APPROVED_CLASSIC).convert('RGBA')
