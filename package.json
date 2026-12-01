@@ -1,6 +1,6 @@
 {
   "name": "home-run-beyond",
-  "version": "0.77.128",
+  "version": "0.77.129",
   "private": true,
   "type": "module",
   "description": "Home Run Beyond — juego de bateo 3D procedural PWA",

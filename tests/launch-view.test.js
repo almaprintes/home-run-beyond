@@ -14,11 +14,12 @@ test('departure is presented at real simulation speed and existing acceleration 
  for(const speed of [0,58,290,1500])assert.equal(flightTimeScale(speed,true),1);
  assert.equal(flightTimeScale(290,false),5);assert.equal(flightTimeScale(1500,false),22);
  const game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
- assert.match(game,/const mult=flightTimeScale\(speed,departure\)/);
+ assert.match(game,/const total=SNOW_TICK\*flightTimeScale\(Math\.hypot\(b\.vx,b\.vz\),departure\),steps=Math\.ceil\(total\/\.026\)/);
+ assert.match(game,/this\.simulateStep\(total\/steps,start\+SNOW_TICK\*i\/steps,start\+SNOW_TICK\*\(i\+1\)\/steps\)/);
  assert.match(game,/desiredCam=this.launchCamera.camera;desiredTarget=this.launchCamera.target;zoom=62/);
  assert.match(game,/const smooth=departure\|\|cutToFlight/);
  assert.match(game,/if\(cutToFlight\)this.launchCamera=null/);
- assert.match(game,/this.launchView=this.state==='flight'&&!!this.launchCamera&&this.liveSeconds<LAUNCH_VIEW_SECONDS/);
+ assert.match(game,/this.launchView=this.state==='flight'&&!!this.launchCamera&&this.liveSeconds<LAUNCH_VIEW_SECONDS-1e-10/);
  const world=readFileSync(new URL('../src/world.js',import.meta.url),'utf8');
  assert.match(world,/game.state==='flight'&&game.launchView\)drawActors\(/);
  const sprites=readFileSync(new URL('../src/sprites.js',import.meta.url),'utf8');

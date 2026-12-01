@@ -49,3 +49,9 @@ test('real finishShot defers reward and cinematic until the squirrel reaches the
   g.completeShotOrbit();assert.equal(g.state,'rest');assert.equal(save.shots,1);assert.equal(g.writes,1);
  }finally{Math.random=oldRandom;if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;}
 });
+
+test('invalid or incomplete ball coordinates never trigger a squirrel or consume a random roll',()=>{
+ const b=sample(),random=()=>{throw Error('invalid position must not roll')};
+ for(const k of ['x','y','z'])for(const v of [undefined,NaN,Infinity,-Infinity,null])assert.equal(planTunnelSquirrel({...b,[k]:v},[],random),null);
+ assert.equal(planTunnelSquirrel({z:45,maxZ:45,encounters:{}},[],random),null);
+});
