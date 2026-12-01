@@ -5,13 +5,13 @@ import {ballShapeProfile} from './ball-shapes.js?v=0.77.99';
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
 import {drawPerfectFocus} from './perfect-focus.js?v=0.77.102';
-import {drawCinematicAccents} from './impact-fx.js?v=0.77.114';
+import {drawCinematicAccents} from './impact-fx.js?v=0.77.115';
 import {GULL_ATLAS,GULL_CELL,visibleGulls,gullFrame} from './gulls.js?v=0.77.88';
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.114';
-import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint} from './world.js?v=0.77.114';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.115';
+import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes} from './world.js?v=0.77.115';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
 import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.102';
-import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.114';
+import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.115';
 
 
 // Recortes 2.5D tomados de las tres láminas aprobadas. No hay re-render ni
@@ -205,9 +205,9 @@ export function shadeRollingSurface(source,w,h,spin,camera,target,output,size=BA
    if(material==='disco'){
     // Each mirror belongs to the sphere, not the flat screen. Latitude rows
     // use fewer tiles near the poles to keep their aspect close to square.
-    const lat=Math.asin(Math.max(-1,Math.min(1,oy))),rowF=(lat/Math.PI+.5)*16;
-    const rowIndex=Math.min(15,Math.floor(rowF)),phi=((rowIndex+.5)/16-.5)*Math.PI;
-    const count=Math.max(4,Math.round(32*Math.cos(phi)));
+    const lat=Math.asin(Math.max(-1,Math.min(1,oy))),rowF=(lat/Math.PI+.5)*7;
+    const rowIndex=Math.min(6,Math.floor(rowF)),phi=((rowIndex+.5)/7-.5)*Math.PI;
+    const count=Math.max(3,Math.round(14*Math.cos(phi)));
     const lonF=(Math.atan2(oz,ox)/tau+.5)*count,idx=Math.min(count-1,Math.floor(lonF));
     const theta=((idx+.5)/count-.5)*tau;
     const nx=Math.cos(phi)*Math.cos(theta),ny=Math.sin(phi),nz=Math.cos(phi)*Math.sin(theta);
@@ -218,17 +218,18 @@ export function shadeRollingSurface(source,w,h,spin,camera,target,output,size=BA
     // Reflected studio lights and cool coloured cards. Specular highlights
     // move between physical mirrors as the orientation changes.
     const lit=Math.max(0,-.38*vx+.55*vy+.74*vz);
-    const shine=155*Math.max(0,-.34*vx+.43*vy+.837*vz)**34;
-    const cool=70*Math.max(0,.64*vx+.23*vy+.73*vz)**14;
-    const lilac=48*Math.max(0,-.65*vx-.34*vy+.68*vz)**18;
-    const flicker=.76+.24*(.5+.5*Math.sin(rowIndex*17.3+idx*91.7));
+    const shine=115*Math.max(0,-.34*vx+.43*vy+.837*vz)**18;
+    const cool=90*Math.max(0,.64*vx+.23*vy+.73*vz)**7;
+    const lilac=82*Math.max(0,-.65*vx-.34*vy+.68*vz)**8;
+    const amber=68*Math.max(0,.37*vx-.62*vy+.69*vz)**8;
+    const flicker=.88+.12*(.5+.5*Math.sin(rowIndex*17.3+idx*91.7));
     const edge=Math.min(rowF%1,1-rowF%1,lonF%1,1-lonF%1);
     const grout=Math.max(0,Math.min(1,(edge-.025)*size*.7+.25));
-    const bevel=Math.max(0,1-Math.abs(edge-.085)/.045)*14;
-    const body=(48+123*lit+32*Math.max(0,vz))*flicker;
+    const bevel=Math.max(0,1-Math.abs(edge-.075)/.05)*24;
+    const body=(118+95*lit+38*Math.max(0,vz))*flicker;
     const glint=shine+bevel;
-    const colors=[body+glint+cool*.26+lilac,body+glint+cool*.85+lilac*.36,body+glint+cool+lilac*.86];
-    for(let i=0;i<3;i++)output[k+i]=Math.min(255,(colors[i]*grout+(24+i*8)*(1-grout))*(.60+.40*sz));
+    const colors=[body+glint+cool*.13+lilac+amber,body+glint+cool*.85+lilac*.22+amber*.72,body+glint+cool+lilac*.84+amber*.14];
+    for(let i=0;i<3;i++)output[k+i]=Math.min(255,(colors[i]*grout+(58+i*9)*(1-grout))*(.76+.24*sz));
     output[k+3]=255*Math.min(1,(1-Math.sqrt(rr))*size*.5);
     continue;
    }
@@ -328,6 +329,47 @@ export function shadeRollingSurface(source,w,h,spin,camera,target,output,size=BA
 }
 export function shadeBeachSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'beach')}
 export function shadeDiscoSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'disco')}
+// Effects only: do not alter motion, collisions, rewards, or spherical contact.
+export function discoLightAllowed(ball,camera,brokenWindows=null){
+ if(!ball||ball.waterState||ball.tunnelEntry||!camera)return false;
+ if(riverValleyObscuresPoint(camera,ball)||stadiumContainersObscurePoint(camera,ball)||championStatueObscuresPoint(camera,ball)||farSolidObscuresPoint(camera,ball))return false;
+ // The camera can reveal an interior via ghost walls; light must still turn off.
+ if(ball.z>=220&&ball.z<=1750){
+  const i=Math.round(ball.x/60),j=Math.round((ball.z-270)/60);
+  for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){
+   const building=buildingAt(i+di,j+dj);if(!building)continue;
+   if(buildingBoxes(building).some(v=>ball.x>v.min[0]&&ball.x<v.max[0]&&ball.y>v.min[1]&&ball.y<v.max[1]&&ball.z>v.min[2]&&ball.z<v.max[2]))return false;
+  }
+ }
+ const from={x:camera[0],y:camera[1],z:camera[2]};
+ const hit=traceBuildingCollision(from,ball,.025,brokenWindows);
+ return !hit||hit.t>=.98;
+}
+const DISCO_RAY_COLORS=['255,95,190','85,229,255','176,139,255','255,224,112','109,255,177'];
+export function discoRayPattern(clock=0){
+ const t=Number.isFinite(clock)?clock:0;
+ return DISCO_RAY_COLORS.map((color,i)=>({
+  color,angle:i*Math.PI*2/5+t*.95+.35*Math.sin(t*2.7+i*2.1),
+  strength:.38+.62*(.5+.5*Math.sin(t*5.2+i*2.4))**2,
+  reach:1.04+.48*(.5+.5*Math.sin(t*3.1+i*3.4))
+ }));
+}
+export function drawDiscoLight(ctx,x,y,size,clock=0,reduced=false){
+ if(!ctx.createRadialGradient||!ctx.createLinearGradient||size<3)return;
+ const r=size*.5,scale=reduced?.55:1;
+ ctx.save();ctx.translate(x,y);
+ const halo=ctx.createRadialGradient(0,0,r*.32,0,0,r*2.2);
+ halo.addColorStop(0,'rgba(255,255,255,.25)');halo.addColorStop(.38,'rgba(180,225,255,.20)');halo.addColorStop(1,'rgba(160,205,255,0)');
+ ctx.globalAlpha=scale;ctx.fillStyle=halo;ctx.beginPath();ctx.arc(0,0,r*2.2,0,Math.PI*2);ctx.fill();
+ for(const ray of discoRayPattern(clock)){
+  const dx=Math.cos(ray.angle),dy=Math.sin(ray.angle),px=-dy,py=dx,start=r*.68,end=r*(1+ray.reach),w=r*.15;
+  const g=ctx.createLinearGradient(dx*start,dy*start,dx*end,dy*end);
+  g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.25,'rgba('+ray.color+',.88)');g.addColorStop(1,'rgba('+ray.color+',0)');
+  ctx.globalAlpha=scale*ray.strength;ctx.fillStyle=g;
+  ctx.beginPath();ctx.moveTo(dx*start+px*w,dy*start+py*w);ctx.lineTo(dx*end,dy*end);ctx.lineTo(dx*start-px*w,dy*start-py*w);ctx.closePath();ctx.fill();
+ }
+ ctx.restore();
+}
 export function shadeRainbowSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'rainbow')}
 export function shadeBilliardSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'billiard')}
 export function shadeTennisSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'tennis')}
@@ -903,6 +945,7 @@ export class BatterSprites{
     const edge=projectToScreen(camera,target,[pitchPosition.x+.72,pitchPosition.y,pitchPosition.z],width,height,zoom);
     const projected=edge?Math.hypot(edge.x-p.x,edge.y-p.y):12;
     const size=Math.max(11,Math.min(36,ballSpriteDiameter(projected,width)*.78));
+    if(game.save?.equippedBall==='disco'&&discoLightAllowed(pitchPosition,camera,game.brokenWindows))drawDiscoLight(ctx,p.x,p.y,size,game.clock,game.save?.reducedEffects);
     ctx.save();ctx.translate(p.x,p.y);
     this.drawEquippedBall(ctx,game,size,pitchBallSpin(game.pitchElapsed),camera,target);
     ctx.restore();
@@ -928,7 +971,7 @@ export class BatterSprites{
     const bounce=ballBounceCompression(item.id,b.bounceVisual||0,game.state);
     // The special-ball artwork has a slight transparent rim; the projected
     // baseball sphere fills its canvas. Correct only near actual support.
-    const visibleRadius=ballShapeProfile(item).renderMode==='volume'?equipmentVisibleRadius(item.design,b.spin,camera,target):item.design==='baseball'||['playa','naranja','arcoiris','tenis'].includes(item.id)?.5:.47;
+    const visibleRadius=ballShapeProfile(item).renderMode==='volume'?equipmentVisibleRadius(item.design,b.spin,camera,target):item.design==='baseball'||['playa','naranja','arcoiris','tenis','disco'].includes(item.id)?.5:.47;
     const support=!b.waterState&&clearance>=-.18&&clearance<2.9
      ?projectToScreen(camera,target,[b.x,Math.max(surface.y,b.y-1.45),b.z],width,height,zoom):null;
     const visualY=support?ballGroundedScreenY(p.y,support.y,size,clearance,bounce,visibleRadius):p.y;
@@ -955,6 +998,7 @@ export class BatterSprites{
       ctx.beginPath();ctx.arc(p.x,drawnY,departureSize*.86,0,Math.PI*2);ctx.fill();ctx.restore();
      }
     }
+    if(item.id==='disco'&&discoLightAllowed(b,camera,game.brokenWindows))drawDiscoLight(ctx,p.x,drawnY,departureSize,game.clock,game.save?.reducedEffects);
     ctx.save();ctx.translate(p.x,visualY);
     if(drawnY!==visualY)ctx.translate(0,drawnY-visualY);
     if(b.waterState&&ctx.rect&&ctx.clip){

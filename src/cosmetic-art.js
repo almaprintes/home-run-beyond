@@ -122,14 +122,14 @@ export function paintThemedBall(ctx,item,size=120){
     if(x*x+y*y<2000)circle(ctx,x,y,3+seeded(i+43)*9,i%3?'#655d5a':'#f9a45b')}
    break;
   case 'disco':{
-   circle(ctx,0,0,52,'#263345');
-   for(let j=0;j<16;j++){
-    const a=(j/16-.5)*Math.PI,b=((j+1)/16-.5)*Math.PI,m=(a+b)/2,n=Math.max(3,Math.round(16*Math.cos(m)));
+   circle(ctx,0,0,52,'#53677f');
+   for(let j=0;j<7;j++){
+    const a=(j/7-.5)*Math.PI,b=((j+1)/7-.5)*Math.PI,m=(a+b)/2,n=Math.max(2,Math.round(7*Math.cos(m)));
     for(let i=0;i<n;i++){
      const l=(i/n-.5)*Math.PI,r=((i+1)/n-.5)*Math.PI,p=(u,v)=>[50*Math.cos(v)*Math.sin(u),-50*Math.sin(v)];
-     const angle=(l+r)/2,depth=Math.cos(m)*Math.cos(angle),v=Math.round((75+143*depth+32*Math.max(0,Math.sin(m)))*(.75+.25*seeded(j*31+i)));
+     const angle=(l+r)/2,depth=Math.cos(m)*Math.cos(angle),v=Math.round((125+108*depth+32*Math.max(0,Math.sin(m)))*(.88+.12*seeded(j*31+i)));
      const tint=seeded(j*83+i),c=[v,Math.min(255,v+8+12*tint),Math.min(255,v+16+20*tint)];
-     poly(ctx,[p(l+.006,a+.006),p(r-.006,a+.006),p(r-.006,b-.006),p(l+.006,b-.006)],'rgb('+c.join(',')+')','#263345',.45);
+     poly(ctx,[p(l+.006,a+.006),p(r-.006,a+.006),p(r-.006,b-.006),p(l+.006,b-.006)],'rgb('+c.map(v=>Math.min(255,v)).join(',')+')','#53677f',.55);
     }
    }
    break;
