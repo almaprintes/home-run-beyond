@@ -20,7 +20,7 @@ test('las cinco poses aprobadas se seleccionan a lo largo de la acción',()=>{
  assert.equal(selectBatterPose({state:'rest',ball:null}),'ready','tras un strike el bateador permanece visible');
 });
 test('todos los recortes originales son WebP locales y legibles',()=>{
- assert.equal(Object.keys(BATTER_ASSETS).length,9);
+ assert.equal(Object.keys(BATTER_ASSETS).length,10);
  for(const [key,path] of Object.entries(BATTER_ASSETS)){
   const name=new URL('../'+path.split('?')[0].slice(2),import.meta.url);
   assert.ok(existsSync(name),'Falta el sprite '+key);

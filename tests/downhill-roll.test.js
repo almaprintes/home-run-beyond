@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {BaseballGame,terrainSlopeAt,terrainRollAcceleration,slowSlopeResistance} from '../src/game.js';
 import {groundAt,riverBanks,surfaceBelowBall,traceFarSolidCollision} from '../src/world.js';
 import {forwardDistance} from '../src/logic.js';
+import {ballShapeProfile} from '../src/ball-shapes.js';
 function game(x,z,vx=0,vz=0){
  const g=Object.create(BaseballGame.prototype),y=groundAt(x,z).y+1.45;
  Object.assign(g,{state:'flight',ball:{x,y,z,vx,vy:0,vz,bounces:0,maxZ:z},simElapsed:0,save:{reducedEffects:true},audio:{impact(){}}});
@@ -89,7 +90,7 @@ test('gentle grass slopes cannot keep a nearly stopped ball creeping for minutes
   site={x,z};break;
  }
  assert.ok(site,'gentle regression slope near reported 2680 m');
- for(const id of ['classic','disco','dorada'])for(const dt of [1/60,1/120,1/240]){
+ for(const id of ['classic','disco','dorada','playa'])for(const dt of [1/60,1/120,1/240]){
   const g=game(site.x,site.z,0,-.35);g.save.equippedBall=id;
   step(g,5,dt);
   assert.equal(g.state,'rest',id+' must settle instead of creeping');
@@ -105,5 +106,34 @@ test('resistance only builds on slow gentle supported slopes, never on a steep d
   assert.deepEqual(slowSlopeResistance(.25,.3,1,time,dt),{time:0,blend:0});
   assert.deepEqual(slowSlopeResistance(.06,3,.45,time,dt),{time:0,blend:0});
   assert.deepEqual(slowSlopeResistance(.14,.3,1.8,time,dt),{time:0,blend:0});
+ }
+});
+test('light beach ball stops creeping even on slopes too steep for generic static resistance',()=>{
+ const profile=ballShapeProfile({design:'beach'}),sites=[];
+ for(let z=2250;z<5200&&sites.length<3;z+=10)for(let x=-250;x<=250&&sites.length<3;x+=10){
+  const g=groundAt(x,z),s=terrainSlopeAt(x,z,g),grade=Math.hypot(s.x,s.z);
+  if(g.type!=='grass'||grade<.19||grade>.5||sites.some(p=>Math.hypot(x-p.x,z-p.z)<75))continue;
+  const a=terrainRollAcceleration(x,z,g,null,profile,null,.3),len=Math.hypot(a.x,a.z);
+  if(len<.1)continue;
+  const p={x,y:g.y+1.45,z};
+  if(surfaceBelowBall(p).y!==g.y||traceFarSolidCollision(p,{x:x+a.x/len*4,y:p.y,z:z+a.z/len*4}))continue;
+  sites.push({x,z,a,len});
+ }
+ assert.ok(sites.length>=1,'real hillside samples');
+ for(const {x,z,a,len} of sites)for(const dt of [1/60,1/120,1/240]){
+  const g=game(x,z,a.x/len*.35,a.z/len*.35);g.save.equippedBall='playa';
+  step(g,.5,dt);assert.equal(g.state,'flight');assert.ok(Math.hypot(g.ball.x-x,g.ball.z-z)>.03,'still rolls downhill first');
+  step(g,5,dt);assert.equal(g.state,'rest','slow beach ball must stop on the hill');
+  assert.equal(Math.hypot(g.ball.vx,g.ball.vz),0);
+ }
+});
+test('beach slope resistance does not change fast rolling or normal ball thresholds',()=>{
+ for(const dt of [1/60,1/120,1/240]){
+  let time=0,result;
+  for(let i=0;i<Math.ceil(2.2/dt);i++){result=slowSlopeResistance(.30,.35,.45,time,dt,true);time=result.time;}
+  assert.equal(result.blend,1);
+  assert.deepEqual(slowSlopeResistance(.30,.35,.45,0,dt),{time:0,blend:0});
+  assert.deepEqual(slowSlopeResistance(.30,2,.45,time,dt,true),{time:0,blend:0});
+  assert.deepEqual(slowSlopeResistance(.80,.35,.45,time,dt,true),{time:0,blend:0});
  }
 });
