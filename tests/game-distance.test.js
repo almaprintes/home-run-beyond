@@ -7,8 +7,10 @@ import {readFileSync} from 'node:fs';
 test('el contador vivo y la recompensa final no usan maxZ',()=>{
  const source=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
  assert.match(source,/this\.distance=forwardDistance\(this\.ball\)/);
- assert.match(source,/settleShot\(this\.save,forwardDistance\(b\),\{/);
+ assert.match(source,/settleShot\(this\.save,b\.squirrelLandingZ\?\?forwardDistance\(b\),\{/);
  assert.doesNotMatch(source,/this\.distance=this\.ball\?\.maxZ/);
+ assert.match(source,/b\.squirrelLandingZ=b\.z/);
+ assert.doesNotMatch(source,/settleShot\(this\.save,[^,]*maxZ/);
 });
 
 test('rebote fuerte hacia atrás reduce la distancia sin tocar el máximo de diagnóstico',()=>{

@@ -37,14 +37,15 @@ test('real finishShot defers reward and cinematic until the squirrel reaches the
  globalThis.document={getElementById(id){if(!els.has(id))els.set(id,{hidden:true,textContent:'',classList:{add(){},remove(){}}});return els.get(id)}};
  Math.random=()=>0;
  try{
-  const b={...sample(),z:669};b.y=groundAt(b.x,b.z).y+1.45;b.maxZ=b.z;
+  const b={...sample(),z:669};b.y=groundAt(b.x,b.z).y+1.45;b.maxZ=710;b.hitGulls=new Set(['gull1','gull2']);b.hitCars=new Set(['car1']);b.encounters={gull:true};
   const g=Object.create(BaseballGame.prototype),save=initialSave();
-  Object.assign(g,{state:'flight',save,ball:b,camera:[b.x-15,18,b.z-20],target:[b.x,2,b.z],pendingShot:{quality:'good'},clearTransientToast(){},clearEncounterReward(){},renderEncounterRewards(){},showDiscoveries(){},drawUI(){},toast(){},audio:{cash(){},record(){}},persist(){this.writes=(this.writes||0)+1}});
+  Object.assign(g,{state:'flight',save,ball:b,brokenWindows:new Set(['glass1','glass2']),camera:[b.x-15,18,b.z-20],target:[b.x,2,b.z],pendingShot:{quality:'good'},clearTransientToast(){},clearEncounterReward(){},renderEncounterRewards(){},showDiscoveries(){},drawUI(){},toast(){},audio:{cash(){},record(){}},persist(){this.writes=(this.writes||0)+1}});
   g.finishShot();assert.equal(g.state,'squirrel');assert.equal(save.shots,0);assert.equal(save.completedTunnels.length,0);
   assert.ok(!g.shotOrbit);const p=b.squirrelPlan;
   g.advanceTunnelSquirrel(p.total/2);assert.equal(save.shots,0);
   g.advanceTunnelSquirrel(p.total);assert.equal(g.state,'orbit');assert.equal(save.shots,1);assert.equal(g.writes,1);
   assert.equal(g.pendingResult.reward.tunnelCoins,2500);assert.equal(g.pendingResult.reward.meters,669);
+  assert.equal(g.pendingResult.reward.gullCount,2);assert.equal(g.pendingResult.reward.carCount,1);assert.equal(g.pendingResult.reward.glassCount,2);assert.equal(save.best,669);assert.equal(save.totalMeters,669);
   g.completeShotOrbit();assert.equal(g.state,'rest');assert.equal(save.shots,1);assert.equal(g.writes,1);
  }finally{Math.random=oldRandom;if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;}
 });
