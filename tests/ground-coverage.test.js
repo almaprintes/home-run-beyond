@@ -4,11 +4,11 @@ import {drawTerrain,drawWorld,terrainCoverage} from '../src/world.js';
 import {WORLD_CENTER_X,WORLD_WIDTH,WORLD_HALF_WIDTH} from '../src/biomes.js';
 import {readFileSync} from 'node:fs';
 function capture(z=700,y=65,x=0){
- const fields=[],stats={detail:0};
+ const fields=[],meshes=[],stats={detail:0};
  const r={setMaterial(){},setLayer(){},field(px,py,pz,w,d,color,rotation=0,material='grass'){fields.push({x:px,y:py,z:pz,w,d,color,material})},
-  add(){stats.detail++},box(){stats.detail++},ball(){stats.detail++},pole(){stats.detail++},cone(){stats.detail++}};
+  add(...a){stats.detail++;meshes.push(a)},box(){stats.detail++},ball(){stats.detail++},pole(){stats.detail++},cone(){stats.detail++}};
  drawTerrain(r,z,x,y,0,null);
- return {fields,detail:stats.detail};
+ return {fields,meshes,detail:stats.detail};
 }
 const contains=(f,x,z)=>Math.abs(x-f.x)<=f.w/2&&Math.abs(z-f.z)<=f.d/2;
 test('el terreno cubre todo el corredor legal y el horizonte, sin ser infinito lateralmente',()=>{
@@ -44,7 +44,7 @@ test('mantener renderizado local y bandas longitudinales suaves protege los FPS'
  // Measure the actual longitudinal terrain bands at the unobstructed edge.
  const edge=WORLD_CENTER_X-WORLD_HALF_WIDTH+10;
  const strips=a.fields.filter(f=>f.d<100&&Math.abs(f.x-edge)<f.w/2&&f.z>1850);
- assert.ok(strips.length>30,'biomas no pueden cambiar solo cada 200 m');
+ assert.ok(strips.length+a.meshes.filter(p=>/^ruralGround/.test(p[0])).length>30,'biomas no pueden cambiar solo cada 200 m');
  assert.ok(strips.every(f=>f.d<=50.31),'las bandas de terreno deben conservar su granularidad');
 });
 test('césped, fondo y paredes no se vuelven transparentes en vuelo',()=>{

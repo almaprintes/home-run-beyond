@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {RURAL_START,RURAL_END,RURAL_BANDS,ruralLaneBounds,ruralLaneAt,ruralHeight,ruralRoadMeshes} from '../src/rural-roads.js';
+import {drawTerrain,groundAt} from '../src/world.js';
+import {ROAD_CENTERS} from '../src/traffic.js';
+test('each road has a continuous boundary and the asphalt uses the same geometry as physics',()=>{
+ for(let z=RURAL_START+.1;z<RURAL_END;z+=.73)for(let i=0;i<2;i++){
+  const [a,b]=ruralLaneBounds(z,i),[c,d]=ruralLaneBounds(z+.01,i);
+  assert.ok(Math.abs(a-c)<.01&&Math.abs(b-d)<.01);
+  assert.ok(ruralLaneAt(a+.001,z)&&ruralLaneAt(b-.001,z));
+  assert.ok(!ruralLaneAt(a-.001,z)&&!ruralLaneAt(b+.001,z));
+  assert.equal(ruralHeight(a+.001,z),0);
+ }
+ const mesh=ruralRoadMeshes(),road=mesh.ruralAsphalt;
+ assert.ok(road.length>10000&&road.length<100000);
+ for(let i=0;i<road.length;i+=6){
+  const x=road[i],z=road[i+2];
+  const edges=[...ruralLaneBounds(z,0),...ruralLaneBounds(z,1)];
+  assert.ok(edges.some(v=>Math.abs(v-x)<.0001));
+  assert.ok(Math.abs(road[i+1]-.08)<1e-6);
+  assert.ok(road[i+4]>.99);
+  assert.ok(!ROAD_CENTERS.some(c=>Math.abs(z-c)<14-.001));
+ }
+ for(const band of RURAL_BANDS)assert.ok(mesh[band.name].length>0);
+});
+test('world draws continuous rural surfaces, not rectangular asphalt sections',()=>{
+ const adds=[],boxes=[],fields=[],r={setLayer(){},setMaterial(){},add(...a){adds.push(a)},box(...a){boxes.push(a)},field(...a){fields.push(a)},ball(){},pole(){},cone(){}};
+ drawTerrain(r,2500,0,40);
+ assert.equal(adds.filter(a=>a[0]==='ruralAsphalt').length,1);
+ assert.ok(adds.filter(a=>/^ruralGround/.test(a[0])).length>10);
+ assert.ok(!boxes.some(a=>a[6]==='#364f5c'&&a[3]<50&&a[4]===.09&&a[5]<=20));
+ for(const [x,y,z,w,d] of fields)if(w===600&&d<100)assert.ok(z+d/2<=RURAL_START+.001||z-d/2>=RURAL_END-.001);
+ for(const z of [1900,2050,2300,2600,3100])for(let i=0;i<2;i++){
+  const [a,b]=ruralLaneBounds(z,i);assert.equal(groundAt((a+b)/2,z).type,'road');
+ }
+});
