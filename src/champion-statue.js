@@ -1,9 +1,10 @@
 // Champion: volumetric, fixed bronze sculpture inspired by the approved reference.
-export const CHAMPION_STATUE=Object.freeze({x:120,z:1110,height:16.2});
+export const CHAMPION_SCALE=2;
+export const CHAMPION_STATUE=Object.freeze({x:120,z:1110,height:16.2*CHAMPION_SCALE,halfWidth:6*CHAMPION_SCALE,halfDepth:6*CHAMPION_SCALE});
 const forms=[];
 const bronze='#a47749',light='#c3925b',dark='#75503a',gold='#d3a350',marble='#393238';
 function form(shape,x,y,z,w,h,d,color,material='metal',solid=false,rz=0,rx=0){
- forms.push(Object.freeze({shape,x:120+x,y,z:1110+z,w,h,d,color,material,solid,rz,rx}));
+ forms.push(Object.freeze({shape,x:120+x*CHAMPION_SCALE,y:y*CHAMPION_SCALE,z:1110+z*CHAMPION_SCALE,w:w*CHAMPION_SCALE,h:h*CHAMPION_SCALE,d:d*CHAMPION_SCALE,color,material,solid,rz,rx}));
 }
 const S=(x,y,z,w,h,d,c=bronze,solid=false,rz=0,rx=0)=>form('baseball',x,y,z,w,h,d,c,'metal',solid,rz,rx);
 const B=(x,y,z,w,h,d,c=dark,solid=false,rz=0)=>form('box',x,y,z,w,h,d,c,'metal',solid,rz);
@@ -61,7 +62,7 @@ export const CHAMPION_FORMS=Object.freeze(forms);
 export const CHAMPION_COLLIDERS=Object.freeze(forms.filter(p=>p.solid).map(p=>Object.freeze({kind:'champion-statue',material:p.material,min:[p.x-p.w/2,p.y-p.h/2,p.z-p.d/2],max:[p.x+p.w/2,p.y+p.h/2,p.z+p.d/2]})));
 export function drawChampionStatue(r){
  r.setLayer?.('solid');
- for(const p of CHAMPION_FORMS){if(p.y>2.23)continue;r.setMaterial?.(p.material);r.add(p.shape,p.x,p.y,p.z,p.w,p.h,p.d,p.color,0,p.rx,p.rz);}
- r.setMaterial?.('champion');r.add('championFigure',CHAMPION_STATUE.x,-.10,CHAMPION_STATUE.z,1,1,1,'#a47749');
+ for(const p of CHAMPION_FORMS){if(p.y>2.23*CHAMPION_SCALE)continue;r.setMaterial?.(p.material);r.add(p.shape,p.x,p.y,p.z,p.w,p.h,p.d,p.color,0,p.rx,p.rz);}
+ r.setMaterial?.('champion');r.add('championFigure',CHAMPION_STATUE.x,-.10*CHAMPION_SCALE,CHAMPION_STATUE.z,CHAMPION_SCALE,CHAMPION_SCALE,CHAMPION_SCALE,'#a47749');
  r.setMaterial?.('plain');r.setLayer?.('opaque');
 }

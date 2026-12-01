@@ -40,7 +40,7 @@ test('Champion pedestal has overlapping tiers and is registered in the actual re
  const rings=CHAMPION_FORMS.filter(p=>p.shape==='monumentRing').sort((a,b)=>a.y-b.y);
  assert.equal(rings.length,6);assert.ok(rings[0].y-rings[0].h/2<=-.18);
  for(let i=1;i<rings.length;i++)assert.ok(rings[i].y-rings[i].h/2<=rings[i-1].y+rings[i-1].h/2+1e-8);
- const boots=CHAMPION_FORMS.filter(p=>p.y===2.66);assert.ok(boots.every(p=>p.y-p.h/2<=rings.at(-1).y+rings.at(-1).h/2));
+ const boots=CHAMPION_FORMS.filter(p=>p.y===5.32);assert.ok(boots.every(p=>p.y-p.h/2<=rings.at(-1).y+rings.at(-1).h/2));
  assert.ok(CHAMPION_COLLIDERS.some(p=>p.min[1]<=-.18));
  const source=readFileSync(new URL('../src/engine.js',import.meta.url),'utf8');
  assert.match(source,/monumentRing:prism\(32\)/);

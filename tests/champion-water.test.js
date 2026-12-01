@@ -8,14 +8,14 @@ test('Champion is fixed in the paved plaza with a volumetric opaque pedestal and
  const {x,z}=CHAMPION_STATUE;
  assert.equal(groundAt(x,z).type,'paving');
  assert.equal(Math.hypot(x-FOUNTAIN.x,z-FOUNTAIN.z),30);
- assert.ok(CHAMPION_FORMS.length>100&&CHAMPION_COLLIDERS.length>20);
+ assert.equal(CHAMPION_STATUE.height,32.4);assert.ok(CHAMPION_FORMS.length>100&&CHAMPION_COLLIDERS.length>20);
  const calls=[],r={layer:'opaque',setLayer(v){this.layer=v},setMaterial(){},add(...a){calls.push([this.layer,...a])}};
- drawChampionStatue(r);assert.equal(calls.length,CHAMPION_FORMS.filter(p=>p.y<=2.23).length+1);assert.equal(calls.filter(c=>c[1]==='championFigure').length,1);
- assert.ok(calls.every(c=>c[0]==='solid'));assert.equal(r.layer,'opaque');
+ drawChampionStatue(r);assert.equal(calls.length,CHAMPION_FORMS.filter(p=>p.y<=4.46).length+1);assert.equal(calls.filter(c=>c[1]==='championFigure').length,1);
+ assert.deepEqual(calls.find(c=>c[1]==='championFigure').slice(5,8),[2,2,2]);assert.ok(calls.every(c=>c[0]==='solid'));assert.equal(r.layer,'opaque');
  assert.ok(traceChampionStatueCollision({x,y:1,z:z-20},{x,y:1,z}));
  assert.ok(traceChampionStatueCollision({x,y:14,z:z-20},{x,y:14,z}));
- assert.equal(traceChampionStatueCollision({x,y:23,z:z-20},{x,y:23,z}),null);
- assert.ok(surfaceBelowBall({x,y:20,z}).y>15);
+ assert.equal(traceChampionStatueCollision({x,y:46,z:z-30},{x,y:46,z}),null);
+ assert.ok(surfaceBelowBall({x,y:40,z}).y>30);
  assert.equal(championStatueObscuresPoint([x,1,z-20],{x,y:1,z:z+15}),true);
 });
 function flight(id){

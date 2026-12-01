@@ -1,8 +1,8 @@
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.118';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.119';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.118';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.88';
-import {lerp} from './engine.js?v=0.77.118';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.119';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.119';
+import {lerp} from './engine.js?v=0.77.119';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
@@ -23,7 +23,7 @@ function tree(r,x,z,h=7,seed=1){
  r.setMaterial?.('plain');
 }
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.118';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.119';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -45,26 +45,29 @@ export function wetAreaAt(x,z){
  }
  return null;
 }
-export const FOUNTAIN=Object.freeze({x:90,z:1110,width:24,depth:20,waterY:.10});
+export const FOUNTAIN_SCALE=1.5;
+const FOUNTAIN_BASE=Object.freeze({x:90,z:1110,width:24,depth:20,waterY:.10});
+export const FOUNTAIN=Object.freeze({...FOUNTAIN_BASE,width:24*FOUNTAIN_SCALE,depth:20*FOUNTAIN_SCALE,waterY:.10*FOUNTAIN_SCALE});
 export function traceChampionStatueCollision(from,to,radius=1.45){
- if(!from||!to||Math.min(from.y,to.y)>CHAMPION_STATUE.height+radius||Math.min(from.x,to.x)>126+radius||Math.max(from.x,to.x)<114-radius||Math.min(from.z,to.z)>1116+radius||Math.max(from.z,to.z)<1104-radius)return null;
+ if(!from||!to||Math.min(from.y,to.y)>CHAMPION_STATUE.height+radius||Math.min(from.x,to.x)>CHAMPION_STATUE.x+CHAMPION_STATUE.halfWidth+radius||Math.max(from.x,to.x)<CHAMPION_STATUE.x-CHAMPION_STATUE.halfWidth-radius||Math.min(from.z,to.z)>CHAMPION_STATUE.z+CHAMPION_STATUE.halfDepth+radius||Math.max(from.z,to.z)<CHAMPION_STATUE.z-CHAMPION_STATUE.halfDepth-radius)return null;
  let nearest=null;
  for(const box of CHAMPION_COLLIDERS){const hit=sweptSphereBox(from,to,radius,box);if(!hit)continue;const n=hit.normal;if((to.x-from.x)*n.x+(to.y-from.y)*n.y+(to.z-from.z)*n.z>=0)continue;if(!nearest||hit.t<nearest.t)nearest=hit;}
  return nearest;
 }
 export function championStatueObscuresPoint(cam,point){
  if(!cam||!point)return false;const from=Array.isArray(cam)?{x:cam[0],y:cam[1],z:cam[2]}:cam;
- if(Math.min(from.x,point.x)>126||Math.max(from.x,point.x)<114||Math.min(from.z,point.z)>1116||Math.max(from.z,point.z)<1104||Math.min(from.y,point.y)>16.2)return false;
+ if(Math.min(from.x,point.x)>CHAMPION_STATUE.x+CHAMPION_STATUE.halfWidth||Math.max(from.x,point.x)<CHAMPION_STATUE.x-CHAMPION_STATUE.halfWidth||Math.min(from.z,point.z)>CHAMPION_STATUE.z+CHAMPION_STATUE.halfDepth||Math.max(from.z,point.z)<CHAMPION_STATUE.z-CHAMPION_STATUE.halfDepth||Math.min(from.y,point.y)>CHAMPION_STATUE.height)return false;
  return CHAMPION_COLLIDERS.some(box=>segmentBlockedByBox(cam,point,box));
 }
 export function fountainWaterAt(x,z){
- return Math.abs(x-FOUNTAIN.x)<10&&Math.abs(z-FOUNTAIN.z)<8;
+ return Math.abs(x-FOUNTAIN.x)<10*FOUNTAIN_SCALE&&Math.abs(z-FOUNTAIN.z)<8*FOUNTAIN_SCALE;
 }
 // Two elevated basins and a baseball finial, all within the original plaza.
-export const FOUNTAIN_TIERS=Object.freeze([
+const FOUNTAIN_BASE_TIERS=Object.freeze([
  Object.freeze({y:6.8,d:8.8,h:1.6}),
  Object.freeze({y:12.0,d:5.8,h:1.35})
 ]);
+export const FOUNTAIN_TIERS=Object.freeze(FOUNTAIN_BASE_TIERS.map(t=>Object.freeze({y:t.y*FOUNTAIN_SCALE,d:t.d*FOUNTAIN_SCALE,h:t.h*FOUNTAIN_SCALE})));
 const FOUNTAIN_RIM=[
  {x:90,z:1101,y:.95,w:24,h:1.9,d:2},
  {x:90,z:1119,y:.95,w:24,h:1.9,d:2},
@@ -86,19 +89,19 @@ const FOUNTAIN_PARTS=Object.freeze([
  ...FOUNTAIN_RIM,
  {x:90,z:1110,y:.65,w:3.8,h:1.3,d:3.8},
  {x:90,z:1110,y:3.7,w:2.65,h:4.8,d:2.65},
- ...FOUNTAIN_TIERS.flatMap(t=>[
+ ...FOUNTAIN_BASE_TIERS.flatMap(t=>[
   ...fountainRoundParts(90,1110,t.y-t.h*.22,t.d*.65,t.h*.56),
   ...fountainRoundParts(90,1110,t.y+t.h*.28,t.d,t.h*.44)
  ]),
  {x:90,z:1110,y:9.4,w:2.0,h:4.1,d:2.0},
  {x:90,z:1110,y:13.7,w:1.7,h:2.3,d:1.7},
  ...fountainRoundParts(90,1110,15.45,2.6,2.6)
-].map(p=>Object.freeze({...p,kind:'fountain-stone',material:'concrete'})));
+].map(p=>Object.freeze({...p,x:FOUNTAIN.x+(p.x-FOUNTAIN.x)*FOUNTAIN_SCALE,z:FOUNTAIN.z+(p.z-FOUNTAIN.z)*FOUNTAIN_SCALE,y:p.y*FOUNTAIN_SCALE,w:p.w*FOUNTAIN_SCALE,h:p.h*FOUNTAIN_SCALE,d:p.d*FOUNTAIN_SCALE,kind:'fountain-stone',material:'concrete'})));
 export const FOUNTAIN_SOLID_TOP=Math.max(...FOUNTAIN_PARTS.map(p=>p.y+p.h/2));
 export function fountainParts(){return FOUNTAIN_PARTS}
 export function traceFountainCollision(from,to,radius=1.45){
  if(!from||!to||Math.min(from.y,to.y)>FOUNTAIN_SOLID_TOP+radius)return null;
- if(Math.min(from.x,to.x)>102+radius||Math.max(from.x,to.x)<78-radius||Math.min(from.z,to.z)>1120+radius||Math.max(from.z,to.z)<1100-radius)return null;
+ if(Math.min(from.x,to.x)>FOUNTAIN.x+FOUNTAIN.width/2+radius||Math.max(from.x,to.x)<FOUNTAIN.x-FOUNTAIN.width/2-radius||Math.min(from.z,to.z)>FOUNTAIN.z+FOUNTAIN.depth/2+radius||Math.max(from.z,to.z)<FOUNTAIN.z-FOUNTAIN.depth/2-radius)return null;
  let nearest=null;
  for(const p of FOUNTAIN_PARTS){
   const hit=sweptSphereBox(from,to,radius,{kind:p.kind,material:p.material,min:[p.x-p.w/2,p.y-p.h/2,p.z-p.d/2],max:[p.x+p.w/2,p.y+p.h/2,p.z+p.d/2]});
@@ -115,8 +118,11 @@ function fountainStream(r,a,b,radius,color){
  r.pole((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,radius,len,color,0,
   Math.atan2(dz,dy),-Math.asin(Math.max(-1,Math.min(1,dx/len))));
 }
-export function drawFountain(r,time=0){
- const {x,z,waterY}=FOUNTAIN,stone='#e1d6bd',gold='#e9ad35',navy='#395875';
+export function drawFountain(renderer,time=0){
+ // Scale every primitive about the same ground anchor as the colliders.
+ const s=FOUNTAIN_SCALE,X=x=>FOUNTAIN.x+(x-FOUNTAIN.x)*s,Z=z=>FOUNTAIN.z+(z-FOUNTAIN.z)*s;
+ const r={setMaterial:m=>renderer.setMaterial?.(m),box:(x,y,z,w,h,d,...rest)=>renderer.box(X(x),y*s,Z(z),w*s,h*s,d*s,...rest),add:(shape,x,y,z,w,h,d,...rest)=>renderer.add(shape,X(x),y*s,Z(z),w*s,h*s,d*s,...rest),field:(x,y,z,w,d,...rest)=>renderer.field(X(x),y*s,Z(z),w*s,d*s,...rest),ball:(x,y,z,radius,...rest)=>renderer.ball(X(x),y*s,Z(z),radius*s,...rest),pole:(x,y,z,radius,length,...rest)=>renderer.pole(X(x),y*s,Z(z),radius*s,length*s,...rest)};
+ const {x,z,waterY}=FOUNTAIN_BASE,stone='#e1d6bd',gold='#e9ad35',navy='#395875';
  r.setMaterial?.('water');r.field(x,waterY,z,20,16,'#45b6d4',0,'water');
  r.setMaterial?.('plain');
  for(const p of FOUNTAIN_RIM){
@@ -135,7 +141,7 @@ export function drawFountain(r,time=0){
   }
   r.box(x,y-h*.40,z,w,.18,w,gold);
  }
- for(const t of FOUNTAIN_TIERS){
+ for(const t of FOUNTAIN_BASE_TIERS){
   r.add('fountainBowl',x,t.y,z,t.d,t.h,t.d,stone);
   r.add('fountainBowl',x,t.y-t.h*.18,z,t.d*.83,t.h*.68,t.d*.83,gold);
   r.add('ball',x,t.y+t.h*.36,z,t.d*.79,.065,t.d*.79,'#37aaca');
@@ -152,8 +158,8 @@ export function drawFountain(r,time=0){
  }
  // Broad, flowing ribbons from each rim to the next pool. Moving highlights
  // and droplets travel down the stream; a stationary slab is never used as water.
- for(let tier=0;tier<FOUNTAIN_TIERS.length;tier++){
-  const t=FOUNTAIN_TIERS[tier],startY=t.y+t.h*.43,endY=tier===0?waterY+.10:FOUNTAIN_TIERS[0].y+FOUNTAIN_TIERS[0].h*.43;
+ for(let tier=0;tier<FOUNTAIN_BASE_TIERS.length;tier++){
+  const t=FOUNTAIN_BASE_TIERS[tier],startY=t.y+t.h*.43,endY=tier===0?waterY+.10:FOUNTAIN_BASE_TIERS[0].y+FOUNTAIN_BASE_TIERS[0].h*.43;
   for(let k=0;k<4;k++){
    const a=(k+.5)*Math.PI/2,ux=Math.cos(a),uz=Math.sin(a),rad=t.d*.45;
    const path=u=>[x+ux*(rad+u*(tier===0?2.1:1.25)),startY+.55*Math.sin(Math.PI*u)-(startY-endY)*u*u,z+uz*(rad+u*(tier===0?2.1:1.25))];
@@ -202,7 +208,7 @@ export function freezeWaterAt(ball){
  const areas=ball.iceAreas??=new Set(),first=!areas.has(id);areas.add(id);
  const tiles=ball.iceTiles??=new Map(),cell=6,radius=21;
  // Keep tiles flat at the local waterline; clip rectangular bodies precisely.
- const bounds=fountain?[FOUNTAIN.x-10,FOUNTAIN.x+10,FOUNTAIN.z-8,FOUNTAIN.z+8]:river?[WORLD_CENTER_X-RIVER_HALF_WIDTH,WORLD_CENTER_X+RIVER_HALF_WIDTH,RIVER_START,RIVER_END]:creek?[-300,300,CREEK_START,CREEK_END]:[wet.x-wet.rx,wet.x+wet.rx,wet.z-wet.rz,wet.z+wet.rz];
+ const bounds=fountain?[FOUNTAIN.x-10*FOUNTAIN_SCALE,FOUNTAIN.x+10*FOUNTAIN_SCALE,FOUNTAIN.z-8*FOUNTAIN_SCALE,FOUNTAIN.z+8*FOUNTAIN_SCALE]:river?[WORLD_CENTER_X-RIVER_HALF_WIDTH,WORLD_CENTER_X+RIVER_HALF_WIDTH,RIVER_START,RIVER_END]:creek?[-300,300,CREEK_START,CREEK_END]:[wet.x-wet.rx,wet.x+wet.rx,wet.z-wet.rz,wet.z+wet.rz];
  const ix=Math.floor(x/cell),iz=Math.floor(z/cell);
  const centerKey=id+':'+ix+':'+iz;
  if(tiles.has(centerKey)&&!first)return false;
