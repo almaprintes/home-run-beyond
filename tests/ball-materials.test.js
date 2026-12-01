@@ -70,7 +70,8 @@ test('contact uses the visible lower edge at every sprite size and compression',
  const mid=ballGroundedScreenY(640,700,40,1.5);
  assert.ok(mid>640&&mid<680);
  const code=readFileSync(new URL('../src/sprites.js',import.meta.url),'utf8');
- assert.match(code,/const visualY=support\?ballGroundedScreenY/);
+ assert.match(code,/const groundedY=diameter=>!support\?p\.y:item\.design==='nut'/);
+ assert.match(code,/const visualY=groundedY\(size\),drawnY=departureSize===size\?visualY:groundedY\(departureSize\)/);
  assert.match(code,/ctx\.translate\(p\.x,visualY\)/);
 });
 
@@ -87,6 +88,7 @@ test('only compliant balls squash on impact; all rigid balls remain undeformed',
  assert.equal(ballBounceCompression('playa',NaN),0);
  const code=readFileSync(new URL('../src/sprites.js',import.meta.url),'utf8');
  assert.match(code,/const bounce=ballBounceCompression\(item.id,b.bounceVisual\|\|0,game.state\)/);
- assert.match(code,/ballGroundedScreenY\(p.y,support.y,size,clearance,bounce,visibleRadius\)/);
+ assert.match(code,/ballGroundedScreenY\(p\.y,support\.y,diameter,clearance,bounce,visibleRadius\)/);
+ assert.match(code,/nutGroundedScreenY\(p\.y,support\.y,diameter,clearance,b\.spin,camera,target,/);
  assert.match(code,/if\(bounce\)ctx.scale\(1\+\.08\*bounce,1-\.11\*bounce\)/);
 });
