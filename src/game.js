@@ -2,17 +2,17 @@ import {planBallRest,advanceBallRest} from './ball-settle.js?v=0.77.108';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
 import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.99';
 import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.96';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.120';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision} from './world.js?v=0.77.120';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.121';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,planTunnelSquirrel,tunnelSquirrelPose} from './world.js?v=0.77.121';
 import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
 import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.102';
 import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.96';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
 import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.88';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.120';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.121';
 import {bakedAssetUrl} from './baked-assets.js?v=0.77.120';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.120';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.121';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
 import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.102';
@@ -187,6 +187,7 @@ export class BaseballGame{
  el('item-preview').addEventListener('click',e=>{if(e.target===el('item-preview'))this.closeItemPreview()});click('sound',()=>this.toggleSetting('sound'));
  for(const key of ['power','swing','multiplier'])click('up-'+key,()=>this.buyUpgrade(key));
  document.addEventListener('keydown',e=>{
+  if(this.state==='squirrel')return;
   if(this.state==='orbit'){if(['Escape','Enter',' '].includes(e.key)){e.preventDefault();this.completeShotOrbit()}return}
   if(this.itemPreview&&!el('item-preview').hidden){
    if(e.key==='Escape'){e.preventDefault();this.closeItemPreview();return}
@@ -442,7 +443,7 @@ export class BaseballGame{
   el('discovery-close').focus?.();
  }
  buyUpgrade(key){
-  if(this.state==='pitching'||this.state==='aiming'||this.state==='swinging'||this.state==='flight'||this.state==='orbit'||this.rewardPending)return;
+  if(this.state==='pitching'||this.state==='aiming'||this.state==='swinging'||this.state==='flight'||this.state==='orbit'||this.state==='squirrel'||this.rewardPending)return;
   if(!['power','swing','multiplier'].includes(key))return;
   // Nunca cobrar monedas ni mostrar un anuncio por un nivel sin beneficio.
   if(this.save.levels[key]>=skillMaxLevel(key)){this.toast('MÁXIMO ALCANZADO');return;}
@@ -1023,7 +1024,13 @@ export class BaseballGame{
    b.vx=b.vy=b.vz=0;this.finishShot();
   }
  }
- finishShot(){if(this.state!=='flight')return;this.clearTransientToast();this.audio?.stopFlightWind?.();this.launchView=false;this.launchCamera=null;this.clearEncounterReward?.();const b=this.ball;freezeBallSpin(b);this.state='rest';el('pitch-surface').hidden=true;const reward=settleShot(this.save,forwardDistance(b),{gull:b.encounters?.gull===true,gulls:b.hitGulls?.size||0,cars:b.hitCars?.size||0,glass:this.brokenWindows?.size||0,tunnels:b.tunnelEntry?[b.tunnelEntry.id]:[]});
+ finishShot(){if(this.state!=='flight')return;this.clearTransientToast();this.audio?.stopFlightWind?.();this.launchView=false;this.launchCamera=null;this.clearEncounterReward?.();const b=this.ball;freezeBallSpin(b);
+ if(!b.squirrelChecked){
+  b.squirrelChecked=true;
+  const plan=planTunnelSquirrel(b,this.save?.completedTunnels||[]);
+  if(plan){b.squirrelPlan=plan;b.squirrelLandingZ=b.z;this.state='squirrel';this.shake=0;el('pitch-surface').hidden=true;return;}
+ }
+ this.state='rest';el('pitch-surface').hidden=true;const reward=settleShot(this.save,b.squirrelLandingZ??forwardDistance(b),{gull:b.encounters?.gull===true,gulls:b.hitGulls?.size||0,cars:b.hitCars?.size||0,glass:this.brokenWindows?.size||0,tunnels:b.tunnelEntry?[b.tunnelEntry.id]:[]});
  const newly=recordDiscoveryShot(this.save,{quality:this.pendingShot?.quality,record:reward.record,
   peakZ:b.maxZ||0,road:!!b.encounters?.road,roof:!!b.encounters?.roof,
   water:!!b.encounters?.water,swamp:!!b.encounters?.swamp});
@@ -1031,12 +1038,23 @@ export class BaseballGame{
  for(const m of milestone)this.save.achievements.push(m.label);
  this.persist();
  this.pendingResult={reward,newly,milestone};
- if(!b.tunnelEntry&&this.save.cinematicCamera===true&&this.camera?.length===3&&this.target?.length===3){
-  this.shotOrbit=createShotOrbit(b,this.camera,this.target);this.state='orbit';this.shake=0;
+ if((!b.tunnelEntry||b.squirrelAssisted)&&this.save.cinematicCamera===true&&this.camera?.length===3&&this.target?.length===3){
+  const center=b.squirrelAssisted?{x:b.x-b.tunnelEntry.side*25,y:2,z:b.z}:b;
+  this.shotOrbit=createShotOrbit(center,this.camera,this.target);if(b.squirrelAssisted)this.shotOrbit.radius=18;this.state='orbit';this.shake=0;
   for(const id of ['hud','result','upgrades','again','menu-return','controls','run-info','region','aim','aim-feedback'])el(id).hidden=true;
   el('orbit-skip').hidden=false;return;
  }
  this.presentShotResult();
+ }
+ advanceTunnelSquirrel(dt){
+  const b=this.ball,p=b?.squirrelPlan;if(this.state!=='squirrel'||!p)return;
+  p.elapsed=Math.min(p.total,p.elapsed+dt);const pose=tunnelSquirrelPose(p);
+  if(pose.phase!=='approach')Object.assign(b,pose.ball);
+  if(!pose.done)return;
+  // The actual shot distance stays frozen at the resting point. Reward only
+  // after delivery, through the same one-time tunnel accounting as a hit.
+  Object.assign(b,{x:p.edge,y:1.45,z:p.roadZ,vx:0,vy:0,vz:0,tunnelEntry:{id:p.id,side:p.side,roadZ:p.roadZ},squirrelAssisted:true});
+  delete b.squirrelPlan;this.state='flight';this.finishShot();
  }
  completeShotOrbit(){
   if(this.state!=='orbit'||!this.pendingResult)return;
@@ -1051,7 +1069,7 @@ export class BaseballGame{
   this.showDiscoveries(newly);this.audio.cash();if(reward.record)this.audio.record();el('result-quality').textContent=qualityNames[this.pendingShot.quality];el('result-meters').textContent=formatInt(reward.meters);el('result-coins').textContent='+'+formatInt(reward.coins);
  el('coin-breakdown').textContent='BASE '+formatInt(reward.baseCoins)+' · BONO +'+formatInt(reward.bonusCoins)+' · x'+reward.multiplier.toFixed(2)+(reward.packName?' · '+reward.packName.toUpperCase()+' +'+formatInt(reward.packBonusCoins):'');
  const glassLine=el('glass-breakdown');if(glassLine){glassLine.hidden=!reward.glassCount;glassLine.textContent=reward.glassCount?'CRISTALES '+reward.glassCount+' × '+GLASS_COST+' · −'+formatInt(reward.glassDeduction)+' MONEDAS':'';}
- const net=el('net-reward');if(net){net.hidden=!reward.glassCount;net.textContent='TOTAL +'+formatInt(reward.coins);}el('best-label').textContent='MEJOR MARCA: '+formatInt(this.save.best)+' M';el('result-total-meters').textContent=formatInt(this.save.totalMeters||0)+' m';el('record-badge').hidden=!reward.record;el('reward-note').textContent=reward.tunnelCoins?'✓ ¡TÚNEL CONSEGUIDO!':this.ball?.tunnelEntry?'✓ TÚNEL YA CONSEGUIDO':reward.eventCoins?'🏅 ENCUENTRO CON GAVIOTA':reward.record?'🏆 NUEVO RÉCORD':reward.carCoins?'🚗 '+reward.carCount+' '+(reward.carCount===1?'COCHE':'COCHES')+' · +'+formatInt(reward.carCoins):'RECOMPENSA GANADA';el('result').hidden=false;el('upgrades').hidden=false;el('menu-return').hidden=false;el('controls').hidden=true;el('run-info').hidden=true;el('region').hidden=true;el('aim').hidden=true;
+ const net=el('net-reward');if(net){net.hidden=!reward.glassCount;net.textContent='TOTAL +'+formatInt(reward.coins);}el('best-label').textContent='MEJOR MARCA: '+formatInt(this.save.best)+' M';el('result-total-meters').textContent=formatInt(this.save.totalMeters||0)+' m';el('record-badge').hidden=!reward.record;el('reward-note').textContent=reward.tunnelCoins?(this.ball?.squirrelAssisted?'🐿️ ¡LA ARDILLA CONSIGUIÓ EL TÚNEL!':'✓ ¡TÚNEL CONSEGUIDO!'):this.ball?.tunnelEntry?'✓ TÚNEL YA CONSEGUIDO':reward.eventCoins?'🏅 ENCUENTRO CON GAVIOTA':reward.record?'🏆 NUEVO RÉCORD':reward.carCoins?'🚗 '+reward.carCount+' '+(reward.carCount===1?'COCHE':'COCHES')+' · +'+formatInt(reward.carCoins):'RECOMPENSA GANADA';el('result').hidden=false;el('upgrades').hidden=false;el('menu-return').hidden=false;el('controls').hidden=true;el('run-info').hidden=true;el('region').hidden=true;el('aim').hidden=true;
  this.drawUI();if(milestone.length)this.toast('🏅 '+milestone[milestone.length-1].at+' M · '+milestone[milestone.length-1].label); }
  resetAndPitch(){this.showDiscoveries([]);el('result').hidden=true;el('menu-return').hidden=true;this.impactFX?.clear();this.camera=[-6.7,7.5,-20.5];this.target=[-.8,3.5,12];this.startPitch()}
  // Fixed virtual presentation ticks for snow shots. Changing wall-time playback
@@ -1132,12 +1150,16 @@ export class BaseballGame{
    this.distance=forwardDistance(this.ball);el('distance').textContent=formatInt(this.distance);el('region').textContent=areaAt(this.distance)+' · '+(this.distance/1000).toFixed(2)+' KM';
    // The display clock is telemetry only; simulateStep decides physical rest.
  }
- const flight=this.state==='flight'||this.state==='rest'||this.state==='orbit';let desiredCam,desiredTarget,zoom;
+ if(this.state==='squirrel')this.advanceTunnelSquirrel(dt);
+ const flight=this.state==='flight'||this.state==='rest'||this.state==='orbit'||this.state==='squirrel';let desiredCam,desiredTarget,zoom;
  const departure=this.state==='flight'&&this.launchView&&!!this.launchCamera;
  const cutToFlight=this.state==='flight'&&!departure&&!!this.launchCamera;
  if(departure){
   desiredCam=this.launchCamera.camera;desiredTarget=this.launchCamera.target;zoom=62;
- }else if(this.ball?.tunnelEntry&&this.state==='rest'){
+ }else if(this.state==='squirrel'&&this.ball?.squirrelPlan){
+  const p=this.ball.squirrelPlan,pose=tunnelSquirrelPose(p),side=p.side;
+  desiredCam=[tunnelCameraX(pose.x-side*19),pose.y+11,pose.z-20];desiredTarget=[(pose.x+this.ball.x)/2,pose.y+2.3,(pose.z+this.ball.z)/2];zoom=62;
+ }else if(this.ball?.tunnelEntry&&this.state==='rest'&&!this.shotOrbit){
   const pose=tunnelCameraPose(this.ball.tunnelEntry);desiredCam=pose.camera;desiredTarget=pose.target;zoom=pose.zoom;
  }else if(this.shotOrbit&&['orbit','rest'].includes(this.state)){
   if(this.state==='orbit')this.shotOrbit.elapsed=Math.min(SHOT_ORBIT_SECONDS,this.shotOrbit.elapsed+dt);

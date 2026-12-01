@@ -1,8 +1,8 @@
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.120';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.121';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.120';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.120';
-import {lerp} from './engine.js?v=0.77.120';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.121';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.121';
+import {lerp} from './engine.js?v=0.77.121';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
@@ -23,7 +23,7 @@ function tree(r,x,z,h=7,seed=1){
  r.setMaterial?.('plain');
 }
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.120';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.121';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -1439,21 +1439,94 @@ export function drawBaseball(r,x,y,z,spin=0){
  }
  r.setLayer?.('opaque');
 }
+// A rare, cosmetic assist at the end of a shot. The nearest physical portal
+// determines eligibility; a green portal never triggers a squirrel.
+export const SQUIRREL_RADIUS=30,SQUIRREL_CHANCE=.10;
+export function planTunnelSquirrel(ball,completed=[],random=Math.random){
+ if(!ball||ball.tunnelEntry||ball.waterState||ball.shapeRest)return null;
+ const land=groundAt(ball.x,ball.z);
+ if(['water','swamp','puddle'].includes(land.type)||Math.abs(ball.y-1.45-land.y)>.15)return null;
+ let nearest=null;
+ for(const roadZ of ROAD_CENTERS)for(const side of [-1,1]){
+  const edge=WORLD_CENTER_X+side*WORLD_HALF_WIDTH,distance=Math.hypot(ball.x-edge,ball.z-roadZ);
+  if(!nearest||distance<nearest.distance)nearest={id:tunnelId(roadZ,side),roadZ,side,edge,distance};
+ }
+ if(!nearest||nearest.distance>SQUIRREL_RADIUS||completed.includes(nearest.id))return null;
+ const {edge,side,roadZ}=nearest,inside={x:edge-side*1.6,y:1.45,z:roadZ},end={x:ball.x,y:ball.y,z:ball.z};
+ // Walk only over connected dry ground; do not enter buildings or jump over
+ // barriers merely to award a bonus.
+ for(let i=0;i<=Math.ceil(nearest.distance);i++){
+  const t=i/Math.max(1,Math.ceil(nearest.distance)),x=inside.x+(end.x-inside.x)*t,z=inside.z+(end.z-inside.z)*t;
+  const ground=groundAt(x,z),p={x,y:ground.y+1.45,z};
+  if(['water','swamp','puddle'].includes(ground.type)||Math.abs(surfaceBelowBall(p).y-ground.y)>.12)return null;
+ }
+ if(traceBuildingCollision(inside,end,.8)||traceFarSolidCollision(inside,end,.8)||traceChampionStatueCollision(inside,end,.8)||traceFountainCollision(inside,end,.8))return null;
+ if(!(random()<SQUIRREL_CHANCE))return null;
+ const portal={x:edge+side*2,y:1.45,z:roadZ};
+ const length=Math.hypot(portal.x-end.x,portal.z-end.z);
+ const approach=Math.max(.65,length/14),pickup=.38,carry=Math.max(.8,length/11);
+ return {...nearest,portal,landing:end,elapsed:0,approach,pickup,carry,total:approach+pickup+carry};
+}
+export function tunnelSquirrelPose(plan,elapsed=plan.elapsed){
+ const t=Math.max(0,Math.min(plan.total,elapsed)),a=plan.portal,b=plan.landing;
+ const phase=t<plan.approach?'approach':t<plan.approach+plan.pickup?'pickup':'carry';
+ const u=phase==='approach'?t/plan.approach:phase==='pickup'?1:1-(t-plan.approach-plan.pickup)/plan.carry;
+ const x=a.x+(b.x-a.x)*u,z=a.z+(b.z-a.z)*u;
+ const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
+ const dir=phase==='approach'?1:-1,fx=dx/len*dir,fz=dz/len*dir;
+ const lift=phase==='approach'?0:phase==='pickup'?Math.min(1,(t-plan.approach)/plan.pickup):1;
+ const y=groundAt(x,z).y;
+ return {x,z,y,fx,fz,phase,lift,clock:t,done:t>=plan.total,ball:{x,y:y+1.45+lift*1.05,z}};
+}
+export function drawTunnelSquirrel(r,pose){
+ if(!pose||pose.done)return;
+ // Volumetric russet squirrel: articulated legs, paws, snout, ears and
+ // a tall curled bushy tail. The equipped ball remains the real game sprite.
+ const {fx,fz,phase,lift,clock}=pose,rx=fz,rz=-fx;
+ const gait=phase==='pickup'?0:Math.sin(clock*20);
+ const offset=phase==='approach'?-1.65:phase==='pickup'?-1.65*(1-2*lift):-1.65;
+ const x=pose.x+fx*offset,z=pose.z+fz*offset,y=groundAt(x,z).y+Math.abs(gait)*.16;
+ const angle=Math.atan2(fx,fz),fur='#a7592c',light='#db9555',dark='#743d25',cream='#f1d1a2';
+ const part=(f,h,side,w,hh,d,color)=>r.add('ball',x+fx*f+rx*side,y+h,z+fz*f+rz*side,w,hh,d,color,angle);
+ r.setLayer?.('solid');r.setMaterial?.('plain');
+ part(-.32,1.35,0,1.52,1.85,2.1,fur);
+ part(.29,1.48,0,1.05,1.52,1.0,cream);
+ part(.66,2.23,0,1.35,1.32,1.4,light);
+ part(1.19,2.03,0,.79,.64,.77,cream);
+ part(1.56,2.18,0,.27,.25,.25,'#392820');
+ for(const side of [-1,1]){
+  part(.48,2.99,side*.4,.39,.86,.43,fur);
+  part(.56,3.04,side*.4,.22,.52,.25,'#dc9c7c');
+  part(.94,2.38,side*.51,.20,.25,.20,'#251d18');
+  part(1.00,2.43,side*.54,.075,.075,.075,'#fff5db');
+  const step=gait*side*.35;
+  part(-.53+step,.43,side*.53,.52,.82,.86,dark);
+  part(.56-step,lift>0?1.85:.47,side*.55,.36,.78,.62,light);
+ }
+ // Overlapping tapered segments make a curved three-dimensional fluffy tail.
+ for(let i=0;i<8;i++){
+  const u=i/7,back=-1.05-1.6*Math.sin(u*Math.PI*.85),h=1.1+3.0*Math.sin(u*Math.PI*.66);
+  const width=1.08+Math.sin(u*Math.PI)*.52-u*.45;
+  part(back,h,.16*Math.sin(clock*5+u*2),width,1.38,width*1.04,i%3===0?dark:fur);
+ }
+ r.setLayer?.('opaque');
+}
 export function drawWorld(r,cam,game){
  const z=cam[2],x=cam[0];r.fogDistance=cam[1]>250?1300:540;r.begin();
  if(!game.worldStudio)sky(r,z,x,cam[1]);
  if(!game.worldStudio&&game.state!=='menu'&&!game.sprites?.images?.gull)drawGulls(r,cam,game);
  drawTerrain(r,z,x,game.worldStudio?200:cam[1],game.clock||0,(['flight','landing','rest'].includes(game.state)||game.state==='orbit')?game.ball:null,game.brokenWindows,!game.worldStudio&&game.ball&&!game.ball.tunnelEntry&&['orbit','rest'].includes(game.state)?{cam,ball:game.ball}:null,game.worldStudio?null:game.save?.completedTunnels||[]);
  if(!game.worldStudio)drawFrozenWater(r,game.ball,cam);
+ if(game.state==='squirrel'&&game.ball?.squirrelPlan)drawTunnelSquirrel(r,tunnelSquirrelPose(game.ball.squirrelPlan));
  if(!game.worldStudio&&!game.save?.reducedEffects)game.impactFX?.drawGlassShards?.(r,cam);
  // Tráfico volumétrico: misma matriz, misma profundidad, 4 ruedas por coche.
  if(game.state!=='menu')drawProceduralTraffic(r,visibleRoadTraffic(z,game.clock||0,410),cam);if(z<460&&(game.worldStudio||cam[1]<340)){stadium(r);if(!game.worldStudio){if(game.state==='flight'&&game.launchView)drawActors(r,(game.pitchElapsed||0)/(game.pitchDuration||1.52),game.swing||0,game.batColor,!!game.spriteReady,true,game.ballStyleColor||'#fffefa',pitcherPose(game),!!(game.sprites?.images?.pitcher&&game.sprites?.ctx));
- else if(game.state!=='flight'&&game.state!=='landing'&&game.state!=='orbit'&&!(game.state==='rest'&&game.ball))drawActors(r,(game.pitchElapsed||0)/(game.pitchDuration||1.52),game.swing||0,game.batColor,!!game.spriteReady,
+ else if(game.state!=='flight'&&game.state!=='landing'&&game.state!=='orbit'&&game.state!=='squirrel'&&!(game.state==='rest'&&game.ball))drawActors(r,(game.pitchElapsed||0)/(game.pitchDuration||1.52),game.swing||0,game.batColor,!!game.spriteReady,
   !!(game.sprites?.ballLoaded&&game.sprites?.ctx),game.ballStyleColor||'#fffefa',pitcherPose(game),!!(game.sprites?.images?.pitcher&&game.sprites?.ctx));
  else if(!(game.sprites?.images?.pitcher&&game.sprites?.ctx))drawPitcher(r,pitcherPose(game));}
  // El apuntado se dibuja en la brújula del HUD: no hay flechas en el estadio.
  }
- if(game.ball&&['flight','landing','rest'].includes(game.state)||game.ball&&game.state==='orbit'){const b=game.ball;
+ if(game.ball&&['flight','landing','rest'].includes(game.state)||game.ball&&['orbit','squirrel'].includes(game.state)){const b=game.ball;
   if(!b.tunnelEntry&&!game.sprites?.ballLoaded&&!stadiumContainersObscurePoint(cam,b)&&!championStatueObscuresPoint(cam,b)&&!farSolidObscuresPoint(cam,b)&&!b.waterState?.submerged)drawBaseball(r,b.x,b.y,b.z,b.spin?.angle||0);
  }
 }

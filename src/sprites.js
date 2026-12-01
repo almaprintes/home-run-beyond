@@ -5,10 +5,10 @@ import {ballShapeProfile} from './ball-shapes.js?v=0.77.99';
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
 import {drawPerfectFocus} from './perfect-focus.js?v=0.77.102';
-import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.120';
+import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.121';
 import {GULL_ATLAS,GULL_CELL,visibleGulls,gullFrame} from './gulls.js?v=0.77.88';
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.120';
-import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes} from './world.js?v=0.77.120';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.121';
+import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes} from './world.js?v=0.77.121';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
 import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.102';
 import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.120';
@@ -927,7 +927,7 @@ export class BatterSprites{
     drawPerfectFocus(ctx,p.x,p.y,size,game);
    }
   }
-  if(this.ballLoaded&&game.ball&&['flight','landing','rest','orbit'].includes(game.state)){
+  if(this.ballLoaded&&game.ball&&['flight','landing','rest','orbit','squirrel'].includes(game.state)){
    const b=game.ball;
    if(b.tunnelEntry||b.waterState?.submerged)return;
    const p=projectToScreen(camera,target,[b.x,b.y,b.z],width,height,zoom);
@@ -935,7 +935,7 @@ export class BatterSprites{
     const edge=projectToScreen(camera,target,[b.x+1.45,b.y,b.z],width,height,zoom);
     const radiusPx=edge?Math.hypot(edge.x-p.x,edge.y-p.y):15;
     const size=ballSpriteDiameter(radiusPx,width);
-    const departureSize=game.launchView&&game.state==='flight'?Math.max(2,Math.min(36,radiusPx*2)):size;
+    const departureSize=game.state==='squirrel'?Math.max(12,Math.min(46,radiusPx*2)):game.launchView&&game.state==='flight'?Math.max(2,Math.min(36,radiusPx*2)):size;
     // The departure shot uses natural perspective, not the follow camera's
     // minimum cinematic size, so the ball visibly recedes from the batter.
 
@@ -947,7 +947,7 @@ export class BatterSprites{
     // The special-ball artwork has a slight transparent rim; the projected
     // baseball sphere fills its canvas. Correct only near actual support.
     const visibleRadius=ballShapeProfile(item).renderMode==='volume'?equipmentVisibleRadius(item.design,b.spin,camera,target):item.design==='baseball'||['playa','naranja','arcoiris','tenis','disco'].includes(item.id)?.5:.47;
-    const support=!b.waterState&&clearance>=-.18&&clearance<2.9
+    const support=!(game.state==='squirrel'&&b.squirrelPlan?.elapsed>=b.squirrelPlan?.approach)&&!b.waterState&&clearance>=-.18&&clearance<2.9
      ?projectToScreen(camera,target,[b.x,Math.max(surface.y,b.y-1.45),b.z],width,height,zoom):null;
     const visualY=support?ballGroundedScreenY(p.y,support.y,size,clearance,bounce,visibleRadius):p.y;
     const drawnY=departureSize===size?visualY:(support?ballGroundedScreenY(p.y,support.y,departureSize,clearance,bounce,visibleRadius):p.y);
