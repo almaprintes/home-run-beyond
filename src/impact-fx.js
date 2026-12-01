@@ -1,5 +1,5 @@
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.115';
-import {groundAt,buildingCore} from './world.js?v=0.77.115';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.116';
+import {groundAt,buildingCore} from './world.js?v=0.77.116';
 export const MAX_GLASS_SHARDS=84;
 
 // FX pequeños, ligados a la posición real del choque; sin texturas adicionales.
@@ -325,4 +325,31 @@ export class ImpactEffects{
    ctx.fill();ctx.restore();
   }
  }
+}
+
+// Disco light is a cosmetic-only effect. No flight trail or contact ring is added to ordinary balls.
+const DISCO_RAY_COLORS=['255,95,190','85,229,255','176,139,255','255,224,112','109,255,177'];
+export function discoRayPattern(clock=0){
+ const t=Number.isFinite(clock)?clock:0;
+ return DISCO_RAY_COLORS.map((color,i)=>({
+  color,angle:i*Math.PI*2/5+t*.95+.35*Math.sin(t*2.7+i*2.1),
+  strength:.38+.62*(.5+.5*Math.sin(t*5.2+i*2.4))**2,
+  reach:1.04+.48*(.5+.5*Math.sin(t*3.1+i*3.4))
+ }));
+}
+export function drawDiscoLight(ctx,x,y,size,clock=0,reduced=false){
+ if(!ctx.createRadialGradient||!ctx.createLinearGradient||size<3)return;
+ const r=size*.5,scale=reduced?.55:1;
+ ctx.save();ctx.translate(x,y);
+ const halo=ctx.createRadialGradient(0,0,r*.32,0,0,r*2.2);
+ halo.addColorStop(0,'rgba(255,255,255,.25)');halo.addColorStop(.38,'rgba(180,225,255,.20)');halo.addColorStop(1,'rgba(160,205,255,0)');
+ ctx.globalAlpha=scale;ctx.fillStyle=halo;ctx.beginPath();ctx.arc(0,0,r*2.2,0,Math.PI*2);ctx.fill();
+ for(const ray of discoRayPattern(clock)){
+  const dx=Math.cos(ray.angle),dy=Math.sin(ray.angle),px=-dy,py=dx,start=r*.68,end=r*(1+ray.reach),w=r*.15;
+  const g=ctx.createLinearGradient(dx*start,dy*start,dx*end,dy*end);
+  g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.25,'rgba('+ray.color+',.88)');g.addColorStop(1,'rgba('+ray.color+',0)');
+  ctx.globalAlpha=scale*ray.strength;ctx.fillStyle=g;
+  ctx.beginPath();ctx.moveTo(dx*start+px*w,dy*start+py*w);ctx.lineTo(dx*end,dy*end);ctx.lineTo(dx*start-px*w,dy*start-py*w);ctx.closePath();ctx.fill();
+ }
+ ctx.restore();
 }

@@ -5,13 +5,13 @@ import {ballShapeProfile} from './ball-shapes.js?v=0.77.99';
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
 import {drawPerfectFocus} from './perfect-focus.js?v=0.77.102';
-import {drawCinematicAccents} from './impact-fx.js?v=0.77.115';
+import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.116';
 import {GULL_ATLAS,GULL_CELL,visibleGulls,gullFrame} from './gulls.js?v=0.77.88';
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.115';
-import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes} from './world.js?v=0.77.115';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.116';
+import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes} from './world.js?v=0.77.116';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
 import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.102';
-import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.115';
+import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.116';
 
 
 // Recortes 2.5D tomados de las tres láminas aprobadas. No hay re-render ni
@@ -344,31 +344,6 @@ export function discoLightAllowed(ball,camera,brokenWindows=null){
  const from={x:camera[0],y:camera[1],z:camera[2]};
  const hit=traceBuildingCollision(from,ball,.025,brokenWindows);
  return !hit||hit.t>=.98;
-}
-const DISCO_RAY_COLORS=['255,95,190','85,229,255','176,139,255','255,224,112','109,255,177'];
-export function discoRayPattern(clock=0){
- const t=Number.isFinite(clock)?clock:0;
- return DISCO_RAY_COLORS.map((color,i)=>({
-  color,angle:i*Math.PI*2/5+t*.95+.35*Math.sin(t*2.7+i*2.1),
-  strength:.38+.62*(.5+.5*Math.sin(t*5.2+i*2.4))**2,
-  reach:1.04+.48*(.5+.5*Math.sin(t*3.1+i*3.4))
- }));
-}
-export function drawDiscoLight(ctx,x,y,size,clock=0,reduced=false){
- if(!ctx.createRadialGradient||!ctx.createLinearGradient||size<3)return;
- const r=size*.5,scale=reduced?.55:1;
- ctx.save();ctx.translate(x,y);
- const halo=ctx.createRadialGradient(0,0,r*.32,0,0,r*2.2);
- halo.addColorStop(0,'rgba(255,255,255,.25)');halo.addColorStop(.38,'rgba(180,225,255,.20)');halo.addColorStop(1,'rgba(160,205,255,0)');
- ctx.globalAlpha=scale;ctx.fillStyle=halo;ctx.beginPath();ctx.arc(0,0,r*2.2,0,Math.PI*2);ctx.fill();
- for(const ray of discoRayPattern(clock)){
-  const dx=Math.cos(ray.angle),dy=Math.sin(ray.angle),px=-dy,py=dx,start=r*.68,end=r*(1+ray.reach),w=r*.15;
-  const g=ctx.createLinearGradient(dx*start,dy*start,dx*end,dy*end);
-  g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.25,'rgba('+ray.color+',.88)');g.addColorStop(1,'rgba('+ray.color+',0)');
-  ctx.globalAlpha=scale*ray.strength;ctx.fillStyle=g;
-  ctx.beginPath();ctx.moveTo(dx*start+px*w,dy*start+py*w);ctx.lineTo(dx*end,dy*end);ctx.lineTo(dx*start-px*w,dy*start-py*w);ctx.closePath();ctx.fill();
- }
- ctx.restore();
 }
 export function shadeRainbowSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'rainbow')}
 export function shadeBilliardSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'billiard')}
