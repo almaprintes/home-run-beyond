@@ -1,13 +1,14 @@
 // World-space, continuous river terrain. Water stays horizontal; hills
 // rise around it, instead of drawing a blue rectangle on flat ground.
 import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
-export const RIVER_HALF_WIDTH=280,RIVER_START=1604,RIVER_END=1830,RIVER_CENTER=(RIVER_START+RIVER_END)/2;
+export const RIVER_HALF_WIDTH=WORLD_HALF_WIDTH,RIVER_START=1604,RIVER_END=1830,RIVER_CENTER=(RIVER_START+RIVER_END)/2;
 export const VALLEY_START=1578,VALLEY_END=1850,RIVER_WATER_Y=0;
-const step=4,pi=Math.PI;
+// Keep the already-approved meanders and crest profile inside the former river width.
+const step=4,pi=Math.PI,bankShapeScale=280;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 function rawBanks(x){
- const u=(x-WORLD_CENTER_X)/RIVER_HALF_WIDTH;
+ const u=(x-WORLD_CENTER_X)/bankShapeScale;
  return [RIVER_START+16+14*Math.sin(u*5.2)+8*Math.sin(u*11),RIVER_END-22+15*Math.sin(u*4.1+.7)+7*Math.cos(u*9)];
 }
 // The shoreline is interpolated between the exact same vertices the mesh uses.
@@ -18,11 +19,11 @@ export function riverBanks(x){
 }
 export function riverAt(z,x=0){
  const [a,b]=riverBanks(x);
- return z>a&&z<b&&Math.abs(x-WORLD_CENTER_X)<RIVER_HALF_WIDTH;
+ return z>a&&z<b&&Math.abs(x-WORLD_CENTER_X)<=RIVER_HALF_WIDTH+1e-8;
 }
 function rawHeight(x,z){
  if(z<=VALLEY_START||z>=VALLEY_END)return 0;
- const [a,b]=riverBanks(x),u=(x-WORLD_CENTER_X)/RIVER_HALF_WIDTH;
+ const [a,b]=riverBanks(x),u=(x-WORLD_CENTER_X)/bankShapeScale;
  let height=0;
  if(z<a){
   const t=(z-VALLEY_START)/(a-VALLEY_START);
@@ -34,8 +35,8 @@ function rawHeight(x,z){
   const crest=Math.min(21+6*Math.sin(u*6.3+1.2)+4*Math.cos(u*12.1),(VALLEY_END-b)*.44);
   height=crest*Math.sin(pi*t)**2;
  }
- const side=smooth((Math.abs(x-WORLD_CENTER_X)-RIVER_HALF_WIDTH)/(WORLD_HALF_WIDTH-RIVER_HALF_WIDTH));
- return Math.max(0,height+side*(8+3*Math.sin(u*9))*Math.sin(pi*(z-VALLEY_START)/(VALLEY_END-VALLEY_START))**2);
+ // No raised side dams: both curved shores meet the lateral world walls.
+ return Math.max(0,height);
 }
 // Mesh rows follow the curved banks, so there are no flat steps or cracks.
 function row(x){
@@ -81,15 +82,14 @@ function triangle(out,a,b,c){
 export function riverValleyMeshes(){
  const grass=[],shore=[],water=[];
  for(let i=0;i<rows.length-1;i++){
-  const a=rows[i],b=rows[i+1],mid=(a[0][0]+b[0][0])/2;
-  const wet=Math.abs(mid-WORLD_CENTER_X)<RIVER_HALF_WIDTH;
+  const a=rows[i],b=rows[i+1];
   for(let j=0;j<36;j++){
-   if(wet&&j>=12&&j<24){
+   if(j>=12&&j<24){
     const flat=p=>[p[0],RIVER_WATER_Y,p[2]];
     triangle(water,flat(a[j]),flat(a[j+1]),flat(b[j+1]));
     triangle(water,flat(a[j]),flat(b[j+1]),flat(b[j]));
    }else{
-    const dst=(j===11||j===24)&&wet?shore:grass;
+    const dst=(j===11||j===24)?shore:grass;
     triangle(dst,a[j],a[j+1],b[j+1]);triangle(dst,a[j],b[j+1],b[j]);
    }
   }

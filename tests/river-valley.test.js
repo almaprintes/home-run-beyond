@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {riverValleyMeshes,riverValleyHeight,riverBanks,riverAt,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y,RIVER_HALF_WIDTH,VALLEY_START,VALLEY_END} from '../src/river-valley.js';
 import {groundAt,drawTerrain} from '../src/world.js';
-import {WORLD_CENTER_X} from '../src/biomes.js';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from '../src/biomes.js';
 
 test('the river surface is level, but the surrounding valley has continuous rolling elevations',()=>{
  const meshes=riverValleyMeshes();
@@ -32,4 +32,22 @@ test('the river surface is level, but the surrounding valley has continuous roll
  }
  assert.ok(riverValleyObscuresPoint([0,2,1849],{x:0,y:1,z:1730}));
  assert.equal(riverValleyObscuresPoint([0,60,1849],{x:0,y:50,z:1730}),false);
+});
+
+test('river reaches both lateral walls, with no dry bypass and no gap in the water mesh',()=>{
+ assert.equal(RIVER_HALF_WIDTH,WORLD_HALF_WIDTH);
+ const left=WORLD_CENTER_X-WORLD_HALF_WIDTH,right=WORLD_CENTER_X+WORLD_HALF_WIDTH;
+ const water=riverValleyMeshes().riverWater;
+ let min=Infinity,max=-Infinity;
+ for(let i=0;i<water.length;i+=6){min=Math.min(min,water[i]);max=Math.max(max,water[i]);}
+ assert.ok(Math.abs(min-left)<.001);assert.ok(Math.abs(max-right)<.001);
+ for(const side of [-1,1])for(const offset of [0,.01,1.45,5,10,19.99,20,25]){
+  const x=WORLD_CENTER_X+side*(WORLD_HALF_WIDTH-offset),[a,b]=riverBanks(x);
+  for(const z of [a+.01,(a+b)/2,b-.01]){
+   assert.ok(riverAt(z,x));assert.equal(groundAt(x,z).type,'water');
+   assert.equal(riverValleyHeight(x,z),RIVER_WATER_Y);
+  }
+  assert.equal(riverAt(a-1,x),false);assert.equal(riverAt(b+1,x),false);
+ }
+ for(const x of [left-1,right+1])assert.equal(riverAt(1710,x),false);
 });
