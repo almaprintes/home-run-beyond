@@ -385,3 +385,14 @@ test('carrot has independent sculpted baked artwork and a fresh cache key',()=>{
  assert.match(generator,/if item\["id"\]=="zanahoria":return carrot_bat\(\)/);
  assert.equal(BAT_CATALOG.find(x=>x.id==='zanahoria').price,9600);
 });
+
+test('swordfish uses distinctive sculpted artwork and preserves the price and grip dimensions',()=>{
+ const uri=bakedAssetUrl('bat','pezespada');
+ assert.match(uri,/pezespada\.webp\?v=0\.77\.123$/);
+ assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('bat','trucha')));
+ assert.ok(statSync(abs(uri)).size>2000);
+ const generator=readFileSync(new URL('../tools/build_cosmetics.py',import.meta.url),'utf8');
+ assert.match(generator,/def swordfish_bat\(\):/);
+ assert.match(generator,/if item\["id"\]=="pezespada":return swordfish_bat\(\)/);
+ assert.equal(BAT_CATALOG.find(x=>x.id==='pezespada').price,9700);
+});

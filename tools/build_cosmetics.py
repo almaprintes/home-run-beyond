@@ -335,7 +335,93 @@ def carrot_bat():
     line([(266,48),(269,55),(267,64)],(235,132,45,255),.8)
     return img.resize((320,116),Image.Resampling.LANCZOS)
 
+def swordfish_bat():
+    """Streamlined swordfish, with the established grip anchor and a long bill.
+    All artwork is baked into the transparent 320x116 weapon sprite."""
+    S=4
+    img=Image.new("RGBA",(320*S,116*S))
+    d=ImageDraw.Draw(img)
+    def line(points,color,width):
+        d.line([(round(x*S),round(y*S)) for x,y in points],fill=color,width=max(1,round(width*S)),joint="curve")
+    def poly(points,color):
+        d.polygon([(round(x*S),round(y*S)) for x,y in points],fill=color)
+    def ellipse(box,color):
+        d.ellipse(tuple(round(v*S) for v in box),fill=color)
+    # The sword extends from the upper jaw, and the wrapped tip is the grip.
+    poly([(35,55),(119,43),(137,45),(139,61),(107,61),(35,58)],(31,67,86,255))
+    poly([(35,55),(119,43),(130,47),(108,53),(35,57)],(157,205,216,255))
+    line([(52,57),(113,56),(129,53)],(67,115,137,255),1.2)
+    # Crescent-shaped tail with a stiff narrow base and pointed lobes.
+    tail=[(258,54),(274,47),(287,26),(310,9),(304,31),(292,55),(306,82),(313,107),(289,91),(275,70),(258,64)]
+    poly(tail,(22,52,80,255))
+    poly([(264,56),(280,49),(295,27),(310,9),(304,31),(286,57)],(63,128,157,255))
+    poly([(268,59),(286,57),(306,82),(313,107),(292,90),(280,67)],(44,91,121,255))
+    line([(281,48),(295,29),(306,16)],(128,191,208,255),1.5)
+    line([(282,67),(298,88),(308,100)],(94,159,179,255),1.2)
+    # Tall swept dorsal fin, and a separate second dorsal/anal fin.
+    poly([(135,38),(140,17),(151,5),(169,17),(190,34),(220,44),(178,43)],(27,65,91,255))
+    poly([(140,36),(151,5),(169,17),(187,34),(158,29)],(65,126,155,255))
+    for k in range(5):
+        line([(145+k*5,35),(151+k*5,12+k*5)],(104,162,183,255),.75)
+    poly([(229,46),(238,31),(250,45),(260,49)],(48,103,133,255))
+    poly([(225,73),(240,92),(252,75),(261,67)],(43,83,111,255))
+    # Smooth body cross-section. Blue dorsal surface, metallic flanks,
+    # silver belly and a tapered tail peduncle.
+    nodes=[(108,3),(120,10),(137,19),(156,24),(180,25),(207,22),(230,15),(252,7),(272,4),(281,1)]
+    def shape(x):
+        for (a,ra),(b,rb) in zip(nodes,nodes[1:]):
+            if a<=x<=b:
+                t=(x-a)/(b-a)
+                t=t*t*(3-2*t)
+                return ra+(rb-ra)*t
+        return 0
+    px=img.load()
+    for xx in range(108*S,281*S):
+        x=xx/S
+        radius=shape(x)
+        cy=57+1.4*math.sin((x-110)*.024)
+        for yy in range(max(0,int((cy-radius)*S)),min(116*S,int((cy+radius)*S)+1)):
+            y=yy/S
+            q=(y-cy)/max(.01,radius)
+            if abs(q)>1:continue
+            depth=math.sqrt(max(0,1-q*q))
+            # The blue back fades continuously into the silver underside.
+            belly=max(0,min(1,(q+.38)/1.2))
+            gleam=math.exp(-((q+.12)/.28)**2)*.34
+            edge=.67+.33*depth
+            ripple=2.2*math.sin(x*.31+y*.93)+1.4*math.sin(x*2.7-y*2.1)
+            base=(43+151*belly+65*gleam,95+126*belly+58*gleam,132+100*belly+46*gleam)
+            px[xx,yy]=tuple(max(0,min(255,round(v*edge+ripple))) for v in base)+(255,)
+    # Gill, mouth and a reflective eye.
+    line([(114,60),(127,65),(139,65)],(25,57,76,255),1.3)
+    line([(150,43),(156,50),(158,58),(154,68)],(38,85,110,255),1.5)
+    line([(152,43),(158,50),(160,57),(156,66)],(158,208,218,255),.8)
+    ellipse((126,43,137,54),(27,52,68,255))
+    ellipse((128,44,136,52),(181,201,156,255))
+    ellipse((130,45,135,51),(14,29,39,255))
+    ellipse((130,45,132,47),(255,255,248,255))
+    # Long swept pectoral fin, characteristic of the species, on near side.
+    poly([(159,60),(170,63),(191,91),(204,98),(180,91),(166,78)],(29,66,92,255))
+    poly([(160,61),(171,65),(191,91),(200,95),(179,87),(167,73)],(82,141,163,255))
+    line([(164,65),(175,78),(194,94)],(151,205,214,255),1.2)
+    # The subtle lateral highlight follows the body, not repeated fake scales.
+    line([(165,54),(187,53),(211,54),(237,57),(260,59)],(173,220,224,255),1.1)
+    # Non-slip hand grip: same anchor as all other weapons.
+    for yy in range(48*S,67*S):
+        q=(yy/S-57.5)/10
+        lit=math.sqrt(max(0,1-q*q))
+        col=tuple(round(v+lit*w) for v,w in [(26,35),(31,39),(36,43)])
+        d.line([(18*S,yy),(65*S,yy)],fill=(*col,255))
+    ellipse((12,46,24,69),(34,42,49,255))
+    ellipse((15,48,21,66),(79,94,105,255))
+    for x in range(25,64,7):
+        line([(x,49),(x+3,65)],(20,29,36,255),1.15)
+        line([(x+1,49),(x+4,64)],(100,115,120,255),.65)
+    line([(66,49),(66,66)],(132,163,175,255),2)
+    return img.resize((320,116),Image.Resampling.LANCZOS)
+
 def draw_bat(item):
+    if item["id"]=="pezespada":return swordfish_bat()
     if item["id"]=="zanahoria":return carrot_bat()
     if item["id"]=="nova":return nova_bat()
     if item["id"]=="paraguas":return closed_umbrella()
