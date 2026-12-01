@@ -1,8 +1,8 @@
-import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.137';
-import {riverValleyMeshes} from './river-valley.js?v=0.77.137';
+import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.138';
+import {riverValleyMeshes} from './river-valley.js?v=0.77.138';
 import {championFigureMesh} from './champion-figure.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawPerfectFocus} from './perfect-focus.js?v=0.77.137';
+import {drawPerfectFocus} from './perfect-focus.js?v=0.77.138';
 import {pitcherPose} from './pitcher.js?v=0.77.88';
 // Motor 3D propio WebGL2: sin modelos, texturas, fuentes externas ni dependencias.
 const VERT=`#version 300 es

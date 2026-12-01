@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {BaseballGame,createShotOrbit,shotOrbitPose,SHOT_ORBIT_SECONDS} from '../src/game.js';
-import {initialSave,sanitizeSave} from '../src/logic.js';
+import {BaseballGame,createShotOrbit,shotOrbitPose,SHOT_ORBIT_SECONDS,MAX_FINAL_TILT_SECONDS} from '../src/game.js';
+import {initialSave,sanitizeSave,BALL_STYLES} from '../src/logic.js';
 import {surfaceBelowBall} from '../src/world.js';
+import {initBallSpin} from '../src/ball-spin.js';
 test('cinematic enabled by default and respects saved off preference',()=>{
  assert.equal(initialSave().cinematicCamera,true);
  assert.equal(sanitizeSave({version:3}).cinematicCamera,true);
@@ -39,4 +40,21 @@ test('reward persists exactly once before cinematic, skip reveals result without
  g.finishShot();g.completeShotOrbit();g.completeShotOrbit();
  assert.equal(g.state,'rest');assert.equal(g.save.coins,coins);assert.equal(g.save.shots,1);assert.equal(g.writes,1);
  assert.equal(els.get('result').hidden,false);assert.equal(els.get('orbit-skip').hidden,true);
+}));
+
+test('all supported dry balls move directly into orbit after the short final roll and tip',()=>fixture(()=>{
+ for(const item of BALL_STYLES){
+  const save=initialSave();save.ownedBalls.push(item.id);save.equippedBall=item.id;
+  const ball={x:0,y:1.45,z:80,vx:0,vy:0,vz:.65,bounces:0,maxZ:80,squirrelRoll:.99};
+  initBallSpin(ball);ball.spin.visualOrientation=[.48,.24,.16,Math.sqrt(1-.48**2-.24**2-.16**2)];
+  const g=Object.create(BaseballGame.prototype);
+  Object.assign(g,{state:'flight',save,ball,simElapsed:0,camera:[9,18,48],target:[0,2,94],pendingShot:{quality:'good'},clearTransientToast(){},clearEncounterReward(){},persist(){},audio:{impact(){}}});
+  let ticks=0,tiltTicks=0;
+  while(g.state==='flight'&&ticks<240){if(ball.shapeRest)tiltTicks++;g.simulateStep(1/120);ticks++;}
+  assert.equal(g.state,'orbit',item.id+' should start the orbit promptly');
+  assert.ok(ticks<240,item.id+' slow tail below two seconds');
+  assert.ok(tiltTicks/120<=MAX_FINAL_TILT_SECONDS+1/120,item.id+' bounded tilt');
+  assert.equal(Math.hypot(ball.vx,ball.vy,ball.vz),0);
+  assert.equal(g.shotOrbit.elapsed,0);assert.equal(save.shots,1);
+ }
 }));
