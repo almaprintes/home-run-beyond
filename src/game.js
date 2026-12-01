@@ -1024,13 +1024,13 @@ export class BaseballGame{
    b.vx=b.vy=b.vz=0;this.finishShot();
   }
  }
- finishShot(){if(this.state!=='flight')return;this.clearTransientToast();this.audio?.stopFlightWind?.();this.launchView=false;this.launchCamera=null;this.clearEncounterReward?.();const b=this.ball;freezeBallSpin(b);
+ finishShot(){if(this.state!=='flight')return;this.clearTransientToast();this.audio?.stopFlightWind?.();this.launchView=false;this.launchCamera=null;this.clearEncounterReward?.();const b=this.ball;
  if(!b.squirrelChecked){
   b.squirrelChecked=true;
   const plan=planTunnelSquirrel(b,this.save?.completedTunnels||[]);
-  if(plan){b.squirrelPlan=plan;b.squirrelLandingZ=b.z;this.state='squirrel';this.shake=0;el('pitch-surface').hidden=true;return;}
+  if(plan){freezeBallSpin(b);b.squirrelPlan=plan;b.squirrelLandingZ=b.z;this.state='squirrel';this.shake=0;el('pitch-surface').hidden=true;return;}
  }
- this.state='rest';el('pitch-surface').hidden=true;const reward=settleShot(this.save,b.squirrelLandingZ??forwardDistance(b),{gull:b.encounters?.gull===true,gulls:b.hitGulls?.size||0,cars:b.hitCars?.size||0,glass:this.brokenWindows?.size||0,tunnels:b.tunnelEntry?[b.tunnelEntry.id]:[]});
+ freezeBallSpin(b);this.state='rest';el('pitch-surface').hidden=true;const reward=settleShot(this.save,b.squirrelLandingZ??forwardDistance(b),{gull:b.encounters?.gull===true,gulls:b.hitGulls?.size||0,cars:b.hitCars?.size||0,glass:this.brokenWindows?.size||0,tunnels:b.tunnelEntry?[b.tunnelEntry.id]:[]});
  const newly=recordDiscoveryShot(this.save,{quality:this.pendingShot?.quality,record:reward.record,
   peakZ:b.maxZ||0,road:!!b.encounters?.road,roof:!!b.encounters?.roof,
   water:!!b.encounters?.water,swamp:!!b.encounters?.swamp});

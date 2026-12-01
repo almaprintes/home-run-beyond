@@ -31,3 +31,20 @@ test('approach, pickup and delivery occur in order, and reward is credited once 
  g.advanceTunnelSquirrel(p.total);g.advanceTunnelSquirrel(1);assert.equal(finishes,1);assert.equal(g.ball.squirrelAssisted,true);
  assert.equal(save.completedTunnels.includes(p.id),true);assert.equal(settleShot(save,0,{tunnels:[p.id]}).coins,0);
 });
+
+test('real finishShot defers reward and cinematic until the squirrel reaches the tunnel',()=>{
+ const oldDocument=globalThis.document,oldRandom=Math.random,els=new Map();
+ globalThis.document={getElementById(id){if(!els.has(id))els.set(id,{hidden:true,textContent:'',classList:{add(){},remove(){}}});return els.get(id)}};
+ Math.random=()=>0;
+ try{
+  const b={...sample(),z:669};b.y=groundAt(b.x,b.z).y+1.45;b.maxZ=b.z;
+  const g=Object.create(BaseballGame.prototype),save=initialSave();
+  Object.assign(g,{state:'flight',save,ball:b,camera:[b.x-15,18,b.z-20],target:[b.x,2,b.z],pendingShot:{quality:'good'},clearTransientToast(){},clearEncounterReward(){},renderEncounterRewards(){},showDiscoveries(){},drawUI(){},toast(){},audio:{cash(){},record(){}},persist(){this.writes=(this.writes||0)+1}});
+  g.finishShot();assert.equal(g.state,'squirrel');assert.equal(save.shots,0);assert.equal(save.completedTunnels.length,0);
+  assert.ok(!g.shotOrbit);const p=b.squirrelPlan;
+  g.advanceTunnelSquirrel(p.total/2);assert.equal(save.shots,0);
+  g.advanceTunnelSquirrel(p.total);assert.equal(g.state,'orbit');assert.equal(save.shots,1);assert.equal(g.writes,1);
+  assert.equal(g.pendingResult.reward.tunnelCoins,2500);assert.equal(g.pendingResult.reward.meters,669);
+  g.completeShotOrbit();assert.equal(g.state,'rest');assert.equal(save.shots,1);assert.equal(g.writes,1);
+ }finally{Math.random=oldRandom;if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;}
+});

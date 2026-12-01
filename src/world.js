@@ -1473,8 +1473,8 @@ export function tunnelSquirrelPose(plan,elapsed=plan.elapsed){
  const u=phase==='approach'?t/plan.approach:phase==='pickup'?1:1-(t-plan.approach-plan.pickup)/plan.carry;
  const x=a.x+(b.x-a.x)*u,z=a.z+(b.z-a.z)*u;
  const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
- const dir=phase==='approach'?1:-1,fx=dx/len*dir,fz=dz/len*dir;
  const lift=phase==='approach'?0:phase==='pickup'?Math.min(1,(t-plan.approach)/plan.pickup):1;
+ const turn=Math.PI*lift,fx=(dx*Math.cos(turn)-dz*Math.sin(turn))/len,fz=(dx*Math.sin(turn)+dz*Math.cos(turn))/len;
  const y=groundAt(x,z).y;
  return {x,z,y,fx,fz,phase,lift,clock:t,done:t>=plan.total,ball:{x,y:y+1.45+lift*1.05,z}};
 }
@@ -1484,7 +1484,7 @@ export function drawTunnelSquirrel(r,pose){
  // a tall curled bushy tail. The equipped ball remains the real game sprite.
  const {fx,fz,phase,lift,clock}=pose,rx=fz,rz=-fx;
  const gait=phase==='pickup'?0:Math.sin(clock*20);
- const offset=phase==='approach'?-1.65:phase==='pickup'?-1.65*(1-2*lift):-1.65;
+ const offset=-1.65;
  const x=pose.x+fx*offset,z=pose.z+fz*offset,y=groundAt(x,z).y+Math.abs(gait)*.16;
  const angle=Math.atan2(fx,fz),fur='#a7592c',light='#db9555',dark='#743d25',cream='#f1d1a2';
  const part=(f,h,side,w,hh,d,color)=>r.add('ball',x+fx*f+rx*side,y+h,z+fz*f+rz*side,w,hh,d,color,angle);
