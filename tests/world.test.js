@@ -111,7 +111,9 @@ test('former wet sites are dry; four distinct decorations keep their ground and 
    assert.equal(ruralLaneAt(p.x+dx,p.z+dz),false);assert.equal(roadAt(p.z+dz),false);
   }
   let count=0;drawDryDecor({setLayer(){},setMaterial(){},ball(){count++},add(){count++}},p.z,p.x,35);
-  if(p.kind==='meadow'||p.kind==='garden')assert.ok(count>=70);
+  if(p.kind==='meadow')assert.ok(count>=152);
+  if(p.kind==='garden')assert.ok(count>=80);
+  if(p.kind==='hay')assert.ok(count>=18);
  }
  const solids=sites.flatMap(p=>Array.from({length:5},(_,i)=>Math.floor(p.z/40)+i-2).flatMap(farSolidProps)).filter(p=>p.kind.startsWith('far-dry-'));
  assert.ok(solids.some(p=>p.kind==='far-dry-rock'));assert.ok(solids.some(p=>p.kind==='far-dry-hay'));assert.ok(solids.some(p=>p.kind==='far-dry-crate'));

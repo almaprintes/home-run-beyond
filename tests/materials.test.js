@@ -86,7 +86,7 @@ test('mipmaps por capa, anisotropía y filtrado de distancia evitan shimmering',
 
 test('carga GPU sube 12 capas y genera los mipmaps una sola vez',()=>{
  const oldWindow=globalThis.window,oldDocument=globalThis.document,oldImage=globalThis.Image;
- const calls={image:[],sub:[],param:[],mips:0,aniso:0};
+ const calls={image:[],sub:[],param:[],draw:[],mips:0,aniso:0};
  const gl=mockGL();
  Object.assign(gl,{
   TEXTURE_2D_ARRAY:35866,TEXTURE_MIN_FILTER:10241,TEXTURE_MAG_FILTER:10240,
@@ -99,8 +99,8 @@ test('carga GPU sube 12 capas y genera los mipmaps una sola vez',()=>{
   getParameter:()=>8,texParameterf:(...a)=>{calls.aniso=a[2]}
  });
  globalThis.window={devicePixelRatio:1};
- globalThis.document={createElement:()=>({getContext:()=>({clearRect(){},drawImage(){}})})};
- globalThis.Image=class {set src(_) {this.onload()}}
+ globalThis.document={createElement:()=>({getContext:()=>({clearRect(){},drawImage(img){calls.draw.push(img.path)}})})};
+ globalThis.Image=class {set src(v) {this.path=v;this.onload()}}
  try{
   const canvas={clientWidth:390,clientHeight:844,width:0,height:0,getContext:()=>gl};
   const r=new Renderer(canvas);
@@ -108,6 +108,8 @@ test('carga GPU sube 12 capas y genera los mipmaps una sola vez',()=>{
   assert.equal(calls.image.length,1);
   assert.equal(calls.image[0][5],12);
   assert.equal(calls.sub.length,12);
+  assert.match(calls.draw[0],/grass-original-v1\.png/);
+  assert.ok(calls.draw.slice(1).every(p=>p.includes('materials-atlas-v2.png')));
   assert.equal(calls.mips,1);
   assert.equal(r.anisotropy,4);
  }finally{
@@ -123,4 +125,16 @@ test('glass uses local pane coordinates, view reflection and an analytic frame w
  assert.equal(MATERIAL_IDS.glass,13);assert.equal(MATERIAL_IDS.champion,14);assert.match(code,/if\(vMaterial==13\)/);
  assert.match(code,/vLocal=aPos/);assert.match(code,/fresnel/);assert.match(code,/fwidth\(border\)/);
  assert.match(code,/vMaterial<=12/);
+});
+
+test('original grass tile is an offline-cached 192px PNG; only the grass layer is replaced',()=>{
+ const png=readFileSync(new URL('../assets/environment/grass-original-v1.png',import.meta.url));
+ assert.equal(png.subarray(1,4).toString('ascii'),'PNG');
+ assert.equal(png.readUInt32BE(16),192);assert.equal(png.readUInt32BE(20),192);
+ assert.ok(png.length<120000);
+ const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
+ const version=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
+ assert.ok(sw.includes('grass-original-v1.png?v='+version));
+ const shader=readFileSync(new URL('../src/engine.js',import.meta.url),'utf8');
+ assert.match(shader,/base=vCol\*modulation/);
 });

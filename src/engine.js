@@ -1,8 +1,8 @@
-import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.145';
-import {riverValleyMeshes} from './river-valley.js?v=0.77.145';
+import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.146';
+import {riverValleyMeshes} from './river-valley.js?v=0.77.146';
 import {championFigureMesh} from './champion-figure.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawPerfectFocus} from './perfect-focus.js?v=0.77.145';
+import {drawPerfectFocus} from './perfect-focus.js?v=0.77.146';
 import {pitcherPose} from './pitcher.js?v=0.77.88';
 // Motor 3D propio WebGL2: sin modelos, texturas, fuentes externas ni dependencias.
 const VERT=`#version 300 es
@@ -82,7 +82,7 @@ void main(){
  }else if(uTextureReady>.5 && vMaterial>0 && vMaterial<=12){
   vec3 n=abs(normalize(vNormal));
   vec2 coord=n.y>max(n.x,n.z)?vWorld.xz:(n.x>n.z?vWorld.zy:vWorld.xy);
-  float density=vMaterial==1?22.:vMaterial==2?16.:vMaterial==3?17.:vMaterial==4?18.:
+  float density=vMaterial==1?14.:vMaterial==2?16.:vMaterial==3?17.:vMaterial==4?18.:
                 vMaterial==5?18.:vMaterial==6?24.:vMaterial==7?40.:vMaterial==8?24.:
                 vMaterial==9?26.:vMaterial==10?24.:vMaterial==11?20.:25.;
   vec2 uv=coord/density;
@@ -90,7 +90,13 @@ void main(){
   vec3 pigment=textureGrad(uMaterialArray,vec3(uv,float(vMaterial-1)),dFdx(uv),dFdy(uv)).rgb;
   float strength=vMaterial==1?.73:vMaterial==2?.76:vMaterial==3?.81:.70;
   float distantFade=1.-.68*smoothstep(185.,650.,vFog);
-  base=mix(vCol,pigment*(.88+.12*vCol),strength*distantFade);
+  if(vMaterial==1){
+   // Texture contributes local grass detail without replacing biome hues.
+   float lum=dot(pigment,vec3(.2126,.7152,.0722));
+   float macro=sin(vWorld.x*.061+sin(vWorld.z*.027)*1.7)*sin(vWorld.z*.048+vWorld.x*.018);
+   float modulation=1.+(lum-.53)*.92*strength*distantFade+.075*macro;
+   base=vCol*modulation;
+  }else base=mix(vCol,pigment*(.88+.12*vCol),strength*distantFade);
  }
  vec3 col=pow(base*vShade,vec3(.96));
  float f=smoothstep(uFogDistance*.43,uFogDistance,vFog);
@@ -286,8 +292,10 @@ export class Renderer{
  if(typeof gl.createTexture==='function'&&typeof gl.texImage3D==='function'&&
     typeof gl.texSubImage3D==='function'&&typeof gl.generateMipmap==='function'&&
     typeof Image!=='undefined'&&typeof document!=='undefined'){
-  const atlas=new Image();
-  atlas.onload=()=>{
+  const atlas=new Image(),grass=new Image();
+  let atlasReady=false,grassReady=false,grassAvailable=false;
+  const uploadMaterials=()=>{
+   if(!atlasReady||!grassReady)return;
    try{
     const size=192,layers=12,tex=gl.createTexture();
     const canvas=document.createElement('canvas');
@@ -303,7 +311,8 @@ export class Renderer{
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
     for(let layer=0;layer<layers;layer++){
      ctx.clearRect(0,0,size,size);
-     ctx.drawImage(atlas,(layer%4)*size,Math.floor(layer/4)*size,size,size,0,0,size,size);
+     if(layer===0&&grassAvailable)ctx.drawImage(grass,0,0,size,size,0,0,size,size);
+     else ctx.drawImage(atlas,(layer%4)*size,Math.floor(layer/4)*size,size,size,0,0,size,size);
      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,layer,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
     }
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
@@ -322,7 +331,11 @@ export class Renderer{
     console.warn('Atlas no disponible; usando colores de respaldo',err);
    }
   };
+  atlas.onload=()=>{atlasReady=true;uploadMaterials();};
   atlas.onerror=()=>{this.textureReady=false;console.warn('Atlas de materiales no disponible; se conservan los colores base')};
+  grass.onload=()=>{grassReady=true;grassAvailable=true;uploadMaterials();};
+  grass.onerror=()=>{grassReady=true;uploadMaterials();};
+  grass.src='./assets/environment/grass-original-v1.png?v=0.77.146';
   atlas.src='./assets/materials-atlas-v2.png?v=0.77.0';
  }
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);this.dpr=1.4;this.fogDistance=600;this.totalInstances=0;this.resize();}
