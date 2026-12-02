@@ -30,7 +30,7 @@ test('Swing slows the compass uniformly without privileging any heading',()=>{
   for(let i=0;i<=104;i++){
    const t=period*i/208,expected=SWEEP_MAX_RAD*(1-i/52);
    assert.ok(Math.abs(preciseAim(t,level)-expected)<1e-12);
-   assert.equal(preciseAim(t,level,10000,132,.25),preciseAim(t,level));
+   assert.equal(preciseAim(t,level,'momentum',1),preciseAim(t,level));
   }
  }
  assert.ok(Math.abs(aimCompassRotation(SWEEP_MAX_RAD)+52)<1e-12);
@@ -70,7 +70,7 @@ test('tocar y mantener congela la calidad; soltar conserva la dirección exacta'
   assert.equal(game.state,'swinging');
   assert.equal(game.pendingShot.quality,q);
   assert.equal(game.pitchElapsed,t);
-  assert.equal(game.pendingShot.direction,preciseAim(quarter,14,4,game.pendingShot.deltaMs));
+  assert.equal(game.pendingShot.direction,preciseAim(quarter,14,'momentum',4));
   assert.equal(elements.get('pitch-surface').hidden,true);
  }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous}
 });
@@ -119,14 +119,14 @@ test('el rumbo elegido no se corrige artificialmente por Potencia',()=>{
 
 test('101 sueltas distintas generan 101 rumbos uniformes, sin azar',()=>{
  const period=aimSweepPeriod(1),edge=.4;
- const headings=Array.from({length:101},(_,i)=>preciseAim((1-edge+2*edge*i/100)*period/4,1,1,0));
+ const headings=Array.from({length:101},(_,i)=>preciseAim((1-edge+2*edge*i/100)*period/4,1,'momentum',1));
  assert.equal(new Set(headings).size,101);
  assert.ok(headings[0]>0&&headings.at(-1)<0);
  assert.ok(Math.abs(headings[50])<1e-12);
  assert.ok(headings.every((x,i)=>i===0||x<headings[i-1]));
  const t=(1+edge)*period/4;
  assert.ok(Math.abs(preciseAim(t-1e-8)-preciseAim(t+1e-8))<1e-5);
- assert.ok(Math.abs(preciseAim(period/4,1,1,10))<1e-12);
+ assert.ok(Math.abs(preciseAim(period/4,1,'momentum',10))<1e-12);
 });
 test('dentro de PERFECTO cambia suavemente velocidad, elevación y contacto milimétrico',()=>{
  const levels={power:10,swing:1,multiplier:1},a=calculateShot(levels,0),b=calculateShot(levels,6),c=calculateShot(levels,-6);
@@ -140,4 +140,30 @@ test('el reloj conserva fracciones de fotograma de la entrada',()=>{
  const g=Object.create(BaseballGame.prototype);g.last=1000;
  assert.equal(g.inputRemainder(1005),.005);assert.equal(g.inputRemainder(1000),0);
  assert.equal(g.inputRemainder(undefined),0);
+});
+
+ test('power far above Swing accelerates the compass without changing its angular sector or applying center assistance',()=>{
+ for(const control of ['classic','momentum']){
+  const period=aimSweepPeriod(37,control,333);
+  assert.ok(period>.40&&period<.44);
+  assert.ok(aimSweepPeriod(100,control,333)>period*2);
+  assert.ok(aimSweepPeriod(167,control,333)>3);
+  assert.ok(aimSweepPeriod(37,control,500)<period);
+  assert.ok(Math.abs(preciseAim(period/4,37,control,333))<1e-12);
+  assert.ok(Math.abs(preciseAim(period/2,37,control,333)+SWEEP_MAX_RAD)<1e-12);
+  assert.ok(Math.abs(preciseAim(period/4+.01,37,control,333))>4*Math.PI/180);
+ }
+});
+test('advanced compass uses power pressure on release and preserves golf pack benefit',()=>{
+ const g=Object.create(BaseballGame.prototype),old=globalThis.document;
+ globalThis.document={getElementById(){return {hidden:false,style:{},classList:{add(){},remove(){}}}}};
+ try{
+  for(const control of ['classic','momentum']){
+   const save={levels:{power:333,swing:37,multiplier:51},battingControl:control,owned:['classic','carbono'],equipped:'carbono',ownedOutfits:['red','golfista'],equippedOutfit:'golfista',ownedBalls:['classic','golf'],equippedBall:'golf'};
+   const period=aimSweepPeriod(37,control,333),elapsed=period*1.2/4;
+   Object.assign(g,{state:'aiming',save,aimElapsed:elapsed,pendingShot:calculateShot(save.levels,0,{},control),last:1000});
+   g.swingBat(false,1000);
+   assert.ok(Math.abs(g.pendingShot.direction)<1e-12);
+  }
+ }finally{if(old===undefined)delete globalThis.document;else globalThis.document=old}
 });

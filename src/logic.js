@@ -1,6 +1,6 @@
 import {TUNNEL_REWARD,sanitizeTunnels} from './tunnel-challenge.js?v=0.77.102';
-import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.173';
-import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.173';
+import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.174';
+import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.174';
 export const SAVE_KEY='hrb-v1-progress';
 export const MAX_LEVEL=10000;
 export const MULTIPLIER_MAX_LEVEL=51;
@@ -101,8 +101,11 @@ export function swingPerfectHalfMs(level=1,control='momentum',power=1){
  // Preserve the familiar early game; at higher power both modes converge.
  const blend=clamp((p-50)/100,0,1),base=legacy*(1-blend)+Math.min(108,9+9*Math.log2(1+(n-1)/5))*blend;
  const deficit=Math.max(0,p-Math.max(50,2*n));
- const pressure=1+Math.pow(deficit/165,1.05);
- return Math.max(Math.min(base,9),base/pressure);
+ const pressure=1+Math.pow(deficit/80,1.55);
+ // A highly unbalanced loadout can have a sub-frame timing window.
+ // Fade the minimum down only in the advanced game.
+ const floor=9-5*clamp((p-60)/140,0,1);
+ return Math.max(Math.min(base,floor),base/pressure);
 }
 export function perfectHalfMs(level=1,precision=0,control='momentum',power=1){
  return swingPerfectHalfMs(level,control,power)*(1+clamp(Number(precision)||0,0,.25));

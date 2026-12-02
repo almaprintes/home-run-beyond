@@ -1,22 +1,22 @@
-import {rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.173';
-import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.173';
+import {rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.174';
+import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.174';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
-import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.173';
-import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.173';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.173';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.173';
-import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.173';
-import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.173';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.173';
+import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.174';
+import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.174';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.174';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.174';
+import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.174';
+import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.174';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.174';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
-import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.173';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.173';
-import {bakedAssetUrl} from './baked-assets.js?v=0.77.173';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.173';
+import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.174';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.174';
+import {bakedAssetUrl} from './baked-assets.js?v=0.77.174';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.174';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
-import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.173';
+import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.174';
 import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.88';
 import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.88';
 const el=id=>document.getElementById(id);
@@ -576,7 +576,7 @@ export class BaseballGame{
    button.classList.toggle('is-locked',maxed||(!free&&!affordable));
    button.disabled=maxed||this.rewardPending||(!free&&!affordable);
    const multiplierInfo=key==='multiplier'?', multiplicador actual por '+coinMultiplier(lvl).toFixed(2)+(maxed?', máximo alcanzado':', siguiente por '+coinMultiplier(lvl+1).toFixed(2)):'';
-   const swingInfo=key==='swing'?', ventana perfecta base '+(2*swingPerfectHalfMs(lvl,this.save.battingControl,this.save.levels.power)).toFixed(1)+' ms, ciclo de brújula '+(aimSweepPeriod(lvl,this.save.battingControl)*packAimFactor(this.save)).toFixed(2)+' s':'';
+   const swingInfo=key==='swing'?', ventana perfecta base '+(2*swingPerfectHalfMs(lvl,this.save.battingControl,this.save.levels.power)).toFixed(1)+' ms, ciclo de brújula '+(aimSweepPeriod(lvl,this.save.battingControl,this.save.levels.power)*packAimFactor(this.save)).toFixed(2)+' s':'';
    button.setAttribute('aria-label',key+' nivel '+lvl+multiplierInfo+swingInfo+', '+(maxed?'máximo alcanzado':free?'mejora extra con anuncio':affordable?'mejorar por '+cost+' monedas':'faltan monedas'));
   }
  }
@@ -651,15 +651,15 @@ export class BaseballGame{
  freezeSwing(auto=false,time){
   if(this.state!=='pitching'||this.strikeCalled||this.pitchElapsed<0)return;
   const extra=this.inputRemainder(time);
-  // The pitch clock is updated once per rendered frame. Lock the pose and
-  // timing the player actually sees, not the next undisplayed fraction.
-  // Event-time interpolation remains exclusively for the direction compass.
-  const sampled=this.pitchElapsed;
+  // Early game keeps the visible-frame lock. Advanced narrow windows use
+  // the actual input timestamp so 30/60 Hz screens cannot skip a valid hit.
+  // Classic slow motion is already disabled at these power levels.
+  const sampled=this.pitchElapsed+(this.save.levels.power>150?extra:0);
   this.pitchElapsed=sampled;this.pitch=clamp(sampled/this.pitchDuration,0,1);
   const deltaMs=this.save.battingControl==='classic'?pitchTimingDeltaMs(sampled,this.pitchDuration):momentumTimingDeltaMs(this,sampled);
   this.pendingShot=calculateShot(this.save.levels,auto?999:deltaMs,equipmentBonuses(this.save),this.save.battingControl);
   this.pendingShot.deltaMs=deltaMs;
-  this.state='aiming';this.aimElapsed=-extra;this.aimAngle=preciseAim(0,this.save.levels.swing,this.save.battingControl);this.swing=.42;
+  this.state='aiming';this.aimElapsed=-extra;this.aimAngle=preciseAim(0,this.save.levels.swing,this.save.battingControl,this.save.levels.power);this.swing=.42;
   this.updatePitchGuide();
   el('app').classList.add('aiming');el('aim-feedback').hidden=false;
   el('locked-quality').textContent=qualityNames[this.pendingShot.quality];
@@ -677,7 +677,7 @@ export class BaseballGame{
   if(this.state==='pitching')this.freezeSwing(auto,time);
   if(this.state!=='aiming')return;
   const elapsed=Math.max(0,this.aimElapsed+this.inputRemainder(time));
-  this.aimAngle=preciseAim(elapsed/packAimFactor(this.save),this.save.levels.swing,this.save.battingControl);
+  this.aimAngle=preciseAim(elapsed/packAimFactor(this.save),this.save.levels.swing,this.save.battingControl,this.save.levels.power);
   this.pendingShot=redirectShot(this.pendingShot,auto?0:this.aimAngle);
   this.state='swinging';el('pitch-surface').hidden=true;el('aim-feedback').hidden=true;
   el('app').classList.remove('aiming');
@@ -1269,7 +1269,7 @@ export class BaseballGame{
  if(this.state==='aiming'){
    // La calidad y el instante del lanzamiento no cambian hasta que el dedo se suelta.
    this.aimElapsed+=dt;
-   this.aimAngle=preciseAim(Math.max(0,this.aimElapsed)/packAimFactor(this.save),this.save.levels.swing,this.save.battingControl);
+   this.aimAngle=preciseAim(Math.max(0,this.aimElapsed)/packAimFactor(this.save),this.save.levels.swing,this.save.battingControl,this.save.levels.power);
    this.updateAimCompass();
  }
  if(this.state==='swinging'){

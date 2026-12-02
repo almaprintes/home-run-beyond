@@ -1,18 +1,25 @@
 export const SWEEP_MAX_RAD=52*Math.PI/180;
 // Angular velocity is inversely proportional to effective Swing, with diminishing returns.
 export function aimSwingFactor(swingLevel=1){return 1+.12*Math.log2(Math.max(1,Math.min(10000,Number(swingLevel)||1)))}
-export function aimSweepPeriod(swingLevel=1,control='momentum'){return control==='classic'?2.1+Math.min(1.1,Math.log2(Math.max(1,Number(swingLevel)||1))*.13):1.7*aimSwingFactor(swingLevel)}
-export function aimBarPosition(elapsedSeconds,swingLevel=1,control='momentum'){
+export function aimSweepPeriod(swingLevel=1,control='momentum',power=1){
+ const n=Math.max(1,Math.min(10000,Number(swingLevel)||1)),p=Math.max(1,Math.min(10000,Number(power)||1));
+ const normal=1.7*aimSwingFactor(n),classic=2.1+Math.min(1.1,Math.log2(n)*.13);
+ const blend=Math.max(0,Math.min(1,(p-50)/100));
+ const base=control==='classic'?classic*(1-blend)+normal*blend:normal;
+ const deficit=Math.max(0,p-Math.max(50,2*n));
+ return Math.max(.30,base/(1+Math.pow(deficit/85,1.55)));
+}
+export function aimBarPosition(elapsedSeconds,swingLevel=1,control='momentum',power=1){
  if(!Number.isFinite(elapsedSeconds))return -1;
- const phase=((elapsedSeconds/aimSweepPeriod(swingLevel,control))%1+1)%1;
+ const phase=((elapsedSeconds/aimSweepPeriod(swingLevel,control,power))%1+1)%1;
  return phase<.5?-1+4*phase:3-4*phase;
 }
 // Constant angular speed throughout the entire sector. No central assistance,
  // timing offset, or power-dependent compression: the selected heading is exact.
-export function aimSweep(elapsedSeconds,swingLevel=1,control='momentum'){
- return -SWEEP_MAX_RAD*aimBarPosition(elapsedSeconds,swingLevel,control);
+export function aimSweep(elapsedSeconds,swingLevel=1,control='momentum',power=1){
+ return -SWEEP_MAX_RAD*aimBarPosition(elapsedSeconds,swingLevel,control,power);
 }
-export function preciseAim(elapsed,swing=1,control='momentum'){return aimSweep(elapsed,swing,control)}
+export function preciseAim(elapsed,swing=1,control='momentum',power=1){return aimSweep(elapsed,swing,control,power)}
 export function aimCompassRotation(angle){return -(Number.isFinite(angle)?angle:0)*180/Math.PI}
 export function aimDirection(angle){
  const d=aimCompassRotation(angle);
