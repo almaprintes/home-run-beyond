@@ -1,21 +1,21 @@
-import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.157';
+import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.158';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
-import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.157';
-import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.157';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.157';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt} from './world.js?v=0.77.157';
+import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.158';
+import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.158';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.158';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt} from './world.js?v=0.77.158';
 import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
-import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.157';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.157';
+import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.158';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.158';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
-import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.157';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.157';
-import {bakedAssetUrl} from './baked-assets.js?v=0.77.157';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.157';
+import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.158';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.158';
+import {bakedAssetUrl} from './baked-assets.js?v=0.77.158';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.158';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
-import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt} from './perfect-focus.js?v=0.77.157';
+import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt} from './perfect-focus.js?v=0.77.158';
 import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.88';
 import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.88';
 const el=id=>document.getElementById(id);
@@ -1061,11 +1061,14 @@ export class BaseballGame{
    }
   }else b.restTime=0;
  }
- // Deep water: buoyant beach ball versus compact sinking balls.
- // Shallow puddles and swamp retain the established ground behaviour.
+ // Deep water: preserve special buoyancy and allow one glancing skip for ordinary balls.
+ // Heavy balls penetrate continuously, without the half-submerged pause.
  enterDeepWater(ground,dt,incomingSpeed){
   const b=this.ball,r=1.45,beach=this.save?.equippedBall==='playa',solar=this.save?.equippedBall==='sol';
-  const inward=Math.max(0,-b.vy);
+  const inward=Math.max(0,-b.vy),horizontal=Math.hypot(b.vx,b.vz);
+  const weight=ballShapeProfile(cosmeticItem('ball',this.save?.equippedBall)).weight;
+  const heavy=!beach&&weight>=1.30;
+  const glancing=!beach&&!b.waterSkipped&&inward>.10&&horizontal>=16&&inward/horizontal<=.14;
   (b.encounters??={}).water=true;b.lastCollision='¡AL AGUA!';b.impactMaterial='water';b.impactAge=0;
   if(inward>1.2||!b.waterContact){
    onSpinImpact(b,{x:0,y:1,z:0},'water');
@@ -1076,10 +1079,18 @@ export class BaseballGame{
    b.vx*=.79;b.vz*=.79;b.vy=Math.min(15,inward*.53);b.y=ground.y+r+.001;
    b.bounces++;b.bounceVisual=1;b.wetTime=0;b.spinContact=false;return;
   }
+  if(glancing){
+   // A shallow impact (about eight degrees or less) may ricochet ONCE.
+   // Consume most of the horizontal speed and make a short, low hop.
+   b.waterSkipped=true;b.waterContact=false;b.wetTime=0;b.spinContact=false;
+   b.vx*=.28;b.vz*=.28;b.vy=clamp(inward*.65+horizontal*.025,1.1,3.2);
+   b.y=ground.y+r+.001;b.bounces++;b.bounceVisual=1;b.lastCollision='¡REBOTE EN EL AGUA!';return;
+  }
   b.vx*=beach?.75:.035;b.vz*=beach?.75:.035;b.vy=0;
-  b.waterState={mode:beach?'float':'sink',surface:ground.y,age:0,steamClock:0,submerged:false};
+  const sinkDuration=heavy?clamp(.36-(weight-1.30)*.4,.22,.36):2.4;
+  b.waterState={mode:beach?'float':'sink',surface:ground.y,age:0,steamClock:0,submerged:false,fastSink:heavy,sinkDuration};
   b.wetTime=dt;b.spinContact=true;
-  if(!beach)b.y=ground.y;
+  if(!beach)b.y=ground.y+(heavy?r:0);
   if(solar)b.lastCollision='¡MINI SOL AL AGUA!';
  }
  advanceWaterBall(dt){
@@ -1098,17 +1109,22 @@ export class BaseballGame{
    b.y=w.surface+r*(.56+.44*Math.exp(-w.age*4))+.065*Math.sin(w.age*6)*Math.exp(-w.age);
    b.vy=0;b.lastCollision='¡FLOTANDO!';
   }else{
-   // Impact places the center at the waterline: half the ball is visible.
-   // Hold that moment briefly while the splash rises, then sink smoothly.
-   const progress=clamp((w.age-.40)/2.0,0,1),ease=progress*progress*(3-2*progress);
-   b.y=w.surface-(r+.12)*ease;
+   if(w.fastSink){
+    // Start at first surface contact; penetrate immediately, decelerating under water.
+    const progress=clamp(w.age/w.sinkDuration,0,1),ease=1-Math.pow(1-progress,1.5);
+    b.y=w.surface+r-(2*r+.12)*ease;
+   }else{
+    // Ordinary compact balls retain the short half-submerged splash hold.
+    const progress=clamp((w.age-.40)/2.0,0,1),ease=progress*progress*(3-2*progress);
+    b.y=w.surface-(r+.12)*ease;
+   }
    b.vy=0;w.submerged=b.y+r<=w.surface;
    if(this.save?.equippedBall==='sol'&&!this.save?.reducedEffects){
     w.steamClock+=dt;if(w.steamClock>=.14){w.steamClock%=.14;this.impactFX?.spawnSteam?.({x:b.x,y:w.surface+.05,z:b.z,strength:16,count:3});}
    }
   }
   b.maxZ=Math.max(b.maxZ||0,b.z);b.spinContact=true;integratePhysicalSpin(b,prev,dt,true,'water');
-  if((floating?w.age>=.55&&Math.hypot(b.vx,b.vz)<.20:w.submerged&&w.age>=2.4)){
+  if((floating?w.age>=.55&&Math.hypot(b.vx,b.vz)<.20:w.submerged&&w.age>=(w.sinkDuration??2.4))){
    b.vx=b.vy=b.vz=0;this.finishShot();
   }
  }

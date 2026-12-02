@@ -4,6 +4,8 @@ import {CHAMPION_STATUE,CHAMPION_FORMS,CHAMPION_COLLIDERS,drawChampionStatue} fr
 import {FOUNTAIN,groundAt,surfaceBelowBall,traceChampionStatueCollision,championStatueObscuresPoint} from '../src/world.js';
 import {BaseballGame} from '../src/game.js';
 import {ImpactEffects} from '../src/impact-fx.js';
+import {BALL_CATALOG} from '../src/cosmetic-catalog.js';
+import {ballShapeProfile} from '../src/ball-shapes.js';
 test('Champion is fixed in the paved plaza with a volumetric opaque pedestal and figure',()=>{
  const {x,z}=CHAMPION_STATUE;
  assert.equal(groundAt(x,z).type,'paving');
@@ -41,5 +43,43 @@ test('compact balls decelerate and sink before finishing; solar adds steam witho
   for(let i=0;i<240&&g.state==='flight';i++)g.simulateStep(1/120);
   assert.equal(g.state,'rest');assert.equal(g.ball.waterState.submerged,true);
   assert.equal(g.impactFX.particles.some(p=>p.kind==='steam'),id==='sol');assert.ok(!g.impactFX.particles.some(p=>p.kind==='flame'));
+ }
+});
+
+test('heavy catalog balls sink continuously without a pause and finish within .4 seconds',()=>{
+ const heavy=BALL_CATALOG.filter(item=>ballShapeProfile(item).weight>=1.30);
+ assert.equal(heavy.length,10);
+ assert.ok(heavy.some(item=>item.id==='tuerca')&&heavy.some(item=>item.id==='bolos'));
+ for(const item of heavy)for(const dt of [1/60,1/120]){
+  const g=flight(item.id);g.simulateStep(dt);
+  const b=g.ball;assert.equal(b.waterState.mode,'sink',item.id);assert.equal(b.waterState.fastSink,true);
+  assert.ok(b.waterState.sinkDuration>=.22&&b.waterState.sinkDuration<=.36);
+  assert.ok(b.vz<1);assert.equal(b.bounces,0);assert.ok(g.impactFX.particles.some(p=>p.kind==='splash'));
+  const entryY=b.y;g.simulateStep(dt);assert.ok(b.y<entryY,'immediate penetration '+item.id);
+  let t=dt;
+  for(let i=0;i<120&&g.state==='flight';i++){
+   const prev=b.y;g.simulateStep(dt);t+=dt;assert.ok(b.y<=prev+1e-8);
+  }
+  assert.equal(g.state,'rest');assert.equal(b.waterState.submerged,true);assert.ok(t<=.4+1e-8);
+ }
+});
+test('a fast glancing contact skips once with 72 percent horizontal speed loss, then sinks',()=>{
+ for(const id of ['classic','tuerca','bolos','sol']){
+  const g=flight(id),b=g.ball;b.y=1.46;b.vy=-2.5;b.vz=36;
+  g.simulateStep(1/120);
+  assert.equal(b.waterSkipped,true,id);assert.equal(b.waterState,undefined);assert.equal(b.bounces,1);
+  assert.ok(Math.abs(b.vz-36*.28)<1e-8);assert.ok(b.vy>0&&b.vy<=3.2);
+  assert.equal(b.encounters.water,true);assert.ok(g.impactFX.particles.some(p=>p.kind==='splash'));
+  for(let i=0;i<240&& !b.waterState;i++)g.simulateStep(1/120);
+  assert.equal(b.bounces,1);assert.equal(b.waterState.mode,'sink');
+  assert.equal(b.waterState.fastSink,['tuerca','bolos'].includes(id));
+ }
+});
+test('steep, slow and already-skipped contacts cannot trigger a new skip',()=>{
+ for(const [vx,vy,vz,used] of [[0,-12,36,false],[0,-.8,8,false],[0,-1.2,36,true]]){
+  const g=flight('tuerca');Object.assign(g.ball,{vx,vy,vz,waterSkipped:used});
+  g.enterDeepWater(groundAt(g.ball.x,g.ball.z),1/120,Math.hypot(vx,vy,vz));
+  assert.equal(g.ball.waterState.mode,'sink');assert.equal(g.ball.waterState.fastSink,true);
+  assert.equal(g.ball.bounces,0);
  }
 });

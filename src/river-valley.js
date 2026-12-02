@@ -17,9 +17,28 @@ export function riverBanks(x){
  const a=rawBanks(x0),b=rawBanks(x0+step);
  return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 }
+// A meandering mid-channel island divides the river into two connected arms.
+// The same interpolated cross sections drive shorelines, mesh and collision.
+export const RIVER_ISLAND_START=WORLD_CENTER_X+36,RIVER_ISLAND_END=WORLD_CENTER_X+188;
+function rawIsland(x){
+ const [a,b]=riverBanks(x),u=clamp((x-RIVER_ISLAND_START)/(RIVER_ISLAND_END-RIVER_ISLAND_START),0,1);
+ const envelope=Math.sin(pi*u)**1.35;
+ const center=a+(b-a)*(.30+.035*Math.sin(u*pi*2));
+ const half=(b-a)*.155*envelope;
+ return [center-half,center+half,8.5*envelope];
+}
+export function riverIslandBanks(x){
+ const i=Math.floor((x-WORLD_CENTER_X)/step),x0=WORLD_CENTER_X+i*step,t=(x-x0)/step;
+ const a=rawIsland(x0),b=rawIsland(x0+step);
+ return a.map((v,j)=>v+(b[j]-v)*t);
+}
+export function riverChannels(x){
+ const [a,b]=riverBanks(x),[lo,hi]=riverIslandBanks(x);
+ return hi-lo>1e-8?[[a,lo],[hi,b]]:[[a,b]];
+}
 export function riverAt(z,x=0){
- const [a,b]=riverBanks(x);
- return z>a&&z<b&&Math.abs(x-WORLD_CENTER_X)<=RIVER_HALF_WIDTH+1e-8;
+ if(Math.abs(x-WORLD_CENTER_X)>RIVER_HALF_WIDTH+1e-8)return false;
+ return riverChannels(x).some(([a,b])=>z>a&&z<b);
 }
 function rawHeight(x,z){
  if(z<=VALLEY_START||z>=VALLEY_END)return 0;
@@ -34,16 +53,18 @@ function rawHeight(x,z){
   const t=(VALLEY_END-z)/(VALLEY_END-b);
   const crest=Math.min(21+6*Math.sin(u*6.3+1.2)+4*Math.cos(u*12.1),(VALLEY_END-b)*.44);
   height=crest*Math.sin(pi*t)**2;
+ }else{
+  const [lo,hi,h]=riverIslandBanks(x);
+  if(hi-lo>1e-8&&z>lo&&z<hi)height=h*Math.sin(pi*(z-lo)/(hi-lo))**1.5;
  }
  // No raised side dams: both curved shores meet the lateral world walls.
  return Math.max(0,height);
 }
 // Mesh rows follow the curved banks, so there are no flat steps or cracks.
 function row(x){
- const [a,b]=riverBanks(x),zs=[];
- for(let i=0;i<=12;i++)zs.push(VALLEY_START+(a-VALLEY_START)*i/12);
- for(let i=1;i<=12;i++)zs.push(a+(b-a)*i/12);
- for(let i=1;i<=12;i++)zs.push(b+(VALLEY_END-b)*i/12);
+ const [a,b]=riverBanks(x),[lo,hi]=riverIslandBanks(x),zs=[VALLEY_START];
+ for(const [from,to,n] of [[VALLEY_START,a,12],[a,lo,8],[lo,hi,12],[hi,b,8],[b,VALLEY_END,12]])
+  for(let i=1;i<=n;i++)zs.push(from+(to-from)*i/n);
  return zs.map(z=>[x,rawHeight(x,z),z]);
 }
 const left=WORLD_CENTER_X-WORLD_HALF_WIDTH,right=WORLD_CENTER_X+WORLD_HALF_WIDTH;
@@ -61,7 +82,7 @@ export function riverValleyHeight(x,z){
  x=clamp(x,left,right);
  if(riverAt(z,x))return 0;
  const i=clamp(Math.floor((x-left)/step),0,rows.length-2),a=rows[i],b=rows[i+1];
- for(let j=0;j<36;j++){
+ for(let j=0;j<52;j++){
   if(z<Math.min(a[j][2],b[j][2])-1e-7||z>Math.max(a[j+1][2],b[j+1][2])+1e-7)continue;
   const h=interpolateTriangle(a[j],a[j+1],b[j+1],x,z)??interpolateTriangle(a[j],b[j+1],b[j],x,z);
   if(h!==null)return Math.max(0,h);
@@ -76,20 +97,20 @@ export function riverValleyGradient(x,z){
 function triangle(out,a,b,c){
  const u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]);
  let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
- const len=Math.hypot(...n)||1;n=n.map(v=>v/len);
+ const len=Math.hypot(...n);if(len<1e-9)return;n=n.map(v=>v/len);
  for(const p of [a,b,c])out.push(...p,...n);
 }
 export function riverValleyMeshes(){
  const grass=[],shore=[],water=[];
  for(let i=0;i<rows.length-1;i++){
   const a=rows[i],b=rows[i+1];
-  for(let j=0;j<36;j++){
-   if(j>=12&&j<24){
+  for(let j=0;j<52;j++){
+   if((j>=12&&j<20)||(j>=32&&j<40)){
     const flat=p=>[p[0],RIVER_WATER_Y,p[2]];
     triangle(water,flat(a[j]),flat(a[j+1]),flat(b[j+1]));
     triangle(water,flat(a[j]),flat(b[j+1]),flat(b[j]));
    }else{
-    const dst=(j===11||j===24)?shore:grass;
+    const dst=(j===11||j===20||j===31||j===40)?shore:grass;
     triangle(dst,a[j],a[j+1],b[j+1]);triangle(dst,a[j],b[j+1],b[j]);
    }
   }

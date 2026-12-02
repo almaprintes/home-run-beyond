@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {riverValleyMeshes,riverValleyHeight,riverBanks,riverAt,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y,RIVER_HALF_WIDTH,VALLEY_START,VALLEY_END} from '../src/river-valley.js';
+import {riverValleyMeshes,riverValleyHeight,riverBanks,riverIslandBanks,riverChannels,RIVER_ISLAND_START,RIVER_ISLAND_END,riverAt,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y,RIVER_HALF_WIDTH,VALLEY_START,VALLEY_END} from '../src/river-valley.js';
 import {groundAt,drawTerrain} from '../src/world.js';
 import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from '../src/biomes.js';
 
@@ -50,4 +50,17 @@ test('river reaches both lateral walls, with no dry bypass and no gap in the wat
   assert.equal(riverAt(a-1,x),false);assert.equal(riverAt(b+1,x),false);
  }
  for(const x of [left-1,right+1])assert.equal(riverAt(1710,x),false);
+});
+
+test('the river splits around a raised island and both arms rejoin, with identical water physics and mesh',()=>{
+ const mid=(RIVER_ISLAND_START+RIVER_ISLAND_END)/2;
+ assert.equal(riverChannels(RIVER_ISLAND_START-8).length,1);assert.equal(riverChannels(RIVER_ISLAND_END+8).length,1);
+ for(let x=RIVER_ISLAND_START+4;x<RIVER_ISLAND_END;x+=4){
+  const [lo,hi]=riverIslandBanks(x),channels=riverChannels(x);assert.equal(channels.length,2);
+  for(const [a,b] of channels){assert.ok(b-a>8);const z=(a+b)/2;assert.equal(groundAt(x,z).type,'water');assert.equal(riverValleyHeight(x,z),0);}
+  assert.equal(riverAt((lo+hi)/2,x),false);assert.equal(groundAt(x,(lo+hi)/2).type,'grass');assert.ok(riverValleyHeight(x,(lo+hi)/2)>0);
+ }
+ const [lo,hi]=riverIslandBanks(mid);assert.ok(hi-lo>25);assert.ok(riverValleyHeight(mid,(lo+hi)/2)>7);
+ const mesh=riverValleyMeshes().riverWater;
+ for(let i=0;i<mesh.length;i+=18){const x=(mesh[i]+mesh[i+6]+mesh[i+12])/3,z=(mesh[i+2]+mesh[i+8]+mesh[i+14])/3;assert.ok(riverAt(z,x),'water triangle must not cover island');}
 });
