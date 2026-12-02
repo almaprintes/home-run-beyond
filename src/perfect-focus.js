@@ -1,5 +1,5 @@
-import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs} from './logic.js?v=0.77.154';
-import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.154';
+import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs} from './logic.js?v=0.77.155';
+import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.155';
 
 // Momentum: one simulation clock for the visible needle and scored contact.
 // No slow motion or reaction cue: the green zone is the actual scoring window.
@@ -11,18 +11,11 @@ export function focusWindow(duration=1.52,precision=0,swingLevel=1){
 export function focusEnabled(game){return game?.save?.showHints!==false}
 export function focusSlowEnabled(){return false}
 export function advanceFocusTime(elapsed,dt){return elapsed+Math.max(0,dt)}
-// Expand the important center of the scale, preserving monotonic position.
-// All boundaries use the same normalized error as timingQuality.
+// Uniform projected arclength per second, from release to strike.
+ // A shift of the timing target changes its position, never the needle speed.
 export function momentumPosition(deltaMs,duration=1.52,precision=0){
- const factor=1+clamp(precision||0,0,.25),center=focusWindow(duration).center;
- const d=deltaMs/factor;
- const knots=[[-Math.max(281,center*1000/factor),0],[-280,.12],[-132,.23],[0,.5],[132,.77],[280,.88],[Math.max(281,(1.08*duration-center)*1000/factor),1]];
- if(d<=knots[0][0])return 0;
- for(let i=1;i<knots.length;i++){
-  const [a,p]=knots[i-1],[b,q]=knots[i];
-  if(d<=b)return p+(q-p)*(d-a)/(b-a);
- }
- return 1;
+ const center=focusWindow(duration).center;
+ return clamp((center+deltaMs/1000)/(1.08*duration),0,1);
 }
 // The whole target moves together; the scoring samples the same live target.
 export function momentumTargetOffset(game,elapsed=game.pitchElapsed||0){
@@ -45,7 +38,7 @@ export function focusCue(game){
 // and returns towards the strike point; perspective comes from the active camera.
 export function momentumWorldPoint(t){
  const p=clamp(t,0,1);
- return [-4.5*p+1.6+3*Math.sin(Math.PI*p),2.6-2*p,20.5-25.4*p];
+ return [-4.5*p-2.6-1.5*Math.sin(Math.PI*p)+1.7*p*p,2.6-2*p,20.5-25.4*p];
 }
 export function momentumArcPath(project){
  const points=[];
@@ -99,7 +92,7 @@ function drawMomentumFallback(ctx,game,project,scale=1){
 
 // Original ImageGen artwork, unwrapped offline into a 512x256 atlas.
 // Runtime geometry moves the artwork; it never redraws the bevels or lights.
-export const MOMENTUM_ATLAS='./assets/environment/momentum-premium.webp?v=0.77.154';
+export const MOMENTUM_ATLAS='./assets/environment/momentum-premium.webp?v=0.77.155';
 export const MOMENTUM_REGIONS=Object.freeze({
  rail:[0,0,512,64],redEarly:[0,64,160,40],amberEarly:[160,64,160,40],
  green:[320,64,160,40],amberLate:[0,104,160,40],redLate:[160,104,160,40],
@@ -122,7 +115,7 @@ export function momentumBands(cue){
  ];
 }
 export function momentumRibbonWidth(path,scale=1){
- return Math.max(15*scale,Math.min(28*scale,path.length*.09));
+ return Math.max(14*scale,Math.min(24*scale,path.length*.075));
 }
 // Affine texture slices follow projected arclength. The transverse scale is
 // independent of Swing; longitudinal samples repeat at a fixed pixel density.
@@ -170,11 +163,20 @@ export function drawMomentumArc(ctx,game,project,scale=1,image=preloadMomentumAr
   texturedBand(ctx,image,path,MOMENTUM_REGIONS[band.art],band.from,band.to,width*.625);
  // The arrow is a separate original sprite. Its exact tip is anchored to the
  // same arc parameter used to evaluate the touch. No enlargement of the target.
- const p=momentumArcPoint(path,cue.position),arrowScale=width/42;
- ctx.save();ctx.translate(p.x,p.y);
- // Image tip points down-left at 2.06 rad; align it to the path tangent.
- ctx.rotate(Math.atan2(p.ty,p.tx)-2.06);
+ const p=momentumArcPoint(path,cue.position),arrowScale=width/75;
+ // Marker stays on the exterior, pointing ACROSS the channel at the exact
+ // scored arclength. The entire green interval remains visible.
+ const nx=p.ty,ny=-p.tx;
+ ctx.save();ctx.translate(p.x+nx*width*.35,p.y+ny*width*.35);
+ ctx.rotate(Math.atan2(-ny,-nx)-2.06);
  const [x,y,w,h]=MOMENTUM_REGIONS.arrow;
  ctx.drawImage(image,x,y,w,h,-22.5*arrowScale,-82.5*arrowScale,w*arrowScale,h*arrowScale);
- ctx.restore();ctx.restore();return true;
+ ctx.restore();
+ // A hairline across the band marks the exact sampled instant, without glow.
+ if(ctx.beginPath&&ctx.moveTo&&ctx.lineTo&&ctx.stroke){
+  ctx.beginPath();ctx.moveTo(p.x+nx*width*.34,p.y+ny*width*.34);
+  ctx.lineTo(p.x-nx*width*.34,p.y-ny*width*.34);
+  ctx.strokeStyle='#fff9e8';ctx.lineWidth=1.25*scale;ctx.stroke();
+ }
+ ctx.restore();return true;
 }

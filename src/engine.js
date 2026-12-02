@@ -1,8 +1,8 @@
-import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.154';
-import {riverValleyMeshes} from './river-valley.js?v=0.77.154';
+import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.155';
+import {riverValleyMeshes} from './river-valley.js?v=0.77.155';
 import {championFigureMesh} from './champion-figure.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawMomentumArc} from './perfect-focus.js?v=0.77.154';
+import {drawMomentumArc} from './perfect-focus.js?v=0.77.155';
 import {pitcherPose} from './pitcher.js?v=0.77.88';
 // Motor 3D propio WebGL2: sin modelos, texturas, fuentes externas ni dependencias.
 const VERT=`#version 300 es
@@ -344,7 +344,7 @@ export class Renderer{
    const img=new Image();
    img.onload=()=>{originals.set(layer,img);remaining--;uploadMaterials();};
    img.onerror=()=>{remaining--;uploadMaterials();};
-   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.154';
+   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.155';
   }
   atlas.src='./assets/materials-atlas-v2.png?v=0.77.0';
  }
@@ -461,7 +461,7 @@ export class CanvasRenderer{
  if(g?.state==='pitching'&&g.pitchElapsed>0&&!(g?.sprites?.ballLoaded&&g?.sprites?.ctx)){let p=g.pitch||0,ballx=lerp(w*.50,w*.72,p),bally=lerp(h*.48,h*.72,p),r=Math.max(5,p*9);c.fillStyle=g.ballStyleColor||'#fff';c.beginPath();c.arc(ballx,bally,r,0,Math.PI*2);c.fill();if(c.save&&c.restore&&c.translate&&c.rotate&&c.stroke){c.save();c.translate(ballx,bally);c.rotate(pitchBallSpin(g.pitchElapsed).angle);c.strokeStyle='#bc4945';c.lineWidth=1;for(const sign of [-1,1]){c.beginPath();c.arc(sign*r*.45,0,r*.64,sign<0?-.9:2.24,sign<0?.9:4.04);c.stroke()}c.restore()}}
   if(g?.state==='pitching'&&!g?.sprites?.ctx)drawMomentumArc(c,g,p=>{
    const t=Math.max(0,Math.min(1,(20.5-p[2])/25.4));
-   return {x:w*(.50-.20*Math.sin(Math.PI*t)+.18*t),y:h*(.48+.29*t)};
+   return {x:w*(.64+.16*Math.sin(Math.PI*t)+.02*t),y:h*(.49+.26*t)};
   },this.dpr);
  }
  flightScene(c,w,h,g){const b=g.ball||{z:0,x:0,y:0};const ratio=b.z/1300;

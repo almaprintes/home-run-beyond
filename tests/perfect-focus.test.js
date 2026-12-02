@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {advanceFocusTime,focusWindow,focusCue,focusSlowEnabled,momentumPosition,momentumTargetOffset,momentumTimingDeltaMs,momentumWorldPoint,momentumArcPath,momentumArcPoint,drawMomentumArc,momentumBands,momentumRibbonWidth,MOMENTUM_ATLAS,MOMENTUM_REGIONS,FOCUS_RATE} from '../src/perfect-focus.js';
 import {pitchTimingDeltaMs,timingQuality,initialSave,calculateShot,perfectHalfMs,pitchTimingGuide} from '../src/logic.js';
 import {BaseballGame} from '../src/game.js';
+import {projectToScreen} from '../src/sprites.js';
 test('the pitch clock never slows down, regardless of FPS, precision or accessibility settings',()=>{
  assert.equal(FOCUS_RATE,1);
  for(const precision of [0,.15,.25])for(const dt of [1/30,1/60,1/120]){
@@ -23,7 +24,7 @@ test('continuous momentum needle and green boundaries match scored timing, inclu
   if(Math.abs(g.pitchElapsed-w.start)>1e-8&&Math.abs(g.pitchElapsed-w.end)>1e-8)
    assert.equal(c.position>=c.greenStart&&c.position<=c.greenEnd,c.perfect);
  }
- g.pitchElapsed=w.center;assert.ok(Math.abs(focusCue(g).position-.5)<1e-12);
+ g.pitchElapsed=w.center;assert.ok(Math.abs(focusCue(g).position-w.center/(1.08*1.52))<1e-12);
  assert.equal(focusCue({...g,state:'aiming'}),null);
  assert.equal(focusCue({...g,pitchElapsed:-.2}).position,0);
  assert.equal(focusCue({...g,save:{showHints:false}}),null);
@@ -123,7 +124,7 @@ test('all moving target bands share the same scoring offset, with no change to t
 });
 test('world arc follows the pitch axis, has an outward curve and samples projected distance uniformly',()=>{
  const a=momentumWorldPoint(0),b=momentumWorldPoint(1),m=momentumWorldPoint(.5);
- assert.equal(a[2],20.5);assert.ok(Math.abs(b[2]+4.9)<1e-8);assert.ok(m[0]>(a[0]+b[0])/2+2.9);
+ assert.equal(a[2],20.5);assert.ok(Math.abs(b[2]+4.9)<1e-8);assert.ok(m[0]<(a[0]+b[0])/2-1.5);
  const project=p=>({x:180-p[0]*20,y:600-p[2]*8});
  const path=momentumArcPath(project);assert.ok(path.length>180);
  for(let i=0;i<=100;i++){const q=momentumArcPoint(path,i/100);assert.ok([q.x,q.y,q.tx,q.ty].every(Number.isFinite));assert.ok(Math.abs(Math.hypot(q.tx,q.ty)-1)<1e-8);}
@@ -170,5 +171,29 @@ test('all five textured bands remain contiguous and widen only lengthwise as Swi
   assert.ok(bands.every(b=>b.to>=b.from));
   assert.ok(bands[2].to-bands[2].from>=last-1e-10);last=bands[2].to-bands[2].from;
   assert.equal(momentumRibbonWidth(path),width);
+ }
+});
+
+test('momentum needle has constant arclength speed for the entire active pitch',()=>{
+ for(const duration of [1.2,1.52,1.8]){
+  const center=focusWindow(duration).center;
+  for(let i=0;i<100;i++){
+   const a=i/100*1.08*duration,b=(i+1)/100*1.08*duration;
+   assert.ok(Math.abs(momentumPosition((b-center)*1000,duration)-momentumPosition((a-center)*1000,duration)-.01)<1e-10);
+  }
+ }
+});
+test('world guide stays inside portrait safe margins and clear of batter and pitcher centers',()=>{
+ const camera=[-6.7,7.5,-20.5],target=[-.8,3.5,12];
+ for(const [w,h] of [[320,740],[390,844],[430,930],[512,1112],[844,390]]){
+  const project=p=>projectToScreen(camera,target,p,w,h,62),path=momentumArcPath(project);
+  const width=momentumRibbonWidth(path),pitcher=project([0,2.5,20.5]),batter=project([-2.3,4,-5]);
+  assert.ok(path);
+  for(const p of path.points){
+   assert.ok(p.x-width/2>0&&p.x+width*1.7<w,'arc must stay inside screen');
+   assert.ok(p.x>Math.min(pitcher.x,batter.x)+width,'arc on free side of the actors');
+  }
+  assert.ok(path.points[0].x>pitcher.x+width);
+  assert.ok(path.points.at(-1).x>batter.x+width*2);
  }
 });
