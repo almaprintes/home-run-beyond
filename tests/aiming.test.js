@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {aimBarPosition,aimSweep,aimSweepPeriod,redirectShot,aimDegrees,preciseAim,aimCompassRotation,aimDirection,SWEEP_MAX_RAD} from '../src/aiming.js';
+import {aimBarPosition,aimSweep,aimSweepPeriod,aimSwingFactor,redirectShot,aimDegrees,preciseAim,aimCompassRotation,aimDirection,SWEEP_MAX_RAD} from '../src/aiming.js';
 import {calculateShot} from '../src/logic.js';
 import {BaseballGame} from '../src/game.js';
 import {readFileSync} from 'node:fs';
@@ -22,7 +22,9 @@ test('la aguja recorre todo el sector angular a velocidad constante',()=>{
 
 test('Swing slows the compass uniformly without privileging any heading',()=>{
  assert.ok(aimSweepPeriod(14)>aimSweepPeriod(1));
- assert.equal(aimSweepPeriod(10000),3.2);
+ assert.equal(aimSweepPeriod(1),1.7);
+ assert.ok(aimSweepPeriod(10000)>aimSweepPeriod(1000));
+ for(const n of [1,5,20,60,1000,10000])assert.ok(Math.abs((4*SWEEP_MAX_RAD/aimSweepPeriod(n))*aimSwingFactor(n)-4*SWEEP_MAX_RAD/1.7)<1e-12);
  for(const level of [1,14,10000]){
   const period=aimSweepPeriod(level);
   for(let i=0;i<=104;i++){

@@ -28,7 +28,8 @@ test('Swing widens perfect timing without raising maximum power or coin multipli
  assert.equal(batSpeedMs(1),batSpeedMs(100));
  assert.equal(swingPerfectHalfMs(1),9);
  assert.equal(timingQuality(95,{swingLevel:1}),'excellent');
- assert.equal(timingQuality(85,{swingLevel:1000}),'perfect');
+ assert.equal(timingQuality(75,{swingLevel:1000}),'perfect');
+ assert.equal(timingQuality(85,{swingLevel:1000}),'excellent');
  assert.equal(calculateShot(a,70).quality,'excellent');
  assert.equal(calculateShot(b,70).quality,'perfect');
  assert.deepEqual(calculateShot(a,0),calculateShot(b,0));

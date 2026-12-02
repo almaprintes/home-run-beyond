@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=0.77.0"/>
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png?v=0.77.0"/>
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=0.77.0"/>
-<link rel="stylesheet" href="./style.css?v=0.77.151"/>
+<link rel="stylesheet" href="./style.css?v=0.77.152"/>
 <title>Home Run Beyond ⚾</title>
 </head>
 <body>
@@ -42,7 +42,7 @@
         <div class="menu-stats"><span>RÉCORD <strong id="menu-best">0 m</strong></span><span>GOLPES <strong id="menu-shots">0</strong></span><span>REGIÓN <strong id="menu-region">ESTADIO</strong></span></div>
         <div class="menu-equipment" id="menu-equipment">🏏 Clásico · 👕 Rojo · ⚾ Blanca</div>
         <small>Sin registro · Partidas rápidas · Guardado local</small>
-        <small class="menu-version">VERSIÓN 0.77.151</small>
+        <small class="menu-version">VERSIÓN 0.77.152</small>
       </div>
     </div>
   </section>
@@ -60,7 +60,7 @@
     <button id="action" class="hit-button"><span id="action-icon">⚾</span><span id="action-title">¡JUGAR!</span><small id="action-sub">UN DEDO · UN GOLPE</small></button>
     <div id="tip" class="tip">Elige el instante exacto para conseguir un golpe perfecto</div>
   </section>
-  <button type="button" id="pitch-surface" class="layer pitch-surface" aria-label="Mantén pulsado en cualquier lugar cuando la pelota entre en el halo dorado y suelta para fijar la dirección" hidden><span id="pitch-touch-label" class="pitch-touch-label">MANTÉN PULSADO PARA BATEAR</span></button>
+  <button type="button" id="pitch-surface" class="layer pitch-surface" aria-label="Mantén pulsado en cualquier lugar cuando la flecha llegue a la zona verde y suelta para fijar la dirección" hidden><span id="momentum-meter" class="momentum-meter" aria-hidden="true" hidden><span class="momentum-title">MOMENTO DEL GOLPE</span><span class="momentum-track"><span class="momentum-center"></span><span class="momentum-needle"></span></span><span class="momentum-captions"><span>PRONTO</span><strong>PERFECTO</strong><span>TARDE</span></span><span class="momentum-instruction">MANTÉN PULSADO EN VERDE</span></span><span id="pitch-touch-label" class="pitch-touch-label">MANTÉN PULSADO PARA BATEAR</span></button>
   <div id="aim-feedback" class="layer aim-feedback" hidden aria-live="off">
     <strong id="locked-quality">¡PERFECTO!</strong>
     <div class="aim-hint"><span id="aim-direction">IZQUIERDA</span> <span id="aim-heading">+52°</span></div>
@@ -166,7 +166,7 @@
       </div>
       <div class="settings-section"><h3>⚾ JUEGO</h3>
         <button class="setting-row" id="settings-vibration" data-setting="vibration"><span><strong>Vibración</strong><small>En móviles compatibles</small></span><span class="setting-status">SÍ</span></button>
-        <button class="setting-row" id="settings-showHints" data-setting="showHints"><span><strong>Ayudas en pantalla</strong><small>Consejos breves de bateo</small></span><span class="setting-status">SÍ</span></button>
+        <button class="setting-row" id="settings-showHints" data-setting="showHints"><span><strong>Ayudas en pantalla</strong><small>Medidor de golpe y consejos</small></span><span class="setting-status">SÍ</span></button>
         <button class="setting-row" id="settings-cinematicCamera" data-setting="cinematicCamera"><span><strong>Cámara cinematográfica</strong><small>Vista 360° tras cada batazo</small></span><span class="setting-status">SÍ</span></button>
         <button class="setting-row" id="settings-reducedEffects" data-setting="reducedEffects"><span><strong>Reducir efectos</strong><small>Menos destellos y sacudidas</small></span><span class="setting-status">NO</span></button>
       </div>
@@ -196,7 +196,7 @@
         <button id="settings-reset" class="setting-action setting-danger">Restablecer todos los datos de este dispositivo</button>
         <p class="settings-explain">Sin registro. Monedas, mejoras y cosméticos solo en este dispositivo. Borrar datos es irreversible.</p>
       </div>
-      <div class="foot-note">Home Run Beyond · CraftRace Studio · Versión 0.77.151</div>
+      <div class="foot-note">Home Run Beyond · CraftRace Studio · Versión 0.77.152</div>
     </div>
   </section>
   <section class="layer modal-shell" id="welcome" hidden>
@@ -212,6 +212,6 @@
   </section>
   <div id="quality" class="quality low"><span>CALIDAD</span> <strong id="fps">— FPS</strong></div>
 </div>
-<script type="module" src="./src/main.js?v=0.77.151"></script>
+<script type="module" src="./src/main.js?v=0.77.152"></script>
 </body>
 </html>

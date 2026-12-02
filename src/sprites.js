@@ -1,17 +1,16 @@
 import {shadeBowling} from './bowling-volume.js?v=0.77.109';
 import {shadeFootball} from './football-volume.js?v=0.77.104';
 import {shadePirateSkull,skullVisibleRadius,skullSupport} from './pirate-skull.js?v=0.77.105';
-import {ballShapeProfile} from './ball-shapes.js?v=0.77.151';
+import {ballShapeProfile} from './ball-shapes.js?v=0.77.152';
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
 import {pitchBallSpin,rotateQuaternion} from './ball-spin.js?v=0.77.88';
-import {drawPerfectFocus} from './perfect-focus.js?v=0.77.151';
-import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.151';
+import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.152';
 import {GULL_ATLAS,GULL_CELL,visibleGulls,gullFrame} from './gulls.js?v=0.77.88';
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.151';
-import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes,tunnelSquirrelPose} from './world.js?v=0.77.151';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.152';
+import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes,tunnelSquirrelPose} from './world.js?v=0.77.152';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
-import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.151';
-import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.151';
+import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.152';
+import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.152';
 
 
 // Recortes 2.5D tomados de las tres láminas aprobadas. No hay re-render ni
@@ -26,7 +25,7 @@ export const BATTER_ASSETS=Object.freeze({
  trail:'./assets/swing-trail.webp',
  spark:'./assets/hit-spark.webp',
  gull:GULL_ATLAS,
- squirrel:'./assets/environment/squirrel-premium.webp?v=0.77.151'
+ squirrel:'./assets/environment/squirrel-premium.webp?v=0.77.152'
 });
 
 // Six hand-registered, full-body renders from the approved personalized artwork.
@@ -1015,7 +1014,6 @@ export class BatterSprites{
     ctx.save();ctx.translate(p.x,p.y);
     this.drawEquippedBall(ctx,game,size,pitchBallSpin(game.pitchElapsed),camera,target);
     ctx.restore();
-    drawPerfectFocus(ctx,p.x,p.y,size,game);
    }
   }
   if(!squirrelHoldsBall&&this.ballLoaded&&game.ball&&['flight','landing','rest','orbit','squirrel'].includes(game.state)){

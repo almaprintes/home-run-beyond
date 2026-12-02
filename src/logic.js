@@ -1,6 +1,6 @@
 import {TUNNEL_REWARD,sanitizeTunnels} from './tunnel-challenge.js?v=0.77.102';
-import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.151';
-import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.151';
+import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.152';
+import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.152';
 export const SAVE_KEY='hrb-v1-progress';
 export const MAX_LEVEL=10000;
 export const MULTIPLIER_MAX_LEVEL=51;
@@ -96,7 +96,7 @@ export function claimBonus(save,key){
 // reward progression without exceeding the excellent timing band.
 export function swingPerfectHalfMs(level=1){
  const n=clamp(Number(level)||1,1,MAX_LEVEL);
- return Math.min(120,9+10.2*Math.log2(1+(n-1)/5));
+ return Math.min(108,9+9*Math.log2(1+(n-1)/5));
 }
 export function perfectHalfMs(level=1,precision=0){
  return swingPerfectHalfMs(level)*(1+clamp(Number(precision)||0,0,.25));

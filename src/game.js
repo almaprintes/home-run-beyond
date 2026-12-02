@@ -1,21 +1,21 @@
-import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.151';
+import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.152';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
-import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.151';
-import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.151';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.151';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt} from './world.js?v=0.77.151';
+import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.152';
+import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.152';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.152';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt} from './world.js?v=0.77.152';
 import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
-import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.151';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.151';
+import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.152';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.152';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
-import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.88';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.151';
-import {bakedAssetUrl} from './baked-assets.js?v=0.77.151';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.151';
+import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.152';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.152';
+import {bakedAssetUrl} from './baked-assets.js?v=0.77.152';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.152';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
-import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.151';
+import {advanceFocusTime,focusCue} from './perfect-focus.js?v=0.77.152';
 import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.88';
 import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.88';
 const el=id=>document.getElementById(id);
@@ -606,7 +606,7 @@ export class BaseballGame{
   el('app').classList.remove('resting','aiming');el('again').hidden=true;
   el('pitch-surface').hidden=false;el('aim-feedback').hidden=true;
   el('pitch-touch-label').textContent='MANTÉN PULSADO PARA BATEAR';
-  el('region').hidden=false;this.pitch=0;this.swing=0;this.pitchElapsed=-PITCH_WINDUP_SECONDS;this.focusSoundPlayed=false;
+  el('region').hidden=false;this.pitch=0;this.swing=0;this.pitchElapsed=-PITCH_WINDUP_SECONDS;
   this.ball=null;this.distance=0;this.pendingShot=null;
   this.updatePitchGuide();
   el('result').hidden=true;el('record-badge').hidden=true;
@@ -616,20 +616,26 @@ export class BaseballGame{
   el('action-sub').textContent='MANTÉN PARA APUNTAR';el('action-icon').textContent='⚾';
   el('action').classList.add('pitch');
   el('status-pill').textContent='⚾ VIENE EL LANZAMIENTO';
-  el('tip').textContent='Mantén al llegar la pelota y suelta para lanzar';
+  el('tip').textContent='Mantén en la zona verde y suelta para dirigir';
   el('region').textContent='ESTADIO · 0 KM';
   this.audio.tone(420,.12,'sine',.065,0,-140);
  }
  updatePitchGuide(){
-  const label=el('pitch-touch-label');if(!label)return;
-  if(this.state!=='pitching'||this.strikeCalled||this.save?.showHints===false){
+  const label=el('pitch-touch-label'),meter=el('momentum-meter'),cue=focusCue(this);
+  if(meter){
+   meter.hidden=!cue;
+   if(cue){
+    meter.style?.setProperty?.('--needle',(cue.position*100)+'%');
+    meter.style?.setProperty?.('--green-start',(cue.greenStart*100)+'%');
+    meter.style?.setProperty?.('--green-end',(cue.greenEnd*100)+'%');
+   }
+  }
+  if(!label)return;
+  if(cue)label.setAttribute?.('data-timing','meter');
+  else{
    label.removeAttribute?.('data-timing');
    if(this.state==='pitching')label.textContent=this.strikeCalled?'¡STRIKE!':'MANTÉN PULSADO PARA BATEAR';
-   return;
   }
-  const guide=pitchTimingGuide(this.pitchElapsed,this.pitchDuration,equipmentBonuses(this.save).precision,this.save?.levels?.swing||1);
-  label.textContent=this.pitchElapsed<0?'ESPERA · PREPARANDO LANZAMIENTO':{wait:'ESPERA · OBSERVA LA PELOTA',ready:'¡PREPÁRATE!',perfect:'¡AHORA! MANTÉN PULSADO',late:'¡BATEA!'}[guide.phase];
-  label.setAttribute?.('data-timing',guide.phase);
  }
  freezeSwing(auto=false,time){
   if(this.state!=='pitching'||this.strikeCalled||this.pitchElapsed<0)return;
@@ -643,6 +649,7 @@ export class BaseballGame{
   this.pendingShot=calculateShot(this.save.levels,auto?999:deltaMs,equipmentBonuses(this.save));
   this.pendingShot.deltaMs=deltaMs;
   this.state='aiming';this.aimElapsed=-extra;this.aimAngle=preciseAim(0,this.save.levels.swing);this.swing=.42;
+  this.updatePitchGuide();
   el('app').classList.add('aiming');el('aim-feedback').hidden=false;
   el('locked-quality').textContent=qualityNames[this.pendingShot.quality];
   this.updateAimCompass();
@@ -679,12 +686,7 @@ export class BaseballGame{
  // La bola sin contacto cruza el home y continúa detrás del bateador.
  advancePitch(dt){
   if(this.state!=='pitching'&&this.state!=='whiff')return;
-  const prev=this.pitchElapsed,precision=equipmentBonuses(this.save).precision,swingLevel=this.save?.levels?.swing||1;
-  this.pitchElapsed=advanceFocusTime(prev,dt,this.pitchDuration,precision,this.state==='pitching'&&focusSlowEnabled(this),swingLevel);
-  const {start}=focusWindow(this.pitchDuration,precision,swingLevel);
-  if(this.state==='pitching'&&focusEnabled(this)&&!this.focusSoundPlayed&&prev<start&&this.pitchElapsed>=start){
-   this.focusSoundPlayed=true;this.audio?.tone?.(1050,.055,'sine',.035,0,-180);
-  }
+  this.pitchElapsed=advanceFocusTime(this.pitchElapsed,dt);
   const progress=this.pitchElapsed/this.pitchDuration;
   this.pitch=clamp(progress,0,1);
   if(progress>=1.08&&!this.strikeCalled){
