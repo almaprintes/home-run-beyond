@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {advanceFocusTime,focusWindow,focusCue,focusSlowEnabled,momentumPosition,momentumTargetOffset,momentumTimingDeltaMs,momentumWorldPoint,momentumArcPath,momentumArcPoint,drawMomentumArc,FOCUS_RATE} from '../src/perfect-focus.js';
+import {createHash} from 'node:crypto';
+import {advanceFocusTime,focusWindow,focusCue,focusSlowEnabled,momentumPosition,momentumTargetOffset,momentumTimingDeltaMs,momentumWorldPoint,momentumArcPath,momentumArcPoint,drawMomentumArc,momentumBands,momentumRibbonWidth,MOMENTUM_ATLAS,MOMENTUM_REGIONS,FOCUS_RATE} from '../src/perfect-focus.js';
 import {pitchTimingDeltaMs,timingQuality,initialSave,calculateShot,perfectHalfMs,pitchTimingGuide} from '../src/logic.js';
 import {BaseballGame} from '../src/game.js';
 test('the pitch clock never slows down, regardless of FPS, precision or accessibility settings',()=>{
@@ -140,4 +141,34 @@ test('touch uses the moving target displayed at the same instant',()=>{
    const expected=focusCue(g).quality;g.freezeSwing(false,1010);assert.equal(g.pendingShot.quality,expected);
   }
  }finally{if(old===undefined)delete globalThis.document;else globalThis.document=old}
+});
+
+test('generated premium atlas is the verified transparent WebP and all seven art regions are used',()=>{
+ const bytes=readFileSync(new URL('../assets/environment/momentum-premium.webp',import.meta.url));
+ assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.equal(bytes.length,33770);
+ assert.equal(createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),'59b5ba7b0e50da3631371a062ab61b4c99574ab4');
+ const calls=[],transforms=[],ctx={save(){},restore(){},translate(...a){transforms.push(a)},rotate(...a){transforms.push(a)},scale(){},transform(...a){transforms.push(a)},drawImage(...a){calls.push(a)}};
+ const image={complete:true,naturalWidth:512,naturalHeight:256};
+ const game={state:'pitching',pitchDuration:1.52,pitchElapsed:1.2,save:initialSave(),momentumPhase:1};
+ const project=p=>({x:180-p[0]*20,y:600-p[2]*8});
+ assert.equal(drawMomentumArc(ctx,game,project,1,image),true);
+ assert.ok(calls.length>=40&&calls.length<150);assert.ok(calls.every(a=>a[0]===image&&a.slice(1).every(Number.isFinite)));
+ assert.ok(calls.some(a=>a[1]===400&&a[2]===144&&a[3]===87&&a[4]===100));
+ for(const name of ['redEarly','amberEarly','green','amberLate','redLate']){
+  const [x,y,w,h]=MOMENTUM_REGIONS[name];assert.ok(calls.some(a=>a[2]===y&&a[1]>=x-1e-8&&a[1]+a[3]<=x+w+1e-6&&a[4]===h),name);
+ }
+ assert.equal(drawMomentumArc(ctx,{...game,state:'aiming'},project,1,image),false);
+});
+test('all five textured bands remain contiguous and widen only lengthwise as Swing increases',()=>{
+ const save=initialSave(),g={state:'pitching',pitchDuration:1.52,pitchElapsed:1.2,save,momentumPhase:1};
+ const path=momentumArcPath(p=>({x:180-p[0]*20,y:600-p[2]*8})),width=momentumRibbonWidth(path);
+ let last=0;
+ for(const level of [1,5,20,60,1000,10000]){
+  save.levels.swing=level;const cue=focusCue(g),bands=momentumBands(cue);
+  assert.equal(bands[0].from,0);assert.equal(bands.at(-1).to,1);
+  for(let i=1;i<bands.length;i++)assert.equal(bands[i-1].to,bands[i].from);
+  assert.ok(bands.every(b=>b.to>=b.from));
+  assert.ok(bands[2].to-bands[2].from>=last-1e-10);last=bands[2].to-bands[2].from;
+  assert.equal(momentumRibbonWidth(path),width);
+ }
 });

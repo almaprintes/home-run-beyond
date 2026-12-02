@@ -1,5 +1,5 @@
-import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs} from './logic.js?v=0.77.153';
-import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.153';
+import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs} from './logic.js?v=0.77.154';
+import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.154';
 
 // Momentum: one simulation clock for the visible needle and scored contact.
 // No slow motion or reaction cue: the green zone is the actual scoring window.
@@ -65,7 +65,7 @@ export function momentumArcPoint(path,t){
  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
  return {x:a.x+dx*f,y:a.y+dy*f,tx:dx/len,ty:dy/len};
 }
-export function drawMomentumArc(ctx,game,project,scale=1){
+function drawMomentumFallback(ctx,game,project,scale=1){
  const cue=focusCue(game);
  if(!cue||!ctx?.beginPath||!ctx?.moveTo||!ctx?.lineTo||!ctx?.stroke||!ctx?.fill||!ctx?.save||!ctx?.restore)return false;
  const path=momentumArcPath(project);if(!path)return false;
@@ -95,4 +95,86 @@ export function drawMomentumArc(ctx,game,project,scale=1){
  const center=momentumArcPoint(path,cue.center);
  ctx.lineCap='butt';ctx.beginPath();ctx.moveTo(center.x-center.ty*(w*.55),center.y+center.tx*(w*.55));ctx.lineTo(center.x+center.ty*(w*.55),center.y-center.tx*(w*.55));ctx.strokeStyle='rgba(255,255,255,.92)';ctx.lineWidth=1.2;ctx.stroke();
  ctx.restore();return true;
+}
+
+// Original ImageGen artwork, unwrapped offline into a 512x256 atlas.
+// Runtime geometry moves the artwork; it never redraws the bevels or lights.
+export const MOMENTUM_ATLAS='./assets/environment/momentum-premium.webp?v=0.77.154';
+export const MOMENTUM_REGIONS=Object.freeze({
+ rail:[0,0,512,64],redEarly:[0,64,160,40],amberEarly:[160,64,160,40],
+ green:[320,64,160,40],amberLate:[0,104,160,40],redLate:[160,104,160,40],
+ arrow:[400,144,87,100]
+});
+let art=null;
+export function preloadMomentumArt(){
+ if(!art&&typeof Image!=='undefined'){
+  art=new Image();art.src=MOMENTUM_ATLAS;
+ }
+ return art;
+}
+export function momentumBands(cue){
+ return [
+  {from:0,to:cue.yellowStart,art:'redEarly'},
+  {from:cue.yellowStart,to:cue.greenStart,art:'amberEarly'},
+  {from:cue.greenStart,to:cue.greenEnd,art:'green'},
+  {from:cue.greenEnd,to:cue.yellowEnd,art:'amberLate'},
+  {from:cue.yellowEnd,to:1,art:'redLate'}
+ ];
+}
+export function momentumRibbonWidth(path,scale=1){
+ return Math.max(15*scale,Math.min(28*scale,path.length*.09));
+}
+// Affine texture slices follow projected arclength. The transverse scale is
+// independent of Swing; longitudinal samples repeat at a fixed pixel density.
+// The channel narrows only at the two original tapered end caps.
+function texturedBand(ctx,img,path,region,from,to,width,rail=false){
+ if(to-from<=1e-8)return;
+ const [sx,sy,sw,sh]=region;
+ const total=path.length,unit=width/sh;
+ let t=from;
+ while(t<to-1e-9){
+  // Split at the next small projected step, and at a mirrored texture seam.
+  const u=(t*total)/unit,block=Math.floor(u/sw+1e-9),local=Math.max(0,Math.min(sw,u-block*sw));
+  const seam=(block+1)*sw*unit/total;
+  const end=Math.min(to,t+1/48,rail?to:Math.max(t+1e-8,seam));
+  const a=momentumArcPoint(path,t),b=momentumArcPoint(path,end);
+  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+  if(len>1e-6){
+   const mid=(t+end)*.5,taper=Math.min(1,.08+Math.min(mid,1-mid)*17);
+   const h=rail?width:width*taper;
+   const sourceLen=rail?(end-t)*sw:Math.min(sw-local,(end-t)*total/unit);
+   const reverse=!rail&&block%2===1;
+   const sourceStart=rail?sx+t*sw:sx+(reverse?sw-local-sourceLen:local);
+   if(sourceLen>1e-7){
+    ctx.save();ctx.transform(dx/len,dy/len,-dy/len,dx/len,a.x,a.y);
+    // Tiny internal overlap prevents hairline cracks, never cross a colour join.
+    const destLen=len+(end<to-1e-9?.28:0);
+    if(reverse){ctx.translate(destLen,0);ctx.scale(-1,1);}
+    ctx.drawImage(img,sourceStart,sy,sourceLen,sh,0,-h/2,destLen,h);
+    ctx.restore();
+   }
+  }
+  t=end;
+ }
+}
+export function drawMomentumArc(ctx,game,project,scale=1,image=preloadMomentumArt()){
+ const cue=focusCue(game);
+ if(!cue)return false;
+ if(!image||!image.complete||image.naturalWidth!==512||image.naturalHeight!==256||!ctx?.drawImage||!ctx?.transform||!ctx?.translate||!ctx?.rotate||!ctx?.scale)
+  return drawMomentumFallback(ctx,game,project,scale);
+ const path=momentumArcPath(project);if(!path)return false;
+ const width=momentumRibbonWidth(path,scale);
+ ctx.save();
+ texturedBand(ctx,image,path,MOMENTUM_REGIONS.rail,0,1,width,true);
+ for(const band of momentumBands(cue))
+  texturedBand(ctx,image,path,MOMENTUM_REGIONS[band.art],band.from,band.to,width*.625);
+ // The arrow is a separate original sprite. Its exact tip is anchored to the
+ // same arc parameter used to evaluate the touch. No enlargement of the target.
+ const p=momentumArcPoint(path,cue.position),arrowScale=width/42;
+ ctx.save();ctx.translate(p.x,p.y);
+ // Image tip points down-left at 2.06 rad; align it to the path tangent.
+ ctx.rotate(Math.atan2(p.ty,p.tx)-2.06);
+ const [x,y,w,h]=MOMENTUM_REGIONS.arrow;
+ ctx.drawImage(image,x,y,w,h,-22.5*arrowScale,-82.5*arrowScale,w*arrowScale,h*arrowScale);
+ ctx.restore();ctx.restore();return true;
 }
