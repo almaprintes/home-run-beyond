@@ -15,7 +15,7 @@ test('v0.50 evita mezclar versiones de CSS, JS, WebAudio y PWA en caché',()=>{
  for(const src of ['main.js','logic.js','engine.js','game.js','world.js','sprites.js','traffic.js','discoveries.js','cosmetic-render.js','cosmetic-catalog.js','cosmetic-art.js','baked-assets.js','impact-fx.js','river-valley.js','ball-shapes.js','world-studio.js','perfect-focus.js','pirate-skull.js','tunnel-challenge.js','football-volume.js','ball-settle.js','bowling-volume.js','rural-roads.js','balloon-event.js']){
   const code=readFileSync(new URL('../src/'+src,import.meta.url),'utf8');
   for(const [,path] of code.matchAll(/from '(\.\/[^']+\.js(?:\?[^']+)?)'/g)){
-   assert.ok(path.endsWith(['./balloon-event.js','./aiming.js','./game.js','./sprites.js','./world.js','./world-studio.js','./impact-fx.js','./engine.js','./rural-roads.js','./cosmetic-art.js','./champion-statue.js','./perfect-focus.js','./logic.js','./discoveries.js','./cosmetic-catalog.js','./ball-shapes.js','./ball-settle.js'].includes(path.split('?')[0])?'?v='+VERSION:path.startsWith('./baked-assets.js?')?'?v='+VERSION:path.startsWith('./bowling-volume.js?')?'?v=0.77.109':path.startsWith('./ball-settle.js?')?'?v=0.77.108':['./pirate-skull.js'].includes(path.split('?')[0])?'?v=0.77.105':['./football-volume.js'].includes(path.split('?')[0])?'?v=0.77.104':['./tunnel-challenge.js'].includes(path.split('?')[0])?'?v=0.77.102':path.startsWith('./ball-shapes.js?')?'?v=0.77.99':['./discoveries.js','./cosmetic-catalog.js'].includes(path.split('?')[0])?'?v=0.77.96':['./river-valley.js'].includes(path.split('?')[0])?'?v='+VERSION:'?v=0.77.88'),src+' importa módulo sin versión: '+path);
+   assert.ok(path.endsWith(['./biomes.js','./balloon-event.js','./aiming.js','./game.js','./sprites.js','./world.js','./world-studio.js','./impact-fx.js','./engine.js','./rural-roads.js','./cosmetic-art.js','./champion-statue.js','./perfect-focus.js','./logic.js','./discoveries.js','./cosmetic-catalog.js','./ball-shapes.js','./ball-settle.js'].includes(path.split('?')[0])?'?v='+VERSION:path.startsWith('./baked-assets.js?')?'?v='+VERSION:path.startsWith('./bowling-volume.js?')?'?v=0.77.109':path.startsWith('./ball-settle.js?')?'?v=0.77.108':['./pirate-skull.js'].includes(path.split('?')[0])?'?v=0.77.105':['./football-volume.js'].includes(path.split('?')[0])?'?v=0.77.104':['./tunnel-challenge.js'].includes(path.split('?')[0])?'?v=0.77.102':path.startsWith('./ball-shapes.js?')?'?v=0.77.99':['./discoveries.js','./cosmetic-catalog.js'].includes(path.split('?')[0])?'?v=0.77.96':['./river-valley.js'].includes(path.split('?')[0])?'?v='+VERSION:'?v=0.77.88'),src+' importa módulo sin versión: '+path);
   }
  }
  assert.match(sw,/hrb-v77-20261125-baguette-art/);
@@ -23,7 +23,7 @@ test('v0.50 evita mezclar versiones de CSS, JS, WebAudio y PWA en caché',()=>{
  assert.match(sw,/caches\.match\(request\)/);
  assert.match(sw,/clients\.claim/);
  assert.match(sw,/\.\/assets\/strike\.mp3/);
- assert.match(sw,/\.\/src\/biomes\.js\?v=0\.77\.88/);
+ assert.ok(sw.includes(versioned('./src/biomes.js')));
  assert.match(sw,/\.\/src\/cosmetic-render\.js\?v=0\.77\.88/);
  assert.ok(sw.includes(versioned("./src/cosmetic-catalog.js")));
  assert.ok(sw.includes(versioned("./src/cosmetic-art.js")));

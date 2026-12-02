@@ -61,3 +61,9 @@ Desde 0.77.107, la velocidad de asentamiento ya no es constante: se calcula por 
 
 ## Sincronización de contacto visible (0.77.110)
 La calidad del golpe se fija con el reloj del último fotograma de lanzamiento dibujado, sin extrapolar el tiempo entre fotogramas al tocar. «AHORA» y el resultado deben coincidir, incluso en los bordes de la ventana perfecta. La interpolación del evento se conserva para el tiempo de apuntado. No se modifica la ventana de Swing ni la ralentización. La cuantización visual sigue dependiendo de los FPS.
+
+## Anchura progresiva del escenario (0.77.167)
+
+- Hasta el km 2, el terreno conserva los 600 m originales y no se mueven carreteras ni túneles.
+- Entre los km 2 y 3 se abre suavemente. Luego crece 50 m por lado por cada kilómetro, sin cambiar la dirección elegida en la brújula.
+- Terreno, paredes, rebotes y cámara comparten el perfil de anchura. Un tiro claramente lateral sigue pudiendo chocar; uno con 3° de desvío no toca el borde solo por llegar a 40 km.

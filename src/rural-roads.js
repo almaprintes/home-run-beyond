@@ -1,5 +1,5 @@
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
-import {RIVER_MOUTH_LEFT,RIVER_MOUTH_RIGHT} from './river-valley.js?v=0.77.166';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,worldEdgeAt,worldHalfWidthAt} from './biomes.js?v=0.77.167';
+import {RIVER_MOUTH_LEFT,RIVER_MOUTH_RIGHT} from './river-valley.js?v=0.77.167';
 import {ROAD_CENTERS} from './traffic.js?v=0.77.88';
 export const RURAL_START=1850,RURAL_END=3210,RURAL_STEP=2,SHOULDER=8;
 function rawBounds(z,i){
@@ -86,7 +86,7 @@ function quad(out,a,b,c,d){tri(out,a,c,b);tri(out,a,d,c);}
 function crossSection(z){
  const [a,b]=ruralLaneBounds(z,0),[c,d]=ruralLaneBounds(z,1);
  const [l,m,n,o]=ruralBranchBounds(z);
- return [WORLD_CENTER_X-WORLD_HALF_WIDTH,a-SHOULDER,a,b,b+SHOULDER,l,m,n,o,c-SHOULDER,c,d,d+SHOULDER,WORLD_CENTER_X+WORLD_HALF_WIDTH];
+ return [worldEdgeAt(z,-1),a-SHOULDER,a,b,b+SHOULDER,l,m,n,o,c-SHOULDER,c,d,d+SHOULDER,worldEdgeAt(z,1)];
 }
 const roadIntervals=new Set([2,10]);
 // Fixed subdivisions keep adjacent rows watertight and limit vertex work on mobile.
@@ -121,6 +121,15 @@ export function ruralRoadMeshes(){
 
 export const HIGHLAND_START=RURAL_END,HIGHLAND_END=5350,CREEK_START=3800,CREEK_END=4780,CREEK_Y=.12;
 const VX=15,VZ=10,LEFT=WORLD_CENTER_X-WORLD_HALF_WIDTH;
+const WING_DX=36,HIGHLAND_EXTRA_COLUMNS=Math.ceil((worldHalfWidthAt(HIGHLAND_END)-WORLD_HALF_WIDTH)/WING_DX);
+const HIGHLAND_X=Array.from({length:41+HIGHLAND_EXTRA_COLUMNS*2},(_,i)=>{
+ const offset=i-HIGHLAND_EXTRA_COLUMNS;
+ return LEFT+(offset<0?offset*WING_DX:offset>40?40*VX+(offset-40)*WING_DX:offset*VX);
+});
+function highlandColumn(x){
+ const local=x<LEFT?(x-LEFT)/WING_DX:x>LEFT+40*VX?40+(x-LEFT-40*VX)/WING_DX:(x-LEFT)/VX;
+ return Math.max(0,Math.min(HIGHLAND_X.length-1,local+HIGHLAND_EXTRA_COLUMNS));
+}
 function creekRaw(z){const t=z-CREEK_START;return [84+43*Math.sin(t*.009)+17*Math.sin(t*.018),9.5+2*Math.sin(t*.022)];}
 export function valleyCreekBounds(z){
  if(z<CREEK_START||z>CREEK_END)return null;
@@ -143,10 +152,10 @@ function highlandRaw(x,z){
 }
 export function highlandHeight(x,z){
  if(z<HIGHLAND_START||z>HIGHLAND_END)return 0;
- const gx=Math.max(0,Math.min(40,(x-LEFT)/VX)),gz=(z-HIGHLAND_START)/VZ;
- const ix=Math.min(39,Math.floor(gx)),iz=Math.min((HIGHLAND_END-HIGHLAND_START)/VZ-1,Math.floor(gz)),u=gx-ix,v=gz-iz;
- const x0=LEFT+ix*VX,z0=HIGHLAND_START+iz*VZ;
- const a=highlandRaw(x0,z0),b=highlandRaw(x0+VX,z0),c=highlandRaw(x0+VX,z0+VZ),d=highlandRaw(x0,z0+VZ);
+ const gx=highlandColumn(x),gz=(z-HIGHLAND_START)/VZ;
+ const ix=Math.min(HIGHLAND_X.length-2,Math.floor(gx)),iz=Math.min((HIGHLAND_END-HIGHLAND_START)/VZ-1,Math.floor(gz)),u=gx-ix,v=gz-iz;
+ const x0=HIGHLAND_X[ix],x1=HIGHLAND_X[ix+1],z0=HIGHLAND_START+iz*VZ;
+ const a=highlandRaw(x0,z0),b=highlandRaw(x1,z0),c=highlandRaw(x1,z0+VZ),d=highlandRaw(x0,z0+VZ);
  return u>=v?a+(b-a)*u+(c-b)*v:a+(c-d)*u+(d-a)*v;
 }
 export const HIGHLAND_BANDS=Object.freeze(Array.from({length:Math.ceil((HIGHLAND_END-HIGHLAND_START)/50)},(_,i)=>{
@@ -157,7 +166,8 @@ export function highlandMeshes(){
  for(const band of HIGHLAND_BANDS){
   const out=[];
   for(let z=band.z0;z<band.z1;z+=VZ){
-   for(let i=0;i<40;i++){const x=LEFT+i*VX,p=(a,b)=>[a,highlandRaw(a,b)-.06,b];quad(out,p(x,z),p(x+VX,z),p(x+VX,z+VZ),p(x,z+VZ));}
+   const half=worldHalfWidthAt(z+VZ),low=Math.floor(highlandColumn(WORLD_CENTER_X-half)),high=Math.ceil(highlandColumn(WORLD_CENTER_X+half));
+   for(let i=low;i<high;i++){const x=HIGHLAND_X[i],x1=HIGHLAND_X[i+1],p=(a,b)=>[a,highlandRaw(a,b)-.06,b];quad(out,p(x,z),p(x1,z),p(x1,z+VZ),p(x,z+VZ));}
    const a=valleyCreekBounds(z),b=valleyCreekBounds(z+VZ);
    if(a&&b)quad(water,[a[0],CREEK_Y,z],[a[1],CREEK_Y,z],[b[1],CREEK_Y,z+VZ],[b[0],CREEK_Y,z+VZ]);
   }

@@ -1,13 +1,13 @@
-import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.166';
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.166';
+import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.167';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.167';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.166';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.166';
-import {lerp} from './engine.js?v=0.77.166';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.167';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.167';
+import {lerp} from './engine.js?v=0.77.167';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt} from './biomes.js?v=0.77.88';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.167';
 // Mundo entero dibujado con primitivas low-poly, sin ningún asset externo.
 const PI=Math.PI,SHOULDER_CLEARANCE=8;
 export const rand=(a,b=0)=>{let n=Math.sin(a*127.1+b*311.7+26.63)*43758.5453;return n-Math.floor(n)};
@@ -40,7 +40,7 @@ export function drawLandscapeTree(r,x,z,h=7,seed=1,detail=false){
 }
 function tree(r,x,z,h=7,seed=1){drawLandscapeTree(r,x,z,h,seed,false);}
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.166';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.167';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -857,16 +857,17 @@ export function drawRoadTunnel(r,roadZ,side,faded=false){
 // A modest lead-in avoids the frame flicker when the camera is on the wall plane.
 export function orbitBoundaryFade(cam,ball,side,z,depth=32){
  if(!cam||!ball||!Number.isFinite(ball.x)||!Number.isFinite(ball.z))return false;
- const edge=WORLD_CENTER_X+side*WORLD_HALF_WIDTH;
- const gap=side*(edge-ball.x),cameraSide=side*(cam[0]-edge);
+ const edge=worldEdgeAt(ball.z,side);
+ const gap=side*(edge-ball.x),cameraSide=side*(cam[0]-worldEdgeAt(cam[2],side));
  if(gap<-.01||gap>65||cameraSide< -4)return false;
  const dx=cam[0]-ball.x;
  const t=Math.abs(dx)>1e-8?Math.max(0,Math.min(1,(edge-ball.x)/dx)):0;
- const crossZ=ball.z+(cam[2]-ball.z)*t;
+ const hit=traceSideBoundary(ball,{x:cam[0],y:cam[1],z:cam[2]},0);
+ const crossZ=hit?.side===side?hit.point.z:ball.z+(cam[2]-ball.z)*t;
  // Keep the whole local obstruction coherent, including caps, tunnel and trim.
  return Math.abs(z-crossZ)<=64+depth/2||Math.abs(z-ball.z)<=48+depth/2;
 }
-// Paredes contextuales: x fijo ±300, transición de color y altura por smoothstep.
+// Each segment follows the same widening curve as the physical boundary.
 export function drawSideBoundaries(r,viewZ,viewY=0,orbitView=null,completedTunnels=null,viewX=0){
  const coverage=terrainCoverage(viewZ,viewY);
  const first=Math.floor((viewZ-coverage.behind-50)/32);
@@ -875,14 +876,20 @@ export function drawSideBoundaries(r,viewZ,viewY=0,orbitView=null,completedTunne
   const z=j*32+16;
   for(const side of [-1,1]){
    const profile=boundaryProfileAt(z,side);
-   const edge=WORLD_CENTER_X+side*WORLD_HALF_WIDTH;
-   const x=edge+side*profile.thickness/2,h=profile.height;
+   const edge=worldEdgeAt(z,side),h=profile.height;
    const faded=orbitView&&orbitBoundaryFade(orbitView.cam,orbitView.ball,side,z);
    r.setLayer?.(faded?'ghost':'opaque');
+   function wall(cz,depth,y,height,thickness,color,faceThickness=thickness){
+    const a=worldEdgeAt(cz-depth/2,side),b=worldEdgeAt(cz+depth/2,side),dx=b-a;
+    const length=Math.hypot(depth,dx),yaw=Math.atan2(dx,depth);
+    const offset=side*faceThickness/2;
+    r.box((a+b)/2+offset*Math.cos(yaw),y,cz-offset*Math.sin(yaw),thickness,height,length,color,yaw);
+   }
    r.setMaterial?.(profile.material);
-   for(const p of tunnelWallSections(z)){if(h>p.bottom)r.box(x,(h+p.bottom)/2,p.z,profile.thickness,h-p.bottom,p.d,profile.color);}
+   for(const p of tunnelWallSections(z)){if(h>p.bottom)wall(p.z,p.d,(h+p.bottom)/2,h-p.bottom,profile.thickness,profile.color);}
    r.setMaterial?.('plain');
-   r.box(x,h+.65,z,profile.thickness+1,1.15,32,profile.trim);
+   wall(z,32,h+.65,1.15,profile.thickness+1,profile.trim,profile.thickness);
+   const x=edge+side*profile.thickness/2;
    if(Math.abs(z-viewZ)>coverage.detail+170||ROAD_CENTERS.some(roadZ=>Math.abs(z-roadZ)<30))continue;
    // Alternar detalles viejos/nuevos en la transición evita un corte decorativo.
    const decor=rand(j*13,side*73)<profile.blend?profile.decorTo:profile.decorFrom;
@@ -910,10 +917,17 @@ export function drawSideBoundaries(r,viewZ,viewY=0,orbitView=null,completedTunne
 }
 // Deterministic solid scenery. The same rotated boxes drive rendering,
  // swept impacts and support queries independently of camera/LOD.
+function farPropCount(j){
+ return 3+2*Math.min(3,Math.max(0,Math.floor((worldHalfWidthAt(j*40+20)-230)/150)));
+}
 function farPropSite(j,k){
  const z=j*40+20,transition=biomeTransitionAt(z);
  const biome=transition.active&&rand(j*17+k*29,11)<transition.t?transition.to:transition.from;
- const x=WORLD_CENTER_X+(-185+k*185)+rand(j*17+k*29,3)*30-15;
+ const lanes=(farPropCount(j)-3)/2;
+ const outer=k<3?0:1+Math.floor((k-3)/2);
+ const side=k%2===1?-1:1;
+ const lateral=outer?side*(230+(worldHalfWidthAt(z)-275)*outer/lanes):-185+k*185;
+ const x=WORLD_CENTER_X+lateral+rand(j*17+k*29,3)*30-15;
  const n=j*59+k*197,h=worldHeight(x,z);
  return {x,z,n,h,biome};
 }
@@ -1112,7 +1126,7 @@ export function farSolidProps(j){
  for(const z of [4140,4520])if(Math.floor(z/40)===j){const b=valleyCreekBounds(z);out.push({x:(b[0]+b[1])/2,y:1.1,z,w:56,h:2.2,d:11,ry:0,material:'concrete',color:'#9b9589',kind:'far-bridge'});}
  for(const p of ruralLandmarks)if(Math.floor(p.z/40)===j)out.push(p);
  for(const p of drySolids)if(Math.floor(p.z/40)===j)out.push(p);
- for(let k=0;k<3;k++){
+ for(let k=0;k<farPropCount(j);k++){
   const {x,z,n,h,biome}=farPropSite(j,k);let p=null;
   if(['hills','valley','pines'].includes(biome.id)&&rand(n,5)>.70)p={x,y:worldHeight(x,z+14)+2,z:z+14,w:8,h:4,d:8,color:'#8d987e',ry:0,material:'concrete',kind:'far-rock'};
   else if(biome.id!=='port'&&z>1890&&z<3600&&rand(n,19)>.76&&!wetAreaAt(x,z))p={x,y:h+3.5,z,w:10+rand(n)*5,h:7,d:10,color:choose(n,walls),ry:0,material:'concrete',kind:'far-building'};
@@ -1163,12 +1177,13 @@ export function farSolidObscuresPoint(cam,point){
  const from=Array.isArray(cam)?{x:cam[0],y:cam[1],z:cam[2]}:cam;
  return farPropsNear(from,point).some(p=>segmentBlockedByBox(farLocal(p,from),farLocal(p,point),farBox(p)));
 }
-function drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree,time=0){
+function drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree,time=0,viewX=0){
  const coverage=terrainCoverage(viewZ,viewY);
  const first=Math.max(36,Math.floor((viewZ-coverage.detail-150)/40));
  const last=Math.floor((viewZ+coverage.detail+150)/40);
  for(let j=first;j<=last;j++){
   for(const p of farSolidProps(j)){
+   if(worldHalfWidthAt(p.z)>WORLD_HALF_WIDTH&&Math.abs(p.x-viewX)>coverage.detail+230&&(!focusBall||Math.abs(p.x-focusBall.x)>230))continue;
    if(p.kind==='far-container'){
     drawPortContainer(r,p,Math.abs(p.z-viewZ)<290||!!focusBall&&Math.abs(p.z-focusBall.z)<150);
     continue;
@@ -1232,12 +1247,13 @@ function drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree,time=0){
    }
    r.setLayer?.('opaque');r.setMaterial?.('plain');
   }
-  for(let k=0;k<3;k++){
+  for(let k=0;k<farPropCount(j);k++){
    const {x,z,n,h,biome}=farPropSite(j,k);
+   if(worldHalfWidthAt(z)>WORLD_HALF_WIDTH&&Math.abs(x-viewX)>coverage.detail+230&&(!focusBall||Math.abs(x-focusBall.x)>230))continue;
    if(riverAt(z,x)||valleyCreekAt(x,z)||roadAt(z)||ruralLaneAt(x,z))continue;
    if(z>1840&&z<3600){
     for(let q=0;q<3;q++){const tx=x+(rand(n,q+20)-.5)*100,tz=z+(rand(n,q+30)-.5)*28;
-     if(Math.abs(tx-WORLD_CENTER_X)<WORLD_HALF_WIDTH-12&&!riverAt(tz,tx)&&!ROAD_CENTERS.some(c=>Math.abs(tz-c)<22)&&!wetAreaAt(tx,tz)&&!ruralLaneAt(tx,tz))drawTree(tx,tz,6+rand(n,q+40)*8,n+q);}
+     if(Math.abs(tx-WORLD_CENTER_X)<worldHalfWidthAt(tz)-12&&!riverAt(tz,tx)&&!ROAD_CENTERS.some(c=>Math.abs(tz-c)<22)&&!wetAreaAt(tx,tz)&&!ruralLaneAt(tx,tz))drawTree(tx,tz,6+rand(n,q+40)*8,n+q);}
    }
    if(['hills','valley','pines'].includes(biome.id)){if(rand(n,7)>.28)drawTree(x,z,biome.id==='pines'?19:12,n);}
    else if(biome.id==='desert'){
@@ -1290,7 +1306,7 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
       // The mesh owns this entire stretch. Flat bands cannot overlap it.
       pieces=pieces.flatMap(p=>subtractRect(p,{...bandRect,z0:RURAL_START,z1:RURAL_END}));
       for(const p of pieces){const mz=(p.z0+p.z1)/2;
-       r.field(WORLD_CENTER_X,baseHeight(WORLD_CENTER_X,mz)-.18,mz,WORLD_WIDTH,p.z1-p.z0,terrainBaseColor(mz),0,groundVisualMaterial(mz));
+       r.field(WORLD_CENTER_X,baseHeight(WORLD_CENTER_X,mz)-.18,mz,2*worldHalfWidthAt(p.z1),p.z1-p.z0,terrainBaseColor(mz),0,groundVisualMaterial(mz));
       }
      }
     }
@@ -1362,7 +1378,7 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
   }
  }
  if(Math.abs(viewZ-FOUNTAIN.z)<coverage.detail+160){drawFountain(r,time);drawChampionStatue(r);}
- drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree,time);
+ drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree,time,viewX);
  drawSideBoundaries(r,viewZ,viewY,orbitView,completedTunnels,viewX);
  // Una vista al horizonte no tiene por qué cargar el mundo completo.
 }

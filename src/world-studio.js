@@ -1,8 +1,8 @@
 
-import {Renderer} from './engine.js?v=0.77.166';
-import {drawWorld,buildingAt,buildingBoxes,fountainParts,stadiumFenceParts,stadiumContainers,stadiumContainerParts,areaAt} from './world.js?v=0.77.166';
+import {Renderer} from './engine.js?v=0.77.167';
+import {drawWorld,buildingAt,buildingBoxes,fountainParts,stadiumFenceParts,stadiumContainers,stadiumContainerParts,areaAt} from './world.js?v=0.77.167';
 import {visibleRoadTraffic,trafficCollisionParts} from './traffic.js?v=0.77.88';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
+import {WORLD_CENTER_X,clampWorldX} from './biomes.js?v=0.77.167';
 
 export const STUDIO_HOLD_MS=7000;
 export const STUDIO_EXPORT={start:-100,end:2000,width:600,tileHeight:350,pixelsPerMeter:2};
@@ -137,8 +137,8 @@ class WorldStudio{
  zoom(factor){if(this.busy)return;this.view.height*=factor;this.render()}
  render(){
   if(this.panel.hidden||!this.renderer||this.busy)return;
-  this.view.x=clamp(this.view.x,WORLD_CENTER_X-WORLD_HALF_WIDTH,WORLD_CENTER_X+WORLD_HALF_WIDTH);
-  this.view.z=clamp(this.view.z,-100,200000);this.view.height=clamp(this.view.height,90,740);
+  this.view.z=clamp(this.view.z,-100,200000);
+  this.view.x=clampWorldX(this.view.x,this.view.z);this.view.height=clamp(this.view.height,90,740);
   this.draw(this.view);
   const w=this.canvas.width,h=this.canvas.height;this.overlay.width=w;this.overlay.height=h;
   if(this.collisions.checked)this.drawCollisions(this.overlay.getContext('2d'),this.view,w,h);

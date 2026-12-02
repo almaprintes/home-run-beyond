@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {drawTerrain,drawWorld,terrainCoverage} from '../src/world.js';
-import {WORLD_CENTER_X,WORLD_WIDTH,WORLD_HALF_WIDTH} from '../src/biomes.js';
+import {WORLD_CENTER_X,WORLD_WIDTH,WORLD_HALF_WIDTH,worldEdgeAt} from '../src/biomes.js';
 import {readFileSync} from 'node:fs';
 function capture(z=700,y=65,x=0){
  const fields=[],meshes=[],stats={detail:0};
@@ -30,8 +30,8 @@ test('cámara a diferentes alturas mantiene suelo acotado y no cambia su eje',()
   assert.ok(base);
   for(const zz of [z,z+500,z+950,z+1500])
    assert.ok(contains(base,WORLD_CENTER_X+290,zz));
-  assert.ok(fields.every(f=>f.x-f.w/2>=WORLD_CENTER_X-WORLD_HALF_WIDTH-.01));
-  assert.ok(fields.every(f=>f.x+f.w/2<=WORLD_CENTER_X+WORLD_HALF_WIDTH+.01));
+  assert.ok(fields.every(f=>f.x-f.w/2>=worldEdgeAt(f.z+f.d/2,-1)-.01));
+  assert.ok(fields.every(f=>f.x+f.w/2<=worldEdgeAt(f.z+f.d/2,1)+.01));
  }
 });
 test('mantener renderizado local y bandas longitudinales suaves protege los FPS',()=>{
@@ -56,7 +56,7 @@ test('césped, fondo y paredes no se vuelven transparentes en vuelo',()=>{
  assert.ok(fields.length>=20);
  assert.ok(fields.every(f=>f.layer==='opaque'));
  const world=readFileSync(new URL('../src/world.js',import.meta.url),'utf8');
- assert.match(world,/WORLD_WIDTH,p\.z1-p\.z0/);
+ assert.match(world,/2\*worldHalfWidthAt\(p\.z1\),p\.z1-p\.z0/);
  assert.match(world,/drawSideBoundaries\(r,viewZ,viewY,orbitView,completedTunnels,viewX\)/);
  const engine=readFileSync(new URL('../src/engine.js',import.meta.url),'utf8');
  assert.match(engine,/gl\.clearColor\(0\.48,\.76,\.84,1\)/);

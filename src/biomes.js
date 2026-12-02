@@ -3,6 +3,18 @@
 export const WORLD_CENTER_X=-2.3;
 export const WORLD_HALF_WIDTH=300;
 export const WORLD_WIDTH=2*WORLD_HALF_WIDTH;
+export const WORLD_WIDEN_START=2000;
+const WIDEN_RAMP=1000,WIDEN_SLOPE=.05;
+export function worldHalfWidthAt(z){
+ const d=Math.max(0,(Number.isFinite(z)?z:WORLD_WIDEN_START)-WORLD_WIDEN_START);
+ return WORLD_HALF_WIDTH+WIDEN_SLOPE*(d<WIDEN_RAMP?d*d/(2*WIDEN_RAMP):d-WIDEN_RAMP/2);
+}
+export function worldEdgeAt(z,side){return WORLD_CENTER_X+side*worldHalfWidthAt(z);}
+export function worldHalfWidthSlopeAt(z){return WIDEN_SLOPE*Math.max(0,Math.min(1,(z-WORLD_WIDEN_START)/WIDEN_RAMP));}
+export function clampWorldX(x,z,margin=0){
+ const half=worldHalfWidthAt(z)-margin;
+ return Math.max(WORLD_CENTER_X-half,Math.min(WORLD_CENTER_X+half,x));
+}
 export const BIOMES=Object.freeze([
  {id:'stadium',name:'ESTADIO',start:0,end:150,color:'#538f59',ground:'grass',props:'stadium',left:'grandstand',right:'stadiumWall',transition:35},
  {id:'residential',name:'BARRIOS',start:150,end:500,color:'#659c63',ground:'grass',props:'neighborhood',left:'houses',right:'urbanWall',transition:80},
@@ -82,23 +94,42 @@ export function boundaryProfileAt(z,side){
   material:t<.5?a.material:b.material
  };
 }
-// Intersección continua esfera-plano: nunca atraviesa el lado ni a velocidades altas.
+// Continuous sweep against the widening walls. Test the transition breaks
+// and the maximum penetration inside the curved section, not just endpoints.
 export function traceSideBoundary(from,to,radius=1.45){
  if(!from||!to)return null;
- const dx=to.x-from.x;
- const radiusSafe=Math.max(0,Number.isFinite(radius)?radius:1.45);
- const left=WORLD_CENTER_X-WORLD_HALF_WIDTH+radiusSafe;
- const right=WORLD_CENTER_X+WORLD_HALF_WIDTH-radiusSafe;
- let side=0,t=0,pointX=0;
- if(from.x<left||from.x<=left&&dx<0){side=-1;pointX=left;t=dx<0?(left-from.x)/dx:0}
- else if(from.x>right||from.x>=right&&dx>0){side=1;pointX=right;t=dx>0?(right-from.x)/dx:0}
- else if(to.x<left&&dx<0){side=-1;pointX=left;t=(left-from.x)/dx}
- else if(to.x>right&&dx>0){side=1;pointX=right;t=(right-from.x)/dx}
- else return null;
- t=Math.max(0,Math.min(1,t));
- const z=from.z+(to.z-from.z)*t;
- const style=boundaryProfileAt(z,side);
- return {t,point:{x:pointX,y:from.y+(to.y-from.y)*t,z},
-  normal:{x:-side,y:0,z:0},kind:'side-boundary',material:style.material,
-  side,biome:style.biome,obstacle:style.kind};
+ const r=Math.max(0,Number.isFinite(radius)?radius:1.45);
+ if(Math.max(Math.abs(from.x-WORLD_CENTER_X),Math.abs(to.x-WORLD_CENTER_X))<WORLD_HALF_WIDTH-r)return null;
+ const dx=to.x-from.x,dz=to.z-from.z;
+ let first=null;
+ for(const side of [-1,1]){
+  const gap=t=>side*(from.x+dx*t-WORLD_CENTER_X)+r-worldHalfWidthAt(from.z+dz*t);
+  const cuts=[0,1];
+  if(dz){
+   for(const z of [WORLD_WIDEN_START,WORLD_WIDEN_START+WIDEN_RAMP,
+    WORLD_WIDEN_START+WIDEN_RAMP*side*dx/(dz*WIDEN_SLOPE)]){
+    const t=(z-from.z)/dz;
+    if(t>0&&t<1)cuts.push(t);
+   }
+   cuts.sort((a,b)=>a-b);
+  }
+  let t=gap(0)>0?0:null;
+  for(let k=1;t===null&&k<cuts.length;k++){
+   let lo=cuts[k-1],hi=cuts[k];
+   if(gap(hi)<=0)continue;
+   if(gap(lo)===0)t=lo;
+   else if(worldHalfWidthSlopeAt(from.z+dz*lo)===worldHalfWidthSlopeAt(from.z+dz*hi)){
+    const a=gap(lo),b=gap(hi);t=lo+(hi-lo)*(-a)/(b-a);
+   }else{
+    for(let i=0;i<32;i++){const m=(lo+hi)/2;if(gap(m)>0)hi=m;else lo=m;}
+    t=(lo+hi)/2;
+   }
+  }
+  if(t===null||first&&first.t<=t)continue;
+  const z=from.z+dz*t,slope=worldHalfWidthSlopeAt(z),length=Math.hypot(1,slope),style=boundaryProfileAt(z,side);
+  first={t,point:{x:worldEdgeAt(z,side)-side*r,y:from.y+(to.y-from.y)*t,z},
+   normal:{x:-side/length,y:0,z:slope/length},kind:'side-boundary',material:style.material,
+   side,biome:style.biome,obstacle:style.kind};
+ }
+ return first;
 }
