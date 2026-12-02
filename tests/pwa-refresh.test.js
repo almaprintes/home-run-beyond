@@ -32,7 +32,7 @@ test('v0.50 evita mezclar versiones de CSS, JS, WebAudio y PWA en caché',()=>{
  assert.match(sw,/\.\/src\/traffic\.js\?v=0\.77\.88/);
  assert.ok(sw.includes(versioned("./src/discoveries.js")));
  assert.ok(sw.includes(versioned('./src/aiming.js')));
- assert.ok(sw.includes(versioned('./assets/environment/momentum-premium.webp')));
+ assert.ok(sw.includes(versioned('./assets/environment/momentum-cartoon.webp')));
  assert.doesNotMatch(sw,/assets\/traffic\//);
 });
 

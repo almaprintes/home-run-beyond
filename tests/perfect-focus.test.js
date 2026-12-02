@@ -145,16 +145,16 @@ test('touch uses the moving target displayed at the same instant',()=>{
 });
 
 test('generated premium atlas is the verified transparent WebP and all seven art regions are used',()=>{
- const bytes=readFileSync(new URL('../assets/environment/momentum-premium.webp',import.meta.url));
- assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.equal(bytes.length,33770);
- assert.equal(createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),'59b5ba7b0e50da3631371a062ab61b4c99574ab4');
+ const bytes=readFileSync(new URL('../assets/environment/momentum-cartoon.webp',import.meta.url));
+ assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.equal(bytes.length,70698);
+ assert.equal(createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),'a475c897cc1de180aed1c693ed9aa17ed6dd965c');
  const calls=[],transforms=[],ctx={save(){},restore(){},translate(...a){transforms.push(a)},rotate(...a){transforms.push(a)},scale(){},transform(...a){transforms.push(a)},drawImage(...a){calls.push(a)}};
  const image={complete:true,naturalWidth:512,naturalHeight:256};
  const game={state:'pitching',pitchDuration:1.52,pitchElapsed:1.2,save:initialSave(),momentumPhase:1};
  const project=p=>({x:180-p[0]*20,y:600-p[2]*8});
  assert.equal(drawMomentumArc(ctx,game,project,1,image),true);
  assert.ok(calls.length>=40&&calls.length<150);assert.ok(calls.every(a=>a[0]===image&&a.slice(1).every(Number.isFinite)));
- assert.ok(calls.some(a=>a[1]===400&&a[2]===144&&a[3]===87&&a[4]===100));
+ assert.ok(calls.some(a=>a[1]===400&&a[2]===150&&a[3]===100&&a[4]===76));
  for(const name of ['redEarly','amberEarly','green','amberLate','redLate']){
   const [x,y,w,h]=MOMENTUM_REGIONS[name];assert.ok(calls.some(a=>a[2]===y&&a[1]>=x-1e-8&&a[1]+a[3]<=x+w+1e-6&&a[4]===h),name);
  }
@@ -196,4 +196,14 @@ test('world guide stays inside portrait safe margins and clear of batter and pit
   assert.ok(path.points[0].x>pitcher.x+width);
   assert.ok(path.points.at(-1).x>batter.x+width*2);
  }
+});
+
+test('cartoon arrow preserves its proportions and aligns its tip to the scored arclength',()=>{
+ const calls=[],transforms=[],ctx={save(){},restore(){},translate(...a){transforms.push(['translate',...a])},rotate(...a){transforms.push(['rotate',...a])},scale(){},transform(){},drawImage(...a){calls.push(a)}};
+ const image={complete:true,naturalWidth:512,naturalHeight:256},game={state:'pitching',pitchDuration:1.52,pitchElapsed:1.2,save:initialSave(),momentumPhase:1};
+ const project=p=>({x:180-p[0]*20,y:600-p[2]*8});const path=momentumArcPath(project),width=momentumRibbonWidth(path),p=momentumArcPoint(path,focusCue(game).position);
+ assert.equal(drawMomentumArc(ctx,game,project,1,image),true);
+ const a=calls.at(-1),tr=transforms.filter(x=>x[0]==='translate').at(-1);
+ assert.equal(a[1],400);assert.equal(a[2],150);assert.ok(Math.abs(a[7]/a[8]-100/76)<1e-10);
+ assert.ok(Math.abs(tr[1]-(p.x+p.ty*width*.36))<1e-8);assert.ok(Math.abs(tr[2]-(p.y-p.tx*width*.36))<1e-8);
 });

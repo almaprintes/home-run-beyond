@@ -1,5 +1,5 @@
-import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs} from './logic.js?v=0.77.155';
-import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.155';
+import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs} from './logic.js?v=0.77.156';
+import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.156';
 
 // Momentum: one simulation clock for the visible needle and scored contact.
 // No slow motion or reaction cue: the green zone is the actual scoring window.
@@ -38,7 +38,7 @@ export function focusCue(game){
 // and returns towards the strike point; perspective comes from the active camera.
 export function momentumWorldPoint(t){
  const p=clamp(t,0,1);
- return [-4.5*p-2.6-1.5*Math.sin(Math.PI*p)+1.7*p*p,2.6-2*p,20.5-25.4*p];
+ return [-4.5*p-2.6-1.75*Math.sin(Math.PI*p)+1.7*p*p,2.6-2*p,20.5-25.4*p];
 }
 export function momentumArcPath(project){
  const points=[];
@@ -90,13 +90,13 @@ function drawMomentumFallback(ctx,game,project,scale=1){
  ctx.restore();return true;
 }
 
-// Original ImageGen artwork, unwrapped offline into a 512x256 atlas.
+// Approved Home Run Beyond cartoon asset sheet, unwrapped offline into a 512x256 atlas.
 // Runtime geometry moves the artwork; it never redraws the bevels or lights.
-export const MOMENTUM_ATLAS='./assets/environment/momentum-premium.webp?v=0.77.155';
+export const MOMENTUM_ATLAS='./assets/environment/momentum-cartoon.webp?v=0.77.156';
 export const MOMENTUM_REGIONS=Object.freeze({
  rail:[0,0,512,64],redEarly:[0,64,160,40],amberEarly:[160,64,160,40],
  green:[320,64,160,40],amberLate:[0,104,160,40],redLate:[160,104,160,40],
- arrow:[400,144,87,100]
+ arrow:[400,150,100,76]
 });
 let art=null;
 export function preloadMomentumArt(){
@@ -115,7 +115,7 @@ export function momentumBands(cue){
  ];
 }
 export function momentumRibbonWidth(path,scale=1){
- return Math.max(14*scale,Math.min(24*scale,path.length*.075));
+ return Math.max(16*scale,Math.min(26*scale,path.length*.085));
 }
 // Affine texture slices follow projected arclength. The transverse scale is
 // independent of Swing; longitudinal samples repeat at a fixed pixel density.
@@ -160,17 +160,18 @@ export function drawMomentumArc(ctx,game,project,scale=1,image=preloadMomentumAr
  ctx.save();
  texturedBand(ctx,image,path,MOMENTUM_REGIONS.rail,0,1,width,true);
  for(const band of momentumBands(cue))
-  texturedBand(ctx,image,path,MOMENTUM_REGIONS[band.art],band.from,band.to,width*.625);
+  texturedBand(ctx,image,path,MOMENTUM_REGIONS[band.art],band.from,band.to,width*.70);
  // The arrow is a separate original sprite. Its exact tip is anchored to the
  // same arc parameter used to evaluate the touch. No enlargement of the target.
- const p=momentumArcPoint(path,cue.position),arrowScale=width/75;
+ const p=momentumArcPoint(path,cue.position),arrowScale=width/108;
  // Marker stays on the exterior, pointing ACROSS the channel at the exact
  // scored arclength. The entire green interval remains visible.
  const nx=p.ty,ny=-p.tx;
- ctx.save();ctx.translate(p.x+nx*width*.35,p.y+ny*width*.35);
- ctx.rotate(Math.atan2(-ny,-nx)-2.06);
+ ctx.save();ctx.translate(p.x+nx*width*.36,p.y+ny*width*.36);
+ // The new white/blue cartoon sprite has its tip at bottom center.
+ ctx.rotate(Math.atan2(-ny,-nx)-Math.PI/2);
  const [x,y,w,h]=MOMENTUM_REGIONS.arrow;
- ctx.drawImage(image,x,y,w,h,-22.5*arrowScale,-82.5*arrowScale,w*arrowScale,h*arrowScale);
+ ctx.drawImage(image,x,y,w,h,-w*.5*arrowScale,-(h-1)*arrowScale,w*arrowScale,h*arrowScale);
  ctx.restore();
  // A hairline across the band marks the exact sampled instant, without glow.
  if(ctx.beginPath&&ctx.moveTo&&ctx.lineTo&&ctx.stroke){
