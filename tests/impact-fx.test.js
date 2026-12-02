@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {ImpactEffects,EFFECT_MATERIALS,materialEffect,hitStopDuration,fxStrength} from '../src/impact-fx.js';
 import {BaseballGame} from '../src/game.js';
-import {buildingAt,groundAt} from '../src/world.js';
+import {buildingAt,groundAt,dryDecorSites} from '../src/world.js';
 
 test('cada superficie recibe efectos y timbre propios',()=>{
  for(const type of ['solid','concrete','brick','rubber','roof','grass','dirt','road','water','puddle','swamp','bat']){
@@ -69,18 +69,24 @@ test('golpe contra fachada produce sonido y partículas sin terminar la carrera'
  assert.ok(game.ball.vz<0);
 });
 
-test('charco genera salpicadura una vez y no se confunde con piedra',()=>{
- const ground=groundAt(-95,2520);assert.equal(ground.type,'puddle');
- const game=Object.create(BaseballGame.prototype);
- game.state='flight';game.simElapsed=0;game.shake=0;
- game.ball={x:-95,y:ground.y+1.47,z:2520,vx:0,vy:-8,vz:20,bounces:0,maxZ:0};
- game.impactFX=new ImpactEffects();
- const hits=[];game.audio={impact:(mat)=>hits.push(mat)};
- game.finishShot=()=>{game.state='rest'};
- game.simulateStep(1/60);
- assert.equal(hits[0],'puddle');
- assert.ok(game.impactFX.rings.length>0);
- assert.equal(game.impactFX.rings[0].material,'puddle');
+test('real river splashes once; the replacement meadow produces grass effects, never water',()=>{
+ const meadow=dryDecorSites().find(p=>p.kind==='meadow');
+ for(const [x,z,type] of [[0,1670,'water'],[meadow.x,meadow.z,'grass']]){
+  const ground=groundAt(x,z);assert.equal(ground.type,type);
+  const game=Object.create(BaseballGame.prototype);
+  game.state='flight';game.simElapsed=0;game.shake=0;
+  game.ball={x,y:ground.y+1.47,z,vx:0,vy:-8,vz:20,bounces:0,maxZ:0};
+  game.impactFX=new ImpactEffects();
+  const hits=[];game.audio={impact:(mat)=>hits.push(mat)};
+  game.finishShot=()=>{game.state='rest'};
+  game.simulateStep(1/60);
+  assert.deepEqual(hits,[type]);
+  assert.ok(game.impactFX.rings.length>0);
+  assert.ok(game.impactFX.rings.every(r=>r.material===type));
+  assert.equal(game.impactFX.particles.some(p=>p.kind==='splash'),type==='water');
+  if(type==='water'){game.simulateStep(1/60);assert.deepEqual(hits,['water']);}
+  else assert.ok(!game.ball.waterState);
+ }
 });
 
 test('sacudida visual no modifica las coordenadas persistentes de cámara',()=>{

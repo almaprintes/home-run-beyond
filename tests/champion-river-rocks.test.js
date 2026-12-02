@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {championFigureMesh} from '../src/champion-figure.js';
-import {RIVER_START,RIVER_END,RIVER_CENTER,RIVER_HALF_WIDTH,riverBanks,riverAt,groundAt,drawTerrain,farSolidProps,traceFarSolidCollision,farSolidObscuresPoint,surfaceBelowBall} from '../src/world.js';
+import {RIVER_START,RIVER_END,RIVER_CENTER,RIVER_HALF_WIDTH,riverBanks,riverAt,groundAt,drawTerrain,farSolidProps,traceFarSolidCollision,farSolidObscuresPoint,surfaceBelowBall,dryDecorSites} from '../src/world.js';
 import {WORLD_CENTER_X} from '../src/biomes.js';
 test('champion has the reference silhouette, closed front/back geometry and an actual WebP texture',()=>{
  const mesh=championFigureMesh();assert.ok(mesh.length>100000&&mesh.length%18===0);
@@ -27,8 +27,10 @@ test('river has variable banks and matching physical and drawn water surfaces',(
 });
 test('rocks, ice and port blocks have swept rotated collision boxes and block sight',()=>{
  let checked=0;
- for(let j=36;j<1200;j+=3)for(const p of farSolidProps(j)){
-  const c=Math.cos(p.ry),s=Math.sin(p.ry),distance=p.w/2+12;
+ for(let j=36;j<1200;j++)for(const p of farSolidProps(j)){
+  const dry=p.kind.startsWith('far-dry-');if(j%3!==0&&!dry)continue;
+  // Close-range face test for every clustered prop; retain long rays for existing scenery.
+  const c=Math.cos(p.ry),s=Math.sin(p.ry),distance=p.w/2+(dry?1.7:12);
   const a={x:p.x-c*distance,y:p.y,z:p.z+s*distance},b={x:p.x,y:p.y,z:p.z};
   const hit=traceFarSolidCollision(a,b);
   assert.ok(hit,p.kind+' '+p.z);assert.ok(hit.kind.startsWith('far-'));
@@ -38,4 +40,15 @@ test('rocks, ice and port blocks have swept rotated collision boxes and block si
   checked++;
  }
  assert.ok(checked>50);
+});
+
+test('a clustered rockery returns the first intervening rock, not the intended target behind it',()=>{
+ const site=dryDecorSites().find(p=>p.kind==='rockery'),j=Math.floor(site.z/40);
+ const rocks=[j-1,j,j+1].flatMap(farSolidProps).filter(p=>p.kind==='far-dry-rock').sort((a,b)=>a.x-b.x);
+ assert.equal(rocks.length,3);
+ const [near,far]=rocks,c=Math.cos(far.ry),s=Math.sin(far.ry),d=far.w/2+12;
+ const a={x:far.x-c*d,y:far.y,z:far.z+s*d},b={x:far.x,y:far.y,z:far.z};
+ const hit=traceFarSolidCollision(a,b);assert.ok(hit);assert.equal(hit.kind,'far-dry-rock');
+ assert.ok(hit.normal.x*Math.cos(near.ry)-hit.normal.z*Math.sin(near.ry)<-.99);
+ assert.ok(hit.t<(12-1.45)/d,'first rock must intercept before the target');
 });
