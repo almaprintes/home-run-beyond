@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {advanceFocusTime,focusWindow,focusCue,focusSlowEnabled,momentumPosition,momentumTargetOffset,momentumTimingDeltaMs,momentumWorldPoint,momentumArcPath,momentumArcPoint,drawMomentumArc,momentumBands,momentumRibbonWidth,MOMENTUM_ATLAS,MOMENTUM_REGIONS,FOCUS_RATE} from '../src/perfect-focus.js';
+import {advanceFocusTime,focusWindow,focusCue,focusSlowEnabled,momentumPosition,momentumTargetOffset,momentumTimingDeltaMs,momentumWorldPoint,momentumArcPath,momentumArcPoint,drawMomentumArc,momentumBands,momentumRibbonWidth,momentumSculptedPoint,momentumSpriteLayout,MOMENTUM_ATLAS,MOMENTUM_REGIONS,FOCUS_RATE} from '../src/perfect-focus.js';
 import {pitchTimingDeltaMs,timingQuality,initialSave,calculateShot,perfectHalfMs,pitchTimingGuide} from '../src/logic.js';
 import {BaseballGame} from '../src/game.js';
 import {projectToScreen} from '../src/sprites.js';
@@ -144,20 +144,21 @@ test('touch uses the moving target displayed at the same instant',()=>{
  }finally{if(old===undefined)delete globalThis.document;else globalThis.document=old}
 });
 
-test('generated premium atlas is the verified transparent WebP and all seven art regions are used',()=>{
- const bytes=readFileSync(new URL('../assets/environment/momentum-cartoon.webp',import.meta.url));
- assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.equal(bytes.length,70698);
- assert.equal(createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),'a475c897cc1de180aed1c693ed9aa17ed6dd965c');
- const calls=[],transforms=[],ctx={save(){},restore(){},translate(...a){transforms.push(a)},rotate(...a){transforms.push(a)},scale(){},transform(...a){transforms.push(a)},drawImage(...a){calls.push(a)}};
- const image={complete:true,naturalWidth:512,naturalHeight:256};
+test('sculpted atlas preserves the approved silhouette and draws it in four image calls',()=>{
+ const bytes=readFileSync(new URL('../assets/environment/momentum-sculpted.webp',import.meta.url));
+ assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.equal(bytes.length,36054);
+ assert.equal(createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),'45cf48d7fbbdadfacc308092e53e1dfdb65a4c2c');
+ const calls=[],transforms=[],clips=[],ctx={save(){},restore(){},translate(...a){transforms.push(a)},rotate(...a){transforms.push(a)},transform(...a){transforms.push(a)},drawImage(...a){calls.push(a)},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){clips.push(1)}};
+ const image={complete:true,naturalWidth:768,naturalHeight:624};
  const game={state:'pitching',pitchDuration:1.52,pitchElapsed:1.2,save:initialSave(),momentumPhase:1};
  const project=p=>({x:180-p[0]*20,y:600-p[2]*8});
  assert.equal(drawMomentumArc(ctx,game,project,1,image),true);
- assert.ok(calls.length>=40&&calls.length<150);assert.ok(calls.every(a=>a[0]===image&&a.slice(1).every(Number.isFinite)));
- assert.ok(calls.some(a=>a[1]===400&&a[2]===150&&a[3]===100&&a[4]===76));
- for(const name of ['redEarly','amberEarly','green','amberLate','redLate']){
-  const [x,y,w,h]=MOMENTUM_REGIONS[name];assert.ok(calls.some(a=>a[2]===y&&a[1]>=x-1e-8&&a[1]+a[3]<=x+w+1e-6&&a[4]===h),name);
- }
+ assert.equal(calls.length,4);assert.equal(clips.length,2);
+ assert.ok(calls.every(a=>a[0]===image&&a.slice(1).every(Number.isFinite)));
+ assert.deepEqual(calls[0].slice(1),[0,0,255,545,0,0,255,545]);
+ assert.deepEqual(calls[1].slice(1),[256,0,255,545,0,0,255,545]);
+ assert.deepEqual(calls[2].slice(1),[512,0,255,545,0,0,255,545]);
+ assert.deepEqual(calls[3].slice(1),[0,548,74,72,-2,-33,74,72]);
  assert.equal(drawMomentumArc(ctx,{...game,state:'aiming'},project,1,image),false);
 });
 test('all five textured bands remain contiguous and widen only lengthwise as Swing increases',()=>{
@@ -198,12 +199,29 @@ test('world guide stays inside portrait safe margins and clear of batter and pit
  }
 });
 
-test('cartoon arrow preserves its proportions and aligns its tip to the scored arclength',()=>{
- const calls=[],transforms=[],ctx={save(){},restore(){},translate(...a){transforms.push(['translate',...a])},rotate(...a){transforms.push(['rotate',...a])},scale(){},transform(){},drawImage(...a){calls.push(a)}};
- const image={complete:true,naturalWidth:512,naturalHeight:256},game={state:'pitching',pitchDuration:1.52,pitchElapsed:1.2,save:initialSave(),momentumPhase:1};
- const project=p=>({x:180-p[0]*20,y:600-p[2]*8});const path=momentumArcPath(project),width=momentumRibbonWidth(path),p=momentumArcPoint(path,focusCue(game).position);
- assert.equal(drawMomentumArc(ctx,game,project,1,image),true);
- const a=calls.at(-1),tr=transforms.filter(x=>x[0]==='translate').at(-1);
- assert.equal(a[1],400);assert.equal(a[2],150);assert.ok(Math.abs(a[7]/a[8]-100/76)<1e-10);
- assert.ok(Math.abs(tr[1]-(p.x+p.ty*width*.36))<1e-8);assert.ok(Math.abs(tr[2]-(p.y-p.tx*width*.36))<1e-8);
+test('approved arc uses a single uniform scale, broad middle, tapered tips and rigid pointer',()=>{
+ const first=momentumSculptedPoint(0),last=momentumSculptedPoint(1),middle=momentumSculptedPoint(.5);
+ assert.ok(middle.half>first.half*6&&middle.half>last.half*6);
+ assert.ok(middle.x>Math.max(first.x,last.x)+100);
+ const project=p=>({x:180-p[0]*20,y:600-p[2]*8}),m=momentumSpriteLayout(project);
+ assert.ok(Math.abs(Math.hypot(m.a,m.b)-Math.hypot(m.c,m.d))<1e-12);
+ assert.ok(Math.abs(m.a*m.c+m.b*m.d)<1e-12);
+ for(const [t,p] of [[0,first],[1,last]]){
+  const q=project(momentumWorldPoint(t));
+  assert.ok(Math.hypot(m.a*p.x+m.c*p.y+m.x-q.x,m.b*p.x+m.d*p.y+m.y-q.y)<1e-7);
+ }
+});
+test('sculpted artwork and travelling pointer stay within mobile screen margins',()=>{
+ const camera=[-6.7,7.5,-20.5],target=[-.8,3.5,12];
+ for(const [w,h] of [[320,740],[390,844],[430,930],[512,1112],[844,390]]){
+  const project=p=>projectToScreen(camera,target,p,w,h,62),m=momentumSpriteLayout(project);
+  for(let i=0;i<=100;i++){
+   const p=momentumSculptedPoint(i/100),nx=p.ty,ny=-p.tx;
+   for(const r of [-p.half,p.half*.48+74]){
+    const x=p.x+nx*r,y=p.y+ny*r;
+    const px=m.a*x+m.c*y+m.x,py=m.b*x+m.d*y+m.y;
+    assert.ok(px>=0&&px<=w&&py>=0&&py<=h,'sculpted pointer must stay on screen '+w+'x'+h);
+   }
+  }
+ }
 });

@@ -1,5 +1,5 @@
-import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs} from './logic.js?v=0.77.156';
-import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.156';
+import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs} from './logic.js?v=0.77.157';
+import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.157';
 
 // Momentum: one simulation clock for the visible needle and scored contact.
 // No slow motion or reaction cue: the green zone is the actual scoring window.
@@ -90,19 +90,18 @@ function drawMomentumFallback(ctx,game,project,scale=1){
  ctx.restore();return true;
 }
 
-// Approved Home Run Beyond cartoon asset sheet, unwrapped offline into a 512x256 atlas.
-// Runtime geometry moves the artwork; it never redraws the bevels or lights.
-export const MOMENTUM_ATLAS='./assets/environment/momentum-cartoon.webp?v=0.77.156';
+// Full silhouette extracted from the approved in-game illustration.
+// No procedural reconstruction or longitudinal stretching: one similarity
+// transform places the intact sculpture beside the pitch in screen space.
+export const MOMENTUM_ATLAS='./assets/environment/momentum-sculpted.webp?v=0.77.157';
 export const MOMENTUM_REGIONS=Object.freeze({
- rail:[0,0,512,64],redEarly:[0,64,160,40],amberEarly:[160,64,160,40],
- green:[320,64,160,40],amberLate:[0,104,160,40],redLate:[160,104,160,40],
- arrow:[400,150,100,76]
+ rail:[0,0,255,545],redEarly:[0,0,255,545],redLate:[0,0,255,545],
+ amberEarly:[256,0,255,545],amberLate:[256,0,255,545],
+ green:[512,0,255,545],arrow:[0,548,74,72]
 });
 let art=null;
 export function preloadMomentumArt(){
- if(!art&&typeof Image!=='undefined'){
-  art=new Image();art.src=MOMENTUM_ATLAS;
- }
+ if(!art&&typeof Image!=='undefined'){art=new Image();art.src=MOMENTUM_ATLAS;}
  return art;
 }
 export function momentumBands(cue){
@@ -114,70 +113,79 @@ export function momentumBands(cue){
   {from:cue.yellowEnd,to:1,art:'redLate'}
  ];
 }
+// Retain the old width helper for fallback geometry, not for the sculpted art.
 export function momentumRibbonWidth(path,scale=1){
  return Math.max(16*scale,Math.min(26*scale,path.length*.085));
 }
-// Affine texture slices follow projected arclength. The transverse scale is
-// independent of Swing; longitudinal samples repeat at a fixed pixel density.
-// The channel narrows only at the two original tapered end caps.
-function texturedBand(ctx,img,path,region,from,to,width,rail=false){
- if(to-from<=1e-8)return;
- const [sx,sy,sw,sh]=region;
- const total=path.length,unit=width/sh;
- let t=from;
- while(t<to-1e-9){
-  // Split at the next small projected step, and at a mirrored texture seam.
-  const u=(t*total)/unit,block=Math.floor(u/sw+1e-9),local=Math.max(0,Math.min(sw,u-block*sw));
-  const seam=(block+1)*sw*unit/total;
-  const end=Math.min(to,t+1/48,rail?to:Math.max(t+1e-8,seam));
-  const a=momentumArcPoint(path,t),b=momentumArcPoint(path,end);
-  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
-  if(len>1e-6){
-   const mid=(t+end)*.5,taper=Math.min(1,.08+Math.min(mid,1-mid)*17);
-   const h=rail?width:width*taper;
-   const sourceLen=rail?(end-t)*sw:Math.min(sw-local,(end-t)*total/unit);
-   const reverse=!rail&&block%2===1;
-   const sourceStart=rail?sx+t*sw:sx+(reverse?sw-local-sourceLen:local);
-   if(sourceLen>1e-7){
-    ctx.save();ctx.transform(dx/len,dy/len,-dy/len,dx/len,a.x,a.y);
-    // Tiny internal overlap prevents hairline cracks, never cross a colour join.
-    const destLen=len+(end<to-1e-9?.28:0);
-    if(reverse){ctx.translate(destLen,0);ctx.scale(-1,1);}
-    ctx.drawImage(img,sourceStart,sy,sourceLen,sh,0,-h/2,destLen,h);
-    ctx.restore();
-   }
-  }
-  t=end;
+// Measured centerline and horizontal half-widths in approved source pixels.
+// Endpoint caps remain tapered; the broad middle and painted rails are native.
+const SOURCE_ROWS=[
+ [43,40,4],[57.04,55,34],[70.52,70,44],[92.10,90,49],
+ [116.47,115,49],[135.08,140,48],[148.92,165,47],
+ [158.92,190,47],[165.25,215,47],[168.25,240,47.5],
+ [168.58,265,47.5],[166.43,290,48],[161.17,315,48],
+ [154.01,340,47],[145.57,365,45],[134.74,390,47],
+ [121.57,415,46],[106.18,440,44],[88.19,465,43],
+ [68.13,490,37],[54.18,509,24],[47,525,3]
+];
+const SOURCE_PATH={points:[],length:0};
+for(const [x,y,half] of SOURCE_ROWS){
+ const last=SOURCE_PATH.points.at(-1),s=last?last.s+Math.hypot(x-last.x,y-last.y):0;
+ SOURCE_PATH.points.push({x,y,half,s});SOURCE_PATH.length=s;
+}
+export function momentumSculptedPoint(t){
+ const s=clamp(t,0,1)*SOURCE_PATH.length,p=SOURCE_PATH.points;
+ let i=1;while(i<p.length-1&&p[i].s<s)i++;
+ const a=p[i-1],b=p[i],f=(s-a.s)/Math.max(1e-8,b.s-a.s);
+ const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
+ const tx=dx/len,ty=dy/len;
+ return {x:a.x+dx*f,y:a.y+dy*f,tx,ty,half:(a.half+(b.half-a.half)*f)*Math.abs(ty)};
+}
+export function momentumSpriteLayout(project){
+ const a=project(momentumWorldPoint(0)),b=project(momentumWorldPoint(1));
+ if(!a||!b||![a.x,a.y,b.x,b.y].every(Number.isFinite))return null;
+ const first=SOURCE_PATH.points[0],last=SOURCE_PATH.points.at(-1);
+ const sx=last.x-first.x,sy=last.y-first.y,dx=b.x-a.x,dy=b.y-a.y;
+ const length=Math.hypot(dx,dy);if(length<12)return null;
+ const scale=length/Math.hypot(sx,sy);
+ const angle=Math.atan2(dy,dx)-Math.atan2(sy,sx);
+ const co=Math.cos(angle)*scale,si=Math.sin(angle)*scale;
+ return {scale,angle,a:co,b:si,c:-si,d:co,x:a.x-co*first.x+si*first.y,y:a.y-si*first.x-co*first.y};
+}
+// Clip a longitudinal strip along the measured source curve. The image is
+// unchanged underneath; only visibility of the two pigment overlays varies.
+// The masks never include the blue/white rail or the lateral trail pixels.
+function clipPigment(ctx,from,to){
+ if(to-from<=1e-8)return false;
+ const n=Math.max(2,Math.ceil((to-from)*64)),outer=[],inner=[];
+ for(let i=0;i<=n;i++){
+  const p=momentumSculptedPoint(from+(to-from)*i/n),r=Math.max(12,p.half+16);
+  outer.push([p.x+p.ty*r,p.y-p.tx*r]);inner.push([p.x-p.ty*r,p.y+p.tx*r]);
  }
+ ctx.beginPath();
+ const polygon=outer.concat(inner.reverse());polygon.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+ ctx.closePath();ctx.clip();return true;
 }
 export function drawMomentumArc(ctx,game,project,scale=1,image=preloadMomentumArt()){
- const cue=focusCue(game);
- if(!cue)return false;
- if(!image||!image.complete||image.naturalWidth!==512||image.naturalHeight!==256||!ctx?.drawImage||!ctx?.transform||!ctx?.translate||!ctx?.rotate||!ctx?.scale)
+ const cue=focusCue(game);if(!cue)return false;
+ if(!image||!image.complete||image.naturalWidth!==768||image.naturalHeight!==624||
+    !ctx?.drawImage||!ctx?.transform||!ctx?.translate||!ctx?.rotate||!ctx?.clip||!ctx?.closePath||
+    !ctx?.beginPath||!ctx?.moveTo||!ctx?.lineTo)
   return drawMomentumFallback(ctx,game,project,scale);
- const path=momentumArcPath(project);if(!path)return false;
- const width=momentumRibbonWidth(path,scale);
- ctx.save();
- texturedBand(ctx,image,path,MOMENTUM_REGIONS.rail,0,1,width,true);
- for(const band of momentumBands(cue))
-  texturedBand(ctx,image,path,MOMENTUM_REGIONS[band.art],band.from,band.to,width*.70);
- // The arrow is a separate original sprite. Its exact tip is anchored to the
- // same arc parameter used to evaluate the touch. No enlargement of the target.
- const p=momentumArcPoint(path,cue.position),arrowScale=width/108;
- // Marker stays on the exterior, pointing ACROSS the channel at the exact
- // scored arclength. The entire green interval remains visible.
- const nx=p.ty,ny=-p.tx;
- ctx.save();ctx.translate(p.x+nx*width*.36,p.y+ny*width*.36);
- // The new white/blue cartoon sprite has its tip at bottom center.
- ctx.rotate(Math.atan2(-ny,-nx)-Math.PI/2);
- const [x,y,w,h]=MOMENTUM_REGIONS.arrow;
- ctx.drawImage(image,x,y,w,h,-w*.5*arrowScale,-(h-1)*arrowScale,w*arrowScale,h*arrowScale);
- ctx.restore();
- // A hairline across the band marks the exact sampled instant, without glow.
- if(ctx.beginPath&&ctx.moveTo&&ctx.lineTo&&ctx.stroke){
-  ctx.beginPath();ctx.moveTo(p.x+nx*width*.34,p.y+ny*width*.34);
-  ctx.lineTo(p.x-nx*width*.34,p.y-ny*width*.34);
-  ctx.strokeStyle='#fff9e8';ctx.lineWidth=1.25*scale;ctx.stroke();
+ const layout=momentumSpriteLayout(project);if(!layout)return false;
+ const draw=(region)=>ctx.drawImage(image,...region,0,0,255,545);
+ ctx.save();ctx.transform(layout.a,layout.b,layout.c,layout.d,layout.x,layout.y);
+ // One draw for the intact, tapered red sculpture and both approved trails.
+ draw(MOMENTUM_REGIONS.rail);
+ // Two full-resolution transparent pigment overlays, with exact time masks.
+ for(const [from,to,region] of [[cue.yellowStart,cue.yellowEnd,MOMENTUM_REGIONS.amberEarly],[cue.greenStart,cue.greenEnd,MOMENTUM_REGIONS.green]]){
+  ctx.save();if(clipPigment(ctx,from,to))draw(region);ctx.restore();
  }
- ctx.restore();return true;
+ // The separate original white/blue pointer is rotated as a rigid sprite.
+ // Its left tip, rather than its center, marks the sampled instant.
+ const p=momentumSculptedPoint(cue.position),nx=p.ty,ny=-p.tx;
+ ctx.save();ctx.translate(p.x+nx*p.half*.48,p.y+ny*p.half*.48);
+ ctx.rotate(Math.atan2(-ny,-nx)-Math.PI);
+ ctx.drawImage(image,...MOMENTUM_REGIONS.arrow,-2,-33,74,72);
+ ctx.restore();ctx.restore();return true;
 }
