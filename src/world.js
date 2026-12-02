@@ -1,8 +1,8 @@
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.149';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.150';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.149';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.149';
-import {lerp} from './engine.js?v=0.77.149';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.150';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.150';
+import {lerp} from './engine.js?v=0.77.150';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
@@ -39,7 +39,7 @@ export function drawLandscapeTree(r,x,z,h=7,seed=1,detail=false){
 }
 function tree(r,x,z,h=7,seed=1){drawLandscapeTree(r,x,z,h,seed,false);}
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.149';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.150';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -657,18 +657,23 @@ export function drawBrokenWindow(r,w,ghost=false){
  }
  r.setMaterial?.('glass');r.setLayer?.(ghost?'ghost':'glass');
 }
+// Keep façade material independent of collision surfaces and stable across LOD.
+export function urbanFacadeMaterial(b){
+ const chance={house:.38,residential:.52,office:.12,tower:.16,commercial:.24,warehouse:.68,terraced:.60,courtyard:.38}[b.family]??.40;
+ return rand(b.i*17,b.j*13)<chance?'brick':'plaster';
+}
 function city(r,x,z,idx,row,lod,ghost=false,brokenWindows=null,focusBall=null,cam=null){
  const b=buildingAt(idx,row);if(!b)return;
  if(ghost)r.setLayer?.('ghost');
  const core=buildingCore(b);x=core.x;z=core.z;
  const paint=b.color;const y=b.h*.5;const col=paint;
- r.setMaterial?.(rand(idx*17,row*13)<.60?'plaster':'brick');
+ r.setMaterial?.(urbanFacadeMaterial(b));
  const f=buildingFacade(b),nearBall=focusBall&&Math.hypot(focusBall.x-x,focusBall.z-z)<75;
  const damaged=f.windows.some(w=>brokenWindows?.has(w.id));
  const nearCamera=cam&&Math.hypot(cam[0]-x,Math.max(0,cam[1]-b.h),cam[2]-z)<=GLASS_INTERIOR_DISTANCE;
  const detailed=!!(nearBall||damaged||nearCamera); // Real openings wherever glass is transparent.
  const drawPart=(p,color)=>{const [a,c,d]=p.min,[e,g,h]=p.max;r.box((a+e)/2,(c+g)/2,(d+h)/2,e-a,g-c,h-d,color)};
- if(detailed){for(const p of f.walls)drawPart(p,col);for(const p of f.floors)drawPart(p,'#8d8c81')}
+ if(detailed){for(const p of f.walls)drawPart(p,col);r.setMaterial?.('concrete');for(const p of f.floors)drawPart(p,'#8d8c81')}
  else r.box(x,y,z,core.w,b.h,core.d,col);
  for(const p of f.roof){r.setMaterial?.(p.kind==='roof'?(p.material==='rubber'?'rubber':'roof'):p.kind==='wall'?'plaster':'plain');drawPart(p,p.color||b.roof);}
  r.setMaterial?.('glass');

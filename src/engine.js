@@ -1,8 +1,8 @@
-import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.149';
-import {riverValleyMeshes} from './river-valley.js?v=0.77.149';
+import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.150';
+import {riverValleyMeshes} from './river-valley.js?v=0.77.150';
 import {championFigureMesh} from './champion-figure.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawPerfectFocus} from './perfect-focus.js?v=0.77.149';
+import {drawPerfectFocus} from './perfect-focus.js?v=0.77.150';
 import {pitcherPose} from './pitcher.js?v=0.77.88';
 // Motor 3D propio WebGL2: sin modelos, texturas, fuentes externas ni dependencias.
 const VERT=`#version 300 es
@@ -82,9 +82,9 @@ void main(){
  }else if(uTextureReady>.5 && vMaterial>0 && vMaterial<=12){
   vec3 n=abs(normalize(vNormal));
   vec2 coord=n.y>max(n.x,n.z)?vWorld.xz:(n.x>n.z?vWorld.zy:vWorld.xy);
-  float density=vMaterial==1?14.:vMaterial==2?16.:vMaterial==3?9.:vMaterial==4?8.:
+  float density=vMaterial==1?14.:vMaterial==2?3.5:vMaterial==3?9.:vMaterial==4?8.:
                 vMaterial==5?7.:vMaterial==6?10.:vMaterial==7?40.:vMaterial==8?12.:
-                vMaterial==9?26.:vMaterial==10?24.:vMaterial==11?20.:25.;
+                vMaterial==9?6.:vMaterial==10?24.:vMaterial==11?5.4:25.;
   vec2 uv=coord/density;
   // Each material has its own GPU array layer and mip chain: no atlas tile bleeding.
   vec3 pigment=textureGrad(uMaterialArray,vec3(uv,float(vMaterial-1)),dFdx(uv),dFdy(uv)).rgb;
@@ -96,11 +96,12 @@ void main(){
    float macro=sin(vWorld.x*.061+sin(vWorld.z*.027)*1.7)*sin(vWorld.z*.048+vWorld.x*.018);
    float modulation=1.+(lum-.53)*.92*strength*distantFade+.075*macro;
    base=vCol*modulation;
-  }else if(vMaterial==3||vMaterial==4||vMaterial==5||vMaterial==6||vMaterial==8){
+  }else if(vMaterial==2||vMaterial==3||vMaterial==4||vMaterial==5||vMaterial==6||vMaterial==8||vMaterial==9||vMaterial==11){
    // Keep the object's paint and biome palette: use luminance for surface relief.
    float lum=dot(pigment,vec3(.2126,.7152,.0722));
-   float reference=vMaterial==3?.41:vMaterial==4?.49:vMaterial==5?.48:vMaterial==6?.59:.45;
-   base=vCol*(1.+(lum-reference)*1.25*distantFade);
+   float reference=vMaterial==2?.56:vMaterial==3?.41:vMaterial==4?.49:vMaterial==5?.48:vMaterial==6?.59:vMaterial==9?.73:vMaterial==11?.56:.45;
+   float relief=vMaterial==2?1.55:vMaterial==11?1.40:vMaterial==9?.82:1.25;
+   base=vCol*(1.+(lum-reference)*relief*distantFade);
   }else base=mix(vCol,pigment*(.88+.12*vCol),strength*distantFade);
  }
  vec3 col=pow(base*vShade,vec3(.96));
@@ -298,7 +299,7 @@ export class Renderer{
     typeof gl.texSubImage3D==='function'&&typeof gl.generateMipmap==='function'&&
     typeof Image!=='undefined'&&typeof document!=='undefined'){
   const atlas=new Image();
-  const originals=new Map();let atlasReady=false,remaining=6,uploaded=false;
+  const originals=new Map();let atlasReady=false,remaining=9,uploaded=false;
   const uploadMaterials=()=>{
    if(!atlasReady||remaining!==0||uploaded)return;
    uploaded=true;
@@ -339,11 +340,11 @@ export class Renderer{
   };
   atlas.onload=()=>{atlasReady=true;uploadMaterials();};
   atlas.onerror=()=>{this.textureReady=false;console.warn('Atlas de materiales no disponible; se conservan los colores base')};
-  for(const [layer,name] of [[0,'grass'],[2,'asphalt'],[3,'roof'],[4,'wood'],[5,'stone'],[7,'dirt']]){
+  for(const [layer,name] of [[0,'grass'],[1,'brick'],[2,'asphalt'],[3,'roof'],[4,'wood'],[5,'stone'],[7,'dirt'],[8,'plaster'],[10,'paving']]){
    const img=new Image();
    img.onload=()=>{originals.set(layer,img);remaining--;uploadMaterials();};
    img.onerror=()=>{remaining--;uploadMaterials();};
-   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.149';
+   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.150';
   }
   atlas.src='./assets/materials-atlas-v2.png?v=0.77.0';
  }

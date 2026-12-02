@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Renderer,MATERIAL_IDS} from '../src/engine.js';
-import {drawWorld,drawLandscapeTree} from '../src/world.js';
+import {drawWorld,drawLandscapeTree,urbanFacadeMaterial,buildingAt} from '../src/world.js';
 
 function mockGL(){
  return {
@@ -114,7 +114,10 @@ test('carga GPU sube 12 capas y genera los mipmaps una sola vez',()=>{
   assert.match(calls.draw[2],/asphalt-original-v1\.png/);
   assert.match(calls.draw[3],/roof-original-v1\.png/);
   assert.match(calls.draw[4],/wood-original-v1\.png/);
-  assert.ok(calls.draw.every((p,i)=>[0,2,3,4,5,7].includes(i)||p.includes('materials-atlas-v2.png')));
+  assert.match(calls.draw[1],/brick-original-v1\.png/);
+  assert.match(calls.draw[8],/plaster-original-v1\.png/);
+  assert.match(calls.draw[10],/paving-original-v1\.png/);
+  assert.ok(calls.draw.every((p,i)=>[0,1,2,3,4,5,7,8,10].includes(i)||p.includes('materials-atlas-v2.png')));
   assert.equal(calls.mips,1);
   assert.equal(r.anisotropy,4);
  }finally{
@@ -144,9 +147,9 @@ test('original grass tile is an offline-cached 192px PNG',()=>{
  assert.match(shader,/base=vCol\*modulation/);
 });
 
-test('original dirt, stone, asphalt, wood and roof textures are independently cached, 192px and small',()=>{
+test('original surface textures are independently cached, 192px and small',()=>{
  const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8'),version=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
- for(const name of ['dirt','stone','asphalt','wood','roof']){
+ for(const name of ['dirt','stone','asphalt','wood','roof','brick','plaster','paving']){
   const path='assets/environment/'+name+'-original-v1.png',png=readFileSync(new URL('../'+path,import.meta.url));
   assert.equal(png.subarray(1,4).toString('ascii'),'PNG');assert.equal(png.readUInt32BE(16),192);assert.equal(png.readUInt32BE(20),192);assert.ok(png.length<120000);
   assert.ok(sw.includes(path+'?v='+version));
@@ -166,4 +169,13 @@ test('tree silhouettes are deterministic, distant trees stay at three instances 
  }
  assert.ok(shapes.has('cone')&&shapes.has('ball'));
  assert.equal(capture(1,false,5500)[1][0],'cone');
+});
+
+test('urban facade finish is deterministic, varied and independent of physical geometry',()=>{
+ const finishes=new Set(),families=new Set();
+ for(let j=1;j<=24;j++)for(let i=-5;i<=5;i++){
+  const b=buildingAt(i,j);if(!b)continue;
+  const finish=urbanFacadeMaterial(b);assert.ok(['brick','plaster'].includes(finish));assert.equal(urbanFacadeMaterial({...b}),finish);finishes.add(finish);families.add(b.family);
+ }
+ assert.equal(finishes.size,2);assert.ok(families.size>=3);
 });
