@@ -1,18 +1,18 @@
 export const SWEEP_MAX_RAD=52*Math.PI/180;
 // Angular velocity is inversely proportional to effective Swing, with diminishing returns.
 export function aimSwingFactor(swingLevel=1){return 1+.12*Math.log2(Math.max(1,Math.min(10000,Number(swingLevel)||1)))}
-export function aimSweepPeriod(swingLevel=1){return 1.7*aimSwingFactor(swingLevel)}
-export function aimBarPosition(elapsedSeconds,swingLevel=1){
+export function aimSweepPeriod(swingLevel=1,control='momentum'){return control==='classic'?2.1+Math.min(1.1,Math.log2(Math.max(1,Number(swingLevel)||1))*.13):1.7*aimSwingFactor(swingLevel)}
+export function aimBarPosition(elapsedSeconds,swingLevel=1,control='momentum'){
  if(!Number.isFinite(elapsedSeconds))return -1;
- const phase=((elapsedSeconds/aimSweepPeriod(swingLevel))%1+1)%1;
+ const phase=((elapsedSeconds/aimSweepPeriod(swingLevel,control))%1+1)%1;
  return phase<.5?-1+4*phase:3-4*phase;
 }
 // Constant angular speed throughout the entire sector. No central assistance,
  // timing offset, or power-dependent compression: the selected heading is exact.
-export function aimSweep(elapsedSeconds,swingLevel=1){
- return -SWEEP_MAX_RAD*aimBarPosition(elapsedSeconds,swingLevel);
+export function aimSweep(elapsedSeconds,swingLevel=1,control='momentum'){
+ return -SWEEP_MAX_RAD*aimBarPosition(elapsedSeconds,swingLevel,control);
 }
-export function preciseAim(elapsed,swing=1){return aimSweep(elapsed,swing)}
+export function preciseAim(elapsed,swing=1,control='momentum'){return aimSweep(elapsed,swing,control)}
 export function aimCompassRotation(angle){return -(Number.isFinite(angle)?angle:0)*180/Math.PI}
 export function aimDirection(angle){
  const d=aimCompassRotation(angle);

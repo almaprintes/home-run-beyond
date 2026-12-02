@@ -1,12 +1,12 @@
 import {TUNNEL_REWARD,sanitizeTunnels} from './tunnel-challenge.js?v=0.77.102';
-import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.162';
-import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.162';
+import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.163';
+import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.163';
 export const SAVE_KEY='hrb-v1-progress';
 export const MAX_LEVEL=10000;
 export const MULTIPLIER_MAX_LEVEL=51;
 export function skillMaxLevel(key){return key==='multiplier'?MULTIPLIER_MAX_LEVEL:MAX_LEVEL}
 export const BONUS_EVERY=5;
-export const DEFAULT_SAVE=Object.freeze({version:3,coins:170,best:0,shots:0,totalMeters:0,earnedCoins:0,furthestZ:0,lastDiscoveryShot:0,levels:{power:1,swing:1,multiplier:1},owned:['classic'],equipped:'classic',ownedOutfits:['red'],equippedOutfit:'red',ownedBalls:['classic'],equippedBall:'classic',sound:true,music:false,voice:true,vibration:true,reducedEffects:false,cinematicCamera:true,showHints:true,graphics:'auto',batterySaver:false,seenIntro:false,achievements:[],completedTunnels:[],squirrelMisses:0,discovered:[...STARTER_DISCOVERIES],discoveryStats:{...INITIAL_DISCOVERY_STATS},discoveryFlags:[],paidUpgrades:0,bonusClaims:0,pendingLegacyBonuses:0});
+export const DEFAULT_SAVE=Object.freeze({version:3,coins:170,best:0,shots:0,totalMeters:0,earnedCoins:0,furthestZ:0,lastDiscoveryShot:0,levels:{power:1,swing:1,multiplier:1},owned:['classic'],equipped:'classic',ownedOutfits:['red'],equippedOutfit:'red',ownedBalls:['classic'],equippedBall:'classic',sound:true,music:false,voice:true,vibration:true,reducedEffects:false,cinematicCamera:true,showHints:true,battingControl:'momentum',graphics:'auto',batterySaver:false,seenIntro:false,achievements:[],completedTunnels:[],squirrelMisses:0,discovered:[...STARTER_DISCOVERIES],discoveryStats:{...INITIAL_DISCOVERY_STATS},discoveryFlags:[],paidUpgrades:0,bonusClaims:0,pendingLegacyBonuses:0});
 export function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
 export function initialSave(){return JSON.parse(JSON.stringify(DEFAULT_SAVE))}
 export function sanitizeSave(raw){
@@ -39,6 +39,7 @@ export function sanitizeSave(raw){
  s.reducedEffects=raw.reducedEffects===true;
  s.cinematicCamera=raw.cinematicCamera!==false;
  s.showHints=raw.showHints!==false;
+ s.battingControl=raw.battingControl==='classic'?'classic':'momentum';
  s.graphics=['auto','high','low'].includes(raw.graphics)?raw.graphics:'auto';
  s.batterySaver=raw.batterySaver===true;
  s.seenIntro=Boolean(raw.seenIntro);
@@ -94,15 +95,15 @@ export function claimBonus(save,key){
 // Swing improves the perfect contact window, with diminishing returns.
 // Tight early timing makes Swing a meaningful investment. High levels still
 // reward progression without exceeding the excellent timing band.
-export function swingPerfectHalfMs(level=1){
+export function swingPerfectHalfMs(level=1,control='momentum'){
  const n=clamp(Number(level)||1,1,MAX_LEVEL);
- return Math.min(108,9+9*Math.log2(1+(n-1)/5));
+ return control==='classic'?Math.min(120,9+10.2*Math.log2(1+(n-1)/5)):Math.min(108,9+9*Math.log2(1+(n-1)/5));
 }
-export function perfectHalfMs(level=1,precision=0){
- return swingPerfectHalfMs(level)*(1+clamp(Number(precision)||0,0,.25));
+export function perfectHalfMs(level=1,precision=0,control='momentum'){
+ return swingPerfectHalfMs(level,control)*(1+clamp(Number(precision)||0,0,.25));
 }
 export function timingQuality(deltaMs,options={}){
- const ms=Math.abs(deltaMs)/(1+Math.max(0,Math.min(.25,options?.precision||0))),perfect=swingPerfectHalfMs(options?.swingLevel),excellent=132,good=280;
+ const ms=Math.abs(deltaMs)/(1+Math.max(0,Math.min(.25,options?.precision||0))),perfect=swingPerfectHalfMs(options?.swingLevel,options?.control),excellent=132,good=280;
  if(ms<=perfect)return 'perfect';
  if(ms<=excellent)return 'excellent';
  if(ms<=good)return 'good';
@@ -114,18 +115,18 @@ export const qualityFactor={perfect:1.24,excellent:1.06,good:.87,weak:.61,miss:.
 export function batSpeedMs(){return 165}
 // El indicador y la calidad consultan exactamente el mismo reloj de contacto.
 export function pitchTimingDeltaMs(elapsed,duration){return (elapsed+batSpeedMs()/1000-.91*duration)*1000}
-export function pitchTimingGuide(elapsed,duration,precision=0,swingLevel=1){
+export function pitchTimingGuide(elapsed,duration,precision=0,swingLevel=1,control='momentum'){
  precision=clamp(precision||0,0,.25);
- const deltaMs=pitchTimingDeltaMs(elapsed,duration),quality=timingQuality(deltaMs,{precision,swingLevel});
- const center=.91*duration-batSpeedMs()/1000,half=perfectHalfMs(swingLevel,precision)/1000;
+ const deltaMs=pitchTimingDeltaMs(elapsed,duration),quality=timingQuality(deltaMs,{precision,swingLevel,control});
+ const center=.91*duration-batSpeedMs()/1000,half=perfectHalfMs(swingLevel,precision,control)/1000;
  return {deltaMs,quality,phase:quality==='perfect'?'perfect':deltaMs>0?'late':quality==='excellent'?'ready':'wait',progress:clamp(elapsed/duration,0,1),start:clamp((center-half)/duration,0,1),end:clamp((center+half)/duration,0,1)};
 }
 export function speedForSkills(levels){return 24+3.5*Math.pow(levels.power,.68)}
-export function calculateShot(levels,timingMs,bonuses={}){
+export function calculateShot(levels,timingMs,bonuses={},control='momentum'){
  const ms=Number.isFinite(timingMs)?timingMs:999;
  const precision=Math.max(0,Math.min(.25,bonuses.precision||0));
- const swingLevel=levels.swing||1,perfect=swingPerfectHalfMs(swingLevel);
- const quality=timingQuality(ms,{precision,swingLevel}),factor=qualityFactor[quality],base=speedForSkills(levels)*(1+Math.max(0,Math.min(.10,bonuses.power||0)));
+ const swingLevel=levels.swing||1,perfect=swingPerfectHalfMs(swingLevel,control);
+ const quality=timingQuality(ms,{precision,swingLevel,control}),factor=qualityFactor[quality],base=speedForSkills(levels)*(1+Math.max(0,Math.min(.10,bonuses.power||0)));
  const bounds={perfect:[0,perfect],excellent:[perfect,132],good:[132,280],weak:[280,490],miss:[490,999]};
  const [lo,hi]=bounds[quality],error=clamp((Math.abs(ms)/(1+precision)-lo)/(hi-lo),0,1);
  const speed=base*factor*(1-.02*error*error);

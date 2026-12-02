@@ -1,5 +1,5 @@
-import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs} from './logic.js?v=0.77.162';
-import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.162';
+import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs} from './logic.js?v=0.77.163';
+import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.163';
 
 // Momentum: one simulation clock for the visible needle and scored contact.
 // No slow motion or reaction cue: the green zone is the actual scoring window.
@@ -26,7 +26,7 @@ export function momentumTimingDeltaMs(game,elapsed=game.pitchElapsed||0){
  return pitchTimingDeltaMs(elapsed,game.pitchDuration||1.52)-momentumTargetOffset(game,elapsed);
 }
 export function focusCue(game){
- if(game?.state!=='pitching'||game.strikeCalled||!focusEnabled(game))return null;
+ if(game?.save?.battingControl==='classic'||game?.state!=='pitching'||game.strikeCalled||!focusEnabled(game))return null;
  const duration=game.pitchDuration||1.52,precision=equipmentBonuses(game.save).precision,swingLevel=game.save?.levels?.swing||1;
  const t=game.pitchElapsed||0,half=perfectHalfMs(swingLevel,precision),raw=pitchTimingDeltaMs(t,duration),shift=momentumTargetOffset(game,t);
  const position=momentumPosition(raw,duration,precision);
@@ -93,7 +93,7 @@ function drawMomentumFallback(ctx,game,project,scale=1){
 // Full silhouette extracted from the approved in-game illustration.
 // No procedural reconstruction or longitudinal stretching: one similarity
 // transform places the intact sculpture beside the pitch in screen space.
-export const MOMENTUM_ATLAS='./assets/environment/momentum-sculpted.webp?v=0.77.162';
+export const MOMENTUM_ATLAS='./assets/environment/momentum-sculpted.webp?v=0.77.163';
 export const MOMENTUM_REGIONS=Object.freeze({
  rail:[0,0,255,545],redEarly:[0,0,255,545],redLate:[0,0,255,545],
  amberEarly:[256,0,255,545],amberLate:[256,0,255,545],
@@ -188,4 +188,58 @@ export function drawMomentumArc(ctx,game,project,scale=1,image=preloadMomentumAr
  ctx.rotate(Math.atan2(-ny,-nx)-Math.PI);
  ctx.drawImage(image,...MOMENTUM_REGIONS.arrow,-2,-33,74,72);
  ctx.restore();ctx.restore();return true;
+}
+
+// Original 0.77.151 contact cue and its timing assistance, isolated from Momentum.
+export const CLASSIC_FOCUS_RATE=.90;
+export function classicFocusWindow(duration=1.52,precision=0,swingLevel=1){
+ const center=.91*duration-batSpeedMs()/1000,half=perfectHalfMs(swingLevel,precision,'classic')/1000;
+ return {center,half,start:center-half,end:center+half};
+}
+export function classicFocusSlowEnabled(game){return game?.save?.battingControl==='classic'&&game.state==='pitching'&&focusEnabled(game)&&!game.save?.reducedEffects;}
+export function advanceClassicFocusTime(elapsed,dt,duration=1.52,precision=0,slow=true,swingLevel=1){
+ let t=elapsed,remaining=Math.max(0,dt);
+ if(!slow)return t+remaining;
+ const {start,end}=classicFocusWindow(duration,precision,swingLevel);
+ if(t<start){const step=Math.min(remaining,start-t);t+=step;remaining-=step;}
+ if(t<end&&remaining>0){const step=Math.min(remaining,(end-t)/CLASSIC_FOCUS_RATE);t+=step*CLASSIC_FOCUS_RATE;remaining-=step;}
+ return t+remaining;
+}
+export function classicFocusCue(game){
+ if(game?.save?.battingControl!=='classic'||game?.state!=='pitching'||game.strikeCalled||!focusEnabled(game)||!(game.pitchElapsed>0))return null;
+ const duration=game.pitchDuration||1.52,precision=equipmentBonuses(game.save).precision,swingLevel=game.save?.levels?.swing||1;
+ const {start,end,half}=classicFocusWindow(duration,precision,swingLevel),t=game.pitchElapsed;
+ if(t<start-.38||t>end)return null;
+ const quality=timingQuality(pitchTimingDeltaMs(t,duration),{precision,swingLevel,control:'classic'});
+ const perfect=quality==='perfect',approach=clamp((t-(start-.38))/.38,0,1);
+ return {perfect,approach,phase:perfect?clamp((t-start)/(2*half),0,1):0};
+}
+// An open reticle never covers the ball or the batter; no hit area or DOM control.
+export function drawClassicFocus(ctx,x,y,diameter,game){
+ const cue=classicFocusCue(game);
+ if(!cue||!ctx?.arc||!ctx?.stroke||!ctx?.save||!ctx?.restore||!ctx?.beginPath)return false;
+ const {perfect,approach,phase}=cue,base=Math.max(10,diameter*.5);
+ const r=base+(perfect?9:10+(1-approach)*31);
+ const reduced=!!game.save?.reducedEffects;
+ ctx.save();
+ ctx.globalAlpha=perfect?1:.32+approach*.55;
+ ctx.strokeStyle=perfect?'#ffe18b':'#b4edff';
+ ctx.lineWidth=perfect?2.8:1.6;
+ if(!reduced){ctx.shadowColor=perfect?'#ffbf47':'#8de3ff';ctx.shadowBlur=perfect?10:4;}
+ for(let i=0;i<4;i++){
+  const a=i*Math.PI/2+Math.PI/10;
+  ctx.beginPath();ctx.arc(x,y,r,a,a+Math.PI*.30);ctx.stroke();
+ }
+ if(perfect){
+  ctx.shadowBlur=0;
+  ctx.globalAlpha=reduced?.72:Math.max(.12,.70*(1-phase));
+  ctx.strokeStyle='#fff5d1';ctx.lineWidth=1.25;
+  ctx.beginPath();ctx.arc(x,y,r+(reduced?5:4+phase*14),0,Math.PI*2);ctx.stroke();
+  if(ctx.fillText){
+   ctx.globalAlpha=1;ctx.fillStyle='#fff3ce';ctx.font='900 12px system-ui, sans-serif';ctx.textAlign='center';
+   if(ctx.strokeText){ctx.lineWidth=3;ctx.strokeStyle='#13283a';ctx.strokeText('¡AHORA!',x,y-r-10);}
+   ctx.fillText('¡AHORA!',x,y-r-10);
+  }
+ }
+ ctx.restore();return true;
 }
