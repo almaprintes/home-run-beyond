@@ -145,7 +145,11 @@ export function cosmeticItem(category,id){
 // Never grant bonuses for inventory alone, or for an unowned equipped ID.
 export function equipmentBonuses(save){
  const active=(category,owned,id)=>Array.isArray(owned)&&owned.includes(id)?(cosmeticItem(category,id)?.bonus||0)/100:0;
- return {power:active('bat',save?.owned,save?.equipped),precision:active('outfit',save?.ownedOutfits,save?.equippedOutfit),coins:save?.equippedBall==='tuerca'?0:active('ball',save?.ownedBalls,save?.equippedBall)};
+ const pack=activeEquipmentPack(save);
+ const bonuses={power:active('bat',save?.owned,save?.equipped),precision:active('outfit',save?.ownedOutfits,save?.equippedOutfit),coins:save?.equippedBall==='tuerca'?0:active('ball',save?.ownedBalls,save?.equippedBall)};
+ if(pack?.scope==='precision')bonuses.precision+=pack.bonus;
+ if(pack?.scope==='power')bonuses.packPower=pack.bonus;
+ return bonuses;
 }
 
 export const EQUIPMENT_PACKS=Object.freeze([
@@ -153,11 +157,33 @@ export const EQUIPMENT_PACKS=Object.freeze([
  {id:'hockey',name:'Hockey',icon:'🏒',outfit:'hockey_hielo',bat:'hockey',ball:'disco_hockey',bonus:.10},
  {id:'chef',name:'Chef',icon:'👨‍🍳',outfit:'chef',bat:'sarten',ball:'donut',bonus:.10},
  {id:'plumber',name:'Fontanero',icon:'🔧',outfit:'fontanero',bat:'llave',ball:'tuerca',bonus:.12,scope:'urban'},
- {id:'space',name:'Astronauta',icon:'🚀',outfit:'astronauta',bat:'nova',ball:'tierra',bonus:.10}
+ {id:'space',name:'Astronauta',icon:'🚀',outfit:'astronauta',bat:'nova',ball:'tierra',bonus:.10},
+ {id:'golf',name:'Golfista',icon:'⛳',outfit:'golfista',bat:'carbono',ball:'golf',bonus:.20,scope:'aim'},
+ {id:'ninja',name:'Ninja',icon:'🥷',outfit:'ninja',bat:'espuma',ball:'negra',bonus:.05,scope:'precision'},
+ {id:'robot',name:'Robótico',icon:'🤖',outfit:'robot',bat:'titanio',ball:'tuerca',bonus:.05,scope:'power'},
+ {id:'fisher',name:'Pescador',icon:'🎣',outfit:'pescador',bat:'trucha',ball:'playa',bonus:.50,scope:'gull'},
+ {id:'gold',name:'Campeón dorado',icon:'🏆',outfit:'gold',bat:'gold',ball:'dorada',bonus:.20,scope:'record'},
+ {id:'fire',name:'Bombero',icon:'🚒',outfit:'bombero',bat:'fuego',ball:'sol',bonus:.25,scope:'water'}
 ].map(Object.freeze));
 export function packPieces(pack,save){
  return [['outfit',pack.outfit,'ownedOutfits','equippedOutfit'],['bat',pack.bat,'owned','equipped'],['ball',pack.ball,'ownedBalls','equippedBall']].map(([category,id,inventory,equipped])=>({category,id,owned:Array.isArray(save?.[inventory])&&save[inventory].includes(id),equipped:save?.[equipped]===id}));
 }
 export function activeEquipmentPack(save){
- return EQUIPMENT_PACKS.find(p=>packPieces(p,save).every(x=>x.owned&&x.equipped))||null;
+ return EQUIPMENT_PACKS.find(p=>p.outfit===save?.equippedOutfit&&p.bat===save?.equipped&&p.ball===save?.equippedBall&&Array.isArray(save.ownedOutfits)&&save.ownedOutfits.includes(p.outfit)&&Array.isArray(save.owned)&&save.owned.includes(p.bat)&&Array.isArray(save.ownedBalls)&&save.ownedBalls.includes(p.ball))||null;
+}
+
+// Pack bonuses are independent of individual item rarity and only active on complete sets.
+export function packAimFactor(save){const p=activeEquipmentPack(save);return p?.scope==='aim'?1+p.bonus:1;}
+export function packBonusLabel(pack){
+ const pct=Math.round(pack.bonus*100);
+ switch(pack.scope){
+  case 'urban':return '+'+pct+'% MONEDAS POR IMPACTOS URBANOS';
+  case 'aim':return '+'+pct+'% TIEMPO DEL CICLO DE BRÚJULA';
+  case 'precision':return '+'+pct+' PUNTOS PORCENTUALES DE PRECISIÓN';
+  case 'power':return '+'+pct+'% VELOCIDAD DE SALIDA EXTRA';
+  case 'gull':return '+'+pct+'% PREMIO POR GAVIOTA';
+  case 'record':return '+'+pct+'% MONEDAS DE DISTANCIA AL BATIR RÉCORD';
+  case 'water':return '+'+pct+'% MONEDAS DE DISTANCIA AL TOCAR AGUA';
+  default:return '+'+pct+'% MONEDAS POR BATAZO';
+ }
 }
