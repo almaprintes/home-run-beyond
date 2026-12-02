@@ -32,7 +32,7 @@ test('approach, pickup and delivery occur in order, and reward is credited once 
  assert.equal(save.completedTunnels.includes(p.id),true);assert.equal(settleShot(save,0,{tunnels:[p.id]}).coins,0);
 });
 
-test('real finishShot defers reward and cinematic until the squirrel reaches the tunnel',()=>{
+test('real finishShot presents result immediately after squirrel delivery without orbit',()=>{
  const oldDocument=globalThis.document,oldRandom=Math.random,els=new Map();
  globalThis.document={getElementById(id){if(!els.has(id))els.set(id,{hidden:true,textContent:'',classList:{add(){},remove(){}}});return els.get(id)}};
  Math.random=()=>0;
@@ -40,13 +40,18 @@ test('real finishShot defers reward and cinematic until the squirrel reaches the
   const b={...sample(),z:669};b.y=groundAt(b.x,b.z).y+1.45;b.maxZ=710;b.hitGulls=new Set(['gull1','gull2']);b.hitCars=new Set(['car1']);b.encounters={gull:true};
   const g=Object.create(BaseballGame.prototype),save=initialSave();
   Object.assign(g,{state:'flight',save,ball:b,brokenWindows:new Set(['glass1','glass2']),camera:[b.x-15,18,b.z-20],target:[b.x,2,b.z],pendingShot:{quality:'good'},clearTransientToast(){},clearEncounterReward(){},renderEncounterRewards(){},showDiscoveries(){},drawUI(){},toast(){},audio:{cash(){},record(){}},persist(){this.writes=(this.writes||0)+1}});
-  g.finishShot();assert.equal(g.state,'squirrel');assert.equal(save.shots,0);assert.equal(save.completedTunnels.length,0);
+  let presented=0,deliveredReward;
+  g.presentShotResult=function(){presented++;deliveredReward=this.pendingResult.reward;return BaseballGame.prototype.presentShotResult.call(this);};
+  assert.equal(save.cinematicCamera,true);
+  g.finishShot();assert.equal(g.state,'squirrel');assert.equal(save.shots,0);assert.equal(save.completedTunnels.length,0);assert.equal(presented,0);
   assert.ok(!g.shotOrbit);const p=b.squirrelPlan;
-  g.advanceTunnelSquirrel(p.total/2);assert.equal(save.shots,0);
-  g.advanceTunnelSquirrel(p.total);assert.equal(g.state,'orbit');assert.equal(save.shots,1);assert.equal(g.writes,1);
-  assert.equal(g.pendingResult.reward.tunnelCoins,2500);assert.equal(g.pendingResult.reward.meters,669);
-  assert.equal(g.pendingResult.reward.gullCount,2);assert.equal(g.pendingResult.reward.carCount,1);assert.equal(g.pendingResult.reward.glassCount,2);assert.equal(save.best,669);assert.equal(save.totalMeters,669);
-  g.completeShotOrbit();assert.equal(g.state,'rest');assert.equal(save.shots,1);assert.equal(g.writes,1);
+  g.advanceTunnelSquirrel(p.total/2);assert.equal(save.shots,0);assert.equal(presented,0);
+  g.advanceTunnelSquirrel(p.total);assert.equal(g.state,'rest');assert.equal(save.shots,1);assert.equal(g.writes,1);assert.equal(presented,1);
+  assert.ok(!g.shotOrbit);assert.equal(g.pendingResult,null);assert.equal(els.get('result').hidden,false);assert.equal(els.get('orbit-skip').hidden,true);
+  assert.match(els.get('reward-note').textContent,/ARDILLA CONSIGUIÓ EL TÚNEL/);
+  assert.equal(deliveredReward.tunnelCoins,2500);assert.equal(deliveredReward.meters,669);
+  assert.equal(deliveredReward.gullCount,2);assert.equal(deliveredReward.carCount,1);assert.equal(deliveredReward.glassCount,2);assert.equal(save.best,669);assert.equal(save.totalMeters,669);
+  g.completeShotOrbit();g.advanceTunnelSquirrel(1);g.finishShot();assert.equal(g.state,'rest');assert.equal(save.shots,1);assert.equal(g.writes,1);assert.equal(presented,1);
  }finally{Math.random=oldRandom;if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;}
 });
 
