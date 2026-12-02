@@ -17,8 +17,8 @@ test('champion has the reference silhouette, closed front/back geometry and an a
 });
 test('river has variable banks and matching physical and drawn water surfaces',()=>{
  assert.equal(RIVER_END-RIVER_START,226);assert.equal(RIVER_HALF_WIDTH*2,600);
- for(const x of [WORLD_CENTER_X-276,WORLD_CENTER_X,WORLD_CENTER_X+276]){const [a,b]=riverBanks(x);assert.equal(groundAt(x,(a+b)/2).type,'water');assert.equal(riverAt(a-1,x),false);assert.equal(riverAt(b+1,x),false);}
- assert.equal(riverAt(RIVER_END+1),false);assert.equal(riverAt(RIVER_START-1),false);assert.equal(riverAt(RIVER_CENTER,WORLD_CENTER_X+281),true);
+ for(const x of [WORLD_CENTER_X-276,WORLD_CENTER_X-100,WORLD_CENTER_X+50]){const [a,b]=riverBanks(x);assert.equal(groundAt(x,(a+b)/2).type,'water');assert.equal(riverAt(a-1,x),false);assert.equal(riverAt(b+1,x),false);}
+ assert.equal(riverAt(RIVER_END+1,WORLD_CENTER_X-100),false);assert.equal(riverAt(RIVER_START-1),false);assert.equal(riverAt(RIVER_CENTER,WORLD_CENTER_X+281),false);
  const calls=[],r={field(){},box(){},add(...a){calls.push(a)},ball(){},pole(){},cone(){},setLayer(){},setMaterial(){}};
  drawTerrain(r,RIVER_CENTER,0,60,0,null);
  assert.equal(calls.filter(a=>a[0]==='riverWater'&&a[11]==='water').length,1);

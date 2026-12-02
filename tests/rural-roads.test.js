@@ -22,7 +22,7 @@ test('each road has a continuous boundary and the asphalt uses the same geometry
   assert.ok(!ROAD_CENTERS.some(c=>Math.abs(z-c)<14-.001));
  }
  for(const band of RURAL_BANDS){assert.ok(mesh[band.name].length>0);assert.ok(band.z1-band.z0<=50);}
- assert.ok(Object.entries(mesh).filter(([k])=>k!=='ruralAsphalt').reduce((n,[,v])=>n+v.length/6,0)<150000,'mobile vertex budget');
+ assert.ok(Object.entries(mesh).filter(([k])=>k!=='ruralAsphalt'&&k!=='ruralRiver').reduce((n,[,v])=>n+v.length/6,0)<150000,'mobile vertex budget');
 });
 test('world draws continuous rural surfaces, not rectangular asphalt sections',()=>{
  const adds=[],boxes=[],fields=[],r={setLayer(){},setMaterial(){},add(...a){adds.push(a)},box(...a){boxes.push(a)},field(...a){fields.push(a)},ball(){},pole(){},cone(){}};

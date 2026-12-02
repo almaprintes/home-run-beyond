@@ -1,8 +1,8 @@
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.158';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.159';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.158';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.158';
-import {lerp} from './engine.js?v=0.77.158';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.159';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.159';
+import {lerp} from './engine.js?v=0.77.159';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
@@ -39,7 +39,7 @@ export function drawLandscapeTree(r,x,z,h=7,seed=1,detail=false){
 }
 function tree(r,x,z,h=7,seed=1){drawLandscapeTree(r,x,z,h,seed,false);}
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverIslandBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.158';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.159';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -206,6 +206,8 @@ export function groundAt(x,z){
  if(fountainWaterAt(x,z))return {y:FOUNTAIN.waterY,type:'water'};
  if(riverAt(z,x))return {y:RIVER_WATER_Y,type:'water'};
  if(valleyCreekAt(x,z))return {y:CREEK_Y,type:'water'};
+ // The existing transverse road crosses the river on its flat deck.
+ if(!roadAt(z)&&ruralBranchAt(x,z))return {y:RIVER_WATER_Y,type:'water'};
  if(roadAt(z)||ruralLaneAt(x,z))return {y:0,type:'road'};
  return {y:worldHeight(x,z),type:pavedGroundAt(x,z)?'paving':biomeAt(z).ground};
 }
@@ -213,13 +215,13 @@ export function groundAt(x,z){
 export function freezeWaterAt(ball){
  const {x,z}=ball,ground=groundAt(x,z);
  if(ground.type!=='water')return false;
- const fountain=fountainWaterAt(x,z),river=riverAt(z,x),creek=valleyCreekAt(x,z);
+ const fountain=fountainWaterAt(x,z),river=riverAt(z,x)||ruralBranchAt(x,z),creek=valleyCreekAt(x,z);
  const id=fountain?'fountain':river?'river':creek?'valley-creek':null;
  if(!id)return false;
  const areas=ball.iceAreas??=new Set(),first=!areas.has(id);areas.add(id);
  const tiles=ball.iceTiles??=new Map(),cell=6,radius=21;
  // Keep tiles flat at the local waterline; clip rectangular bodies precisely.
- const bounds=fountain?[FOUNTAIN.x-10*FOUNTAIN_SCALE,FOUNTAIN.x+10*FOUNTAIN_SCALE,FOUNTAIN.z-8*FOUNTAIN_SCALE,FOUNTAIN.z+8*FOUNTAIN_SCALE]:river?[WORLD_CENTER_X-RIVER_HALF_WIDTH,WORLD_CENTER_X+RIVER_HALF_WIDTH,RIVER_START,RIVER_END]:[-300,300,CREEK_START,CREEK_END];
+ const bounds=fountain?[FOUNTAIN.x-10*FOUNTAIN_SCALE,FOUNTAIN.x+10*FOUNTAIN_SCALE,FOUNTAIN.z-8*FOUNTAIN_SCALE,FOUNTAIN.z+8*FOUNTAIN_SCALE]:river?[WORLD_CENTER_X-RIVER_HALF_WIDTH,WORLD_CENTER_X+RIVER_HALF_WIDTH,RIVER_START,BRANCH_END_B]:[-300,300,CREEK_START,CREEK_END];
  const ix=Math.floor(x/cell),iz=Math.floor(z/cell);
  const centerKey=id+':'+ix+':'+iz;
  if(tiles.has(centerKey)&&!first)return false;
@@ -228,7 +230,7 @@ export function freezeWaterAt(ball){
   if(b<=a||d<=c)continue;
   const tx=(a+b)/2,tz=(c+d)/2;
   if(Math.hypot(tx-x,tz-z)>radius)continue;
-  if(river&&![[a,c],[a,d],[b,c],[b,d]].every(([u,v])=>riverAt(v,u)))continue;
+  if(river&&![[a,c],[a,d],[b,c],[b,d]].every(([u,v])=>riverAt(v,u)||(!roadAt(v)&&ruralBranchAt(u,v))))continue;
   if(creek&&![[a,c],[a,d],[b,c],[b,d]].every(([u,v])=>valleyCreekAt(u,v)))continue;
   const key=id+':'+i+':'+j;
   if(!tiles.has(key))tiles.set(key,{x:tx,z:tz,y:groundAt(tx,tz).y,w:b-a,d:d-c,seed:i*73+j*129});
@@ -926,6 +928,7 @@ function addRuralLandmark(x,z,kind){
     z+d/2>RIVER_START&&z-d/2<RIVER_END||
     ROAD_CENTERS.some(c=>Math.abs(c-z)<14+d/2+6)||
     RURAL_LANES.some(l=>z+d/2+5>l.z0&&z-d/2-5<l.z1&&Math.abs(x-l.x)<(l.w+w)/2+5)||
+    ruralBranchOverlaps(x-w/2,x+w/2,z-d/2,z+d/2,8)||
     ruralLandmarks.some(p=>ruralOverlaps(p,x,z,w,d,14)))return false;
  for(const dx of [-w/2,0,w/2])for(const dz of [-d/2,0,d/2])
   if(formerWetSite(x+dx,z+dz)||valleyCreekAt(x+dx,z+dz))return false;
@@ -965,6 +968,7 @@ for(const p of FORMER_WET_SITES){
  for(const {x,z,cost} of candidates){
   if(Math.abs(x-WORLD_CENTER_X)+w/2>WORLD_HALF_WIDTH-12||z-d/2<2000||z+d/2>3600||
     ruralRoadOverlaps(x-w/2,x+w/2,z-d/2,z+d/2,8)||
+    ruralBranchOverlaps(x-w/2,x+w/2,z-d/2,z+d/2,6)||
     ROAD_CENTERS.some(c=>Math.abs(c-z)<14+d/2+8)||
     ruralLandmarks.some(q=>ruralOverlaps(q,x,z,w,d,12))||
     drySites.some(q=>ruralOverlaps(q,x,z,w,d,12)))continue;
@@ -1025,7 +1029,7 @@ export function drawDryDecor(r,viewZ,viewX,detail){
  r.setMaterial?.('plain');
 }
 function ruralClearForTree(x,z){
- return !dryDecorAt(x,z)&&!ruralLandmarks.some(p=>ruralOverlaps(p,x,z,0,0,p.kind==='far-rural-mill'?24:12));
+ return !ruralBranchOverlaps(x,x,z,z,5)&&!dryDecorAt(x,z)&&!ruralLandmarks.some(p=>ruralOverlaps(p,x,z,0,0,p.kind==='far-rural-mill'?24:12));
 }
 const PORT_CONTAINER_COLORS=Object.freeze(['#527b89','#a54c3d','#bc9c53','#56786a','#798b99','#b46d42']);
 function containerTint(color,factor){
@@ -1117,7 +1121,7 @@ export function farSolidProps(j){
   }
   else if(['mountain','volcano','canyon'].includes(biome.id)){const height=12+rand(n,2)*15;p={x,y:h+height/2-.3,z,w:16+rand(n)*16,h:height,d:19,color:biome.id==='volcano'?'#444345':biome.id==='canyon'?'#bd7560':'#969b97',ry:rand(n,1),material:'concrete',kind:'far-rock'};}
   else if(['tundra','glacier'].includes(biome.id))p={x,y:h+4.5,z,w:13,h:9,d:14,color:biome.id==='glacier'?'#b6dfed':'#d1d9d7',ry:rand(n,1),material:'concrete',kind:'far-rock'};
-  if(!p||valleyCreekAt(p.x,p.z)||drySites.some(q=>ruralOverlaps(q,p.x,p.z,p.w,p.d,4))||ruralLandmarks.some(q=>ruralOverlaps(q,p.x,p.z,p.w,p.d,12))||RURAL_LANES.some(l=>p.z>=l.z0-20&&p.z<=l.z1+20&&Math.abs(p.x-l.x)<l.w/2+p.w/2+5))continue;
+  if(!p||valleyCreekAt(p.x,p.z)||ruralBranchOverlaps(p.x-p.w/2,p.x+p.w/2,p.z-p.d/2,p.z+p.d/2,5)||drySites.some(q=>ruralOverlaps(q,p.x,p.z,p.w,p.d,4))||ruralLandmarks.some(q=>ruralOverlaps(q,p.x,p.z,p.w,p.d,12))||RURAL_LANES.some(l=>p.z>=l.z0-20&&p.z<=l.z1+20&&Math.abs(p.x-l.x)<l.w/2+p.w/2+5))continue;
   const halfZ=Math.abs(Math.sin(p.ry))*p.w/2+Math.abs(Math.cos(p.ry))*p.d/2;
   if(p.z+halfZ>RIVER_START&&p.z-halfZ<RIVER_END||ROAD_CENTERS.some(r=>Math.abs(r-p.z)<14+halfZ))continue;
   out.push(p);
@@ -1253,6 +1257,7 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
  const coverage=terrainCoverage(viewZ,viewY);
  if(viewZ+coverage.ahead>=RURAL_START&&viewZ-coverage.behind<=RURAL_END){
   r.add('ruralAsphalt',0,0,0,1,1,1,'#364f5c',0,0,0,'asphalt');
+  if(viewZ-coverage.behind<=BRANCH_END_B)r.add('ruralRiver',0,0,0,1,1,1,'#3d9ab4',0,0,0,'water');
   for(const band of RURAL_BANDS)if(band.z1>=viewZ-coverage.behind&&band.z0<=viewZ+coverage.ahead)
    r.add(band.name,0,0,0,1,1,1,terrainBaseColor((band.z0+band.z1)/2),0,0,0,'grass');
  }
@@ -1318,7 +1323,8 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
    }
    if(chunk===Math.floor(RIVER_CENTER/200)){
     for(let i=0;i<4;i++){
-     const x=WORLD_CENTER_X-205+i*135+Math.sin(time*.32+i)*22,channels=riverChannels(x),[a,b]=channels.reduce((best,c)=>c[1]-c[0]>best[1]-best[0]?c:best),z=a+(b-a)*(.30+i*.12),dir=i%2?-1:1;
+     const x=WORLD_CENTER_X-250+i*82+Math.sin(time*.32+i)*16,channels=riverChannels(x);if(!channels.length)continue;
+     const [a,b]=channels[0],z=a+(b-a)*(.30+i*.12),dir=i%2?-1:1;
      r.setMaterial?.('plain');
      r.add('ball',x,.45,z,14,1.7,5.4,i%2?'#b85b48':'#e7e2cf');
      r.add('ball',x+dir*2,1.05,z,11,.45,4.5,'#f5e7c9');

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {riverValleyMeshes,riverValleyHeight,riverBanks,riverIslandBanks,riverChannels,RIVER_ISLAND_START,RIVER_ISLAND_END,riverAt,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y,RIVER_HALF_WIDTH,VALLEY_START,VALLEY_END} from '../src/river-valley.js';
+import {riverValleyMeshes,riverValleyHeight,riverBanks,riverChannels,RIVER_MOUTH_LEFT,RIVER_MOUTH_RIGHT,RIVER_TIP_X,riverAt,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y,RIVER_HALF_WIDTH,VALLEY_START,VALLEY_END} from '../src/river-valley.js';
+import {ruralBranchBounds,ruralBranchAt,ruralRoadMeshes,BRANCH_FORK,BRANCH_END_A,BRANCH_END_B} from '../src/rural-roads.js';
 import {groundAt,drawTerrain} from '../src/world.js';
 import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from '../src/biomes.js';
 
@@ -20,7 +21,7 @@ test('the river surface is level, but the surrounding valley has continuous roll
   const [a,b]=riverBanks(x);
   assert.ok(z>=a-.002&&z<=b+.002&&Math.abs(x-WORLD_CENTER_X)<=RIVER_HALF_WIDTH+.002);
  }
- for(const x of [-200,-100,0,100,200]){
+ for(const x of [-250,-200,-100,-60]){
   const [a,b]=riverBanks(x),mid=(a+b)/2;
   assert.equal(groundAt(x,mid).y,RIVER_WATER_Y);
   const z=b+(VALLEY_END-b)*.5;
@@ -30,37 +31,32 @@ test('the river surface is level, but the surrounding valley has continuous roll
   const slope=riverValleyGradient(x,b+(VALLEY_END-b)*.25);
   assert.ok(slope.z>0);
  }
- assert.ok(riverValleyObscuresPoint([0,2,1849],{x:0,y:1,z:1730}));
- assert.equal(riverValleyObscuresPoint([0,60,1849],{x:0,y:50,z:1730}),false);
+ assert.ok(riverValleyObscuresPoint([-200,2,1849],{x:-200,y:1,z:1730}));
+ assert.equal(riverValleyObscuresPoint([-200,60,1849],{x:-200,y:50,z:1730}),false);
 });
 
-test('river reaches both lateral walls, with no dry bypass and no gap in the water mesh',()=>{
+test('river turns into a longitudinal fork with dry passage on its right',()=>{
  assert.equal(RIVER_HALF_WIDTH,WORLD_HALF_WIDTH);
  const left=WORLD_CENTER_X-WORLD_HALF_WIDTH,right=WORLD_CENTER_X+WORLD_HALF_WIDTH;
  const water=riverValleyMeshes().riverWater;
  let min=Infinity,max=-Infinity;
  for(let i=0;i<water.length;i+=6){min=Math.min(min,water[i]);max=Math.max(max,water[i]);}
- assert.ok(Math.abs(min-left)<.001);assert.ok(Math.abs(max-right)<.001);
- for(const side of [-1,1])for(const offset of [0,.01,1.45,5,10,19.99,20,25]){
-  const x=WORLD_CENTER_X+side*(WORLD_HALF_WIDTH-offset),[a,b]=riverBanks(x);
-  for(const z of [a+.01,(a+b)/2,b-.01]){
-   assert.ok(riverAt(z,x));assert.equal(groundAt(x,z).type,'water');
-   assert.equal(riverValleyHeight(x,z),RIVER_WATER_Y);
-  }
-  assert.equal(riverAt(a-1,x),false);assert.equal(riverAt(b+1,x),false);
+ assert.ok(Math.abs(min-left)<.001);assert.ok(Math.abs(max-RIVER_TIP_X)<.001);assert.ok(max<right-150);
+ for(let z=1605;z<1850;z+=5)assert.equal(groundAt(right-20,z).type==='water',false);
+ const x=(RIVER_MOUTH_LEFT+RIVER_MOUTH_RIGHT)/2;
+ assert.ok(riverAt(1849.99,x)&&ruralBranchAt(x,1850));
+ assert.equal(groundAt(x,1865).type,'road');
+ assert.equal(riverValleyObscuresPoint([x,2,1849],{x,y:1,z:1730}),false,'the longitudinal opening has no crest across the mouth');
+ assert.equal(groundAt(x,1880).type,'water');
+ for(const z of [2000,2100,2300,2500,2700,2900,3000]){
+  const p=ruralBranchBounds(z);
+  for(const [a,b] of [[p[0],p[1]],[p[2],p[3]]])if(b-a>.01)assert.equal(groundAt((a+b)/2,z).type,'water');
+  if(p[2]>p[1]+1)assert.notEqual(groundAt((p[1]+p[2])/2,z).type,'water');
  }
- for(const x of [left-1,right+1])assert.equal(riverAt(1710,x),false);
-});
-
-test('the river splits around a raised island and both arms rejoin, with identical water physics and mesh',()=>{
- const mid=(RIVER_ISLAND_START+RIVER_ISLAND_END)/2;
- assert.equal(riverChannels(RIVER_ISLAND_START-8).length,1);assert.equal(riverChannels(RIVER_ISLAND_END+8).length,1);
- for(let x=RIVER_ISLAND_START+4;x<RIVER_ISLAND_END;x+=4){
-  const [lo,hi]=riverIslandBanks(x),channels=riverChannels(x);assert.equal(channels.length,2);
-  for(const [a,b] of channels){assert.ok(b-a>8);const z=(a+b)/2;assert.equal(groundAt(x,z).type,'water');assert.equal(riverValleyHeight(x,z),0);}
-  assert.equal(riverAt((lo+hi)/2,x),false);assert.equal(groundAt(x,(lo+hi)/2).type,'grass');assert.ok(riverValleyHeight(x,(lo+hi)/2)>0);
- }
- const [lo,hi]=riverIslandBanks(mid);assert.ok(hi-lo>25);assert.ok(riverValleyHeight(mid,(lo+hi)/2)>7);
- const mesh=riverValleyMeshes().riverWater;
- for(let i=0;i<mesh.length;i+=18){const x=(mesh[i]+mesh[i+6]+mesh[i+12])/3,z=(mesh[i+2]+mesh[i+8]+mesh[i+14])/3;assert.ok(riverAt(z,x),'water triangle must not cover island');}
+ assert.ok(ruralBranchBounds(2500)[2]>ruralBranchBounds(2500)[1]+15);
+ assert.ok(ruralBranchBounds(2850)[0]===ruralBranchBounds(2850)[1]);
+ assert.ok(ruralBranchBounds(3000)[3]>ruralBranchBounds(3000)[2]);
+ assert.equal(ruralBranchAt(x,BRANCH_END_B+1),false);
+ const mesh=ruralRoadMeshes().ruralRiver;
+ for(let i=0;i<mesh.length;i+=18){const [a,b,c]=[0,6,12].map(j=>[mesh[i+j],mesh[i+j+2]]);const x=(a[0]+b[0]+c[0])/3,z=(a[1]+b[1]+c[1])/3;if(Math.abs((b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]))>1e-6)assert.equal(groundAt(x,z).type,'water');}
 });

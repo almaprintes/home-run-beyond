@@ -1,8 +1,8 @@
-import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.158';
-import {riverValleyMeshes} from './river-valley.js?v=0.77.158';
+import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.159';
+import {riverValleyMeshes} from './river-valley.js?v=0.77.159';
 import {championFigureMesh} from './champion-figure.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawMomentumArc} from './perfect-focus.js?v=0.77.158';
+import {drawMomentumArc} from './perfect-focus.js?v=0.77.159';
 import {pitcherPose} from './pitcher.js?v=0.77.88';
 // Motor 3D propio WebGL2: sin modelos, texturas, fuentes externas ni dependencias.
 const VERT=`#version 300 es
@@ -344,7 +344,7 @@ export class Renderer{
    const img=new Image();
    img.onload=()=>{originals.set(layer,img);remaining--;uploadMaterials();};
    img.onerror=()=>{remaining--;uploadMaterials();};
-   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.158';
+   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.159';
   }
   atlas.src='./assets/materials-atlas-v2.png?v=0.77.0';
  }
@@ -383,7 +383,7 @@ export class Renderer{
   }
   gl.uniform1i?.(this.uniforms.uChampionTexture,1);gl.uniform1f(this.uniforms.uChampionReady,this.championTexture?1:0);
   gl.activeTexture?.(gl.TEXTURE1);gl.bindTexture?.(gl.TEXTURE_2D,this.championTexture);gl.activeTexture?.(gl.TEXTURE0);
-  const order=['field',...RURAL_BANDS.map(b=>b.name),...HIGHLAND_BANDS.map(b=>b.name),'valleyCreek','ruralAsphalt','riverValley','riverShore','riverWater','box','monumentRing','championFigure','fountainBowl','glassShard','windowShard','hex','cone','ball','baseball','pole','carBody_hatch','carBody_sedan','carBody_suv','carBody_pickup','carGlass_hatch','carGlass_sedan','carGlass_suv','carGlass_pickup','carRoof_hatch','carRoof_sedan','carRoof_suv','carRoof_pickup','carTire','carRim','carArch'];
+  const order=['field',...RURAL_BANDS.map(b=>b.name),...HIGHLAND_BANDS.map(b=>b.name),'valleyCreek','ruralRiver','ruralAsphalt','riverValley','riverShore','riverWater','box','monumentRing','championFigure','fountainBowl','glassShard','windowShard','hex','cone','ball','baseball','pole','carBody_hatch','carBody_sedan','carBody_suv','carBody_pickup','carGlass_hatch','carGlass_sedan','carGlass_suv','carGlass_pickup','carRoof_hatch','carRoof_sedan','carRoof_suv','carRoof_pickup','carTire','carRim','carArch'];
   const draw=(layer)=>{
    for(const name of order){
     const m=this.meshes[name],data=m[layer];

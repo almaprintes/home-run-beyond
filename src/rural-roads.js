@@ -1,4 +1,5 @@
 import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
+import {RIVER_MOUTH_LEFT,RIVER_MOUTH_RIGHT} from './river-valley.js?v=0.77.159';
 import {ROAD_CENTERS} from './traffic.js?v=0.77.88';
 export const RURAL_START=1850,RURAL_END=3210,RURAL_STEP=2,SHOULDER=8;
 function rawBounds(z,i){
@@ -28,10 +29,43 @@ export function ruralHillHeight(x,z){
  const hills=mound(x,z,-65,2030,95,105,19)+mound(x,z,76,2300,85,110,28)+mound(x,z,-82,2595,105,125,23)+mound(x,z,48,2820,104,115,31)+mound(x,z,-45,3060,85,95,15);
  return (Math.max(0,a*4)+hills)*smooth((RURAL_END-z)/70);
 }
+// A longitudinal river with two separate tapered headwaters, between the
+// existing roads. Its banks are sampled on the same 2m rows as the mesh.
+export const BRANCH_FORK=2220,BRANCH_END_A=2780,BRANCH_END_B=3070;
+function rawBranches(z){
+ const t=z-RURAL_START,f=smooth((z-BRANCH_FORK)/180),aFade=1-smooth((z-BRANCH_END_A+100)/100),bFade=1-smooth((z-BRANCH_END_B+130)/130);
+ const center=(RIVER_MOUTH_LEFT+RIVER_MOUTH_RIGHT)/2+17*Math.sin(t*.008)-35*f;
+ const half=(24-9*f+3*Math.sin(t*.012))*aFade;
+ const a=center-half,b=center+half;
+ const c=b+f*(24+5*Math.sin(t*.009));
+ const d=c+f*(24+5*Math.sin(t*.011))*bFade;
+ return [a,b,c,d];
+}
+export function ruralBranchBounds(z){
+ if(z<RURAL_START||z>RURAL_END)return null;
+ const a=RURAL_START+Math.floor((z-RURAL_START)/RURAL_STEP)*RURAL_STEP,b=Math.min(RURAL_END,a+RURAL_STEP),u=b===a?0:(z-a)/(b-a);
+ const p=rawBranches(a),q=rawBranches(b);
+ return p.map((v,i)=>v+(q[i]-v)*u);
+}
+export function ruralBranchAt(x,z){
+ const p=ruralBranchBounds(z);
+ return !!p&&((x>p[0]&&x<p[1])||(x>p[2]&&x<p[3]));
+}
+export function ruralBranchOverlaps(x0,x1,z0,z1,pad=0){
+ if(z1<RURAL_START||z0>BRANCH_END_B)return false;
+ const a=Math.max(RURAL_START,z0-pad),b=Math.min(BRANCH_END_B,z1+pad);
+ for(let z=a;z<=b+RURAL_STEP;z+=RURAL_STEP){
+  const p=ruralBranchBounds(Math.min(z,b));if(!p)continue;
+  for(const [l,r] of [[p[0],p[1]],[p[2],p[3]]])if(r-l>1e-8&&x0<r+pad&&x1>l-pad)return true;
+ }
+ return false;
+}
 export function ruralHeight(x,z){
  let d=Infinity;
  for(let i=0;i<2;i++){const [a,b]=ruralLaneBounds(z,i);d=Math.min(d,Math.max(a-x,x-b,0));}
  for(const c of ROAD_CENTERS)d=Math.min(d,Math.max(0,Math.abs(z-c)-16));
+ const p=ruralBranchBounds(z);
+ if(p)for(const [a,b] of [[p[0],p[1]],[p[2],p[3]]])if(b-a>1e-8)d=Math.min(d,Math.max(a-x,x-b,0)*SHOULDER/14);
  const t=Math.min(1,d/SHOULDER),edge=Math.min(1,Math.max(0,(z-RURAL_START)/8));
  return ruralHillHeight(x,z)*t*t*(3-2*t)*edge;
 }
@@ -51,13 +85,14 @@ function tri(out,a,b,c){
 function quad(out,a,b,c,d){tri(out,a,c,b);tri(out,a,d,c);}
 function crossSection(z){
  const [a,b]=ruralLaneBounds(z,0),[c,d]=ruralLaneBounds(z,1);
- return [WORLD_CENTER_X-WORLD_HALF_WIDTH,a-SHOULDER,a,b,b+SHOULDER,c-SHOULDER,c,d,d+SHOULDER,WORLD_CENTER_X+WORLD_HALF_WIDTH];
+ const [l,m,n,o]=ruralBranchBounds(z);
+ return [WORLD_CENTER_X-WORLD_HALF_WIDTH,a-SHOULDER,a,b,b+SHOULDER,l,m,n,o,c-SHOULDER,c,d,d+SHOULDER,WORLD_CENTER_X+WORLD_HALF_WIDTH];
 }
-const roadIntervals=new Set([2,6]);
+const roadIntervals=new Set([2,10]);
 // Fixed subdivisions keep adjacent rows watertight and limit vertex work on mobile.
-const crossColumns=[6,2,1,2,12,2,1,2,6];
+const crossColumns=[6,2,1,2,3,2,2,2,3,2,1,2,6];
 export function ruralRoadMeshes(){
- const meshes={},asphalt=[];
+ const meshes={},asphalt=[],water=[];
  for(const band of RURAL_BANDS){
   const grass=[],cuts=[band.z0,band.z1];
   for(let z=band.z0+RURAL_STEP;z<band.z1;z+=RURAL_STEP)cuts.push(z);
@@ -67,6 +102,7 @@ export function ruralRoadMeshes(){
    const z0=zs[i-1],z1=zs[i],mid=(z0+z1)/2;
    if(ROAD_CENTERS.some(c=>Math.abs(mid-c)<14))continue;
    const a=crossSection(z0),b=crossSection(z1);
+   for(const j of [5,7])if(a[j+1]-a[j]>1e-8||b[j+1]-b[j]>1e-8)quad(water,[a[j],0,z0],[a[j+1],0,z0],[b[j+1],0,z1],[b[j],0,z1]);
    for(let j=0;j<a.length-1;j++){
     const road=roadIntervals.has(j),out=road?asphalt:grass;
     const cols=crossColumns[j];
@@ -79,7 +115,7 @@ export function ruralRoadMeshes(){
   }
   meshes[band.name]=new Float32Array(grass);
  }
- meshes.ruralAsphalt=new Float32Array(asphalt);
+ meshes.ruralAsphalt=new Float32Array(asphalt);meshes.ruralRiver=new Float32Array(water);
  return meshes;
 }
 
