@@ -8,16 +8,14 @@ function priceTotal(key,endingLevel){
  return spent;
 }
 
-test('el nuevo presupuesto permite financiar los tres niveles objetivo sin miles de millones',()=>{
- const power=priceTotal('power',1318),swing=priceTotal('swing',177),mult=priceTotal('multiplier',51);
- const sum=power+swing+mult;
- assert.ok(sum>20000000&&sum<30000000,'coste objetivo fuera de rango: '+sum);
- const old=(base,n)=>Math.floor(base*(1+.3*(n-1)+.04*(n-1)**2)/5)*5;
- let oldSpent=0;
- for(let i=1;i<1318;i++)oldSpent+=old(160,i);
- for(let i=1;i<177;i++)oldSpent+=old(180,i);
- for(let i=1;i<51;i++)oldSpent+=old(290,i);
- assert.ok(oldSpent>sum*100,'el descenso debe ser importante después del nivel 50');
+test('advanced power prices require multiple successful shots rather than several levels per shot',()=>{
+ for(const [power,meters] of [[246,9239],[333,12385]]){
+  const reward=coinRewardBreakdown(meters,{multiplier:51},.20).total;
+  assert.ok(upgradeCost(power,'power')>=3*reward);
+  assert.ok(upgradeCost(power,'power')<=5*reward);
+ }
+ assert.ok(priceTotal('power',1318)>200000000);
+ assert.ok(upgradeCost(333,'swing')<upgradeCost(333,'power'));
 });
 test('precios suben gradualmente, nunca retroceden con una curva reducida hasta 50',()=>{
  for(const [key,base,max] of [['power',160,1400],['swing',180,400],['multiplier',290,51]]){

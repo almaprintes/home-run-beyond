@@ -1,6 +1,6 @@
 import {TUNNEL_REWARD,sanitizeTunnels} from './tunnel-challenge.js?v=0.77.102';
-import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.171';
-import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.171';
+import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.172';
+import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.172';
 export const SAVE_KEY='hrb-v1-progress';
 export const MAX_LEVEL=10000;
 export const MULTIPLIER_MAX_LEVEL=51;
@@ -77,7 +77,7 @@ export function upgradeCost(level,key){
  const base=bases[key],n=clamp(level,1,MAX_LEVEL)-1;
  if(level<=50)return Math.floor(base*(1+.30*n+.02*n*n)/5)*5;
  const priceAt50=base*(1+.30*49+.02*49*49);
- const extra=120*(base/160)*Math.pow(level-50,.65);
+ const extra=key==='power'?70*Math.pow(level-50,1.32):120*(base/160)*Math.pow(level-50,.65);
  return Math.floor((priceAt50+extra)/5)*5;
 }
 export function upgrade(save,key){
@@ -95,15 +95,20 @@ export function claimBonus(save,key){
 // Swing improves the perfect contact window, with diminishing returns.
 // Tight early timing makes Swing a meaningful investment. High levels still
 // reward progression without exceeding the excellent timing band.
-export function swingPerfectHalfMs(level=1,control='momentum'){
- const n=clamp(Number(level)||1,1,MAX_LEVEL);
- return control==='classic'?Math.min(120,9+10.2*Math.log2(1+(n-1)/5)):Math.min(108,9+9*Math.log2(1+(n-1)/5));
+export function swingPerfectHalfMs(level=1,control='momentum',power=1){
+ const n=clamp(Number(level)||1,1,MAX_LEVEL),p=clamp(Number(power)||1,1,MAX_LEVEL);
+ const legacy=control==='classic'?Math.min(120,9+10.2*Math.log2(1+(n-1)/5)):Math.min(108,9+9*Math.log2(1+(n-1)/5));
+ // Preserve the familiar early game; at higher power both modes converge.
+ const blend=clamp((p-50)/100,0,1),base=legacy*(1-blend)+Math.min(108,9+9*Math.log2(1+(n-1)/5))*blend;
+ const deficit=Math.max(0,p-Math.max(50,2*n));
+ const pressure=1+Math.pow(deficit/165,1.05);
+ return Math.max(Math.min(base,9),base/pressure);
 }
-export function perfectHalfMs(level=1,precision=0,control='momentum'){
- return swingPerfectHalfMs(level,control)*(1+clamp(Number(precision)||0,0,.25));
+export function perfectHalfMs(level=1,precision=0,control='momentum',power=1){
+ return swingPerfectHalfMs(level,control,power)*(1+clamp(Number(precision)||0,0,.25));
 }
 export function timingQuality(deltaMs,options={}){
- const ms=Math.abs(deltaMs)/(1+Math.max(0,Math.min(.25,options?.precision||0))),perfect=swingPerfectHalfMs(options?.swingLevel,options?.control),excellent=132,good=280;
+ const ms=Math.abs(deltaMs)/(1+Math.max(0,Math.min(.25,options?.precision||0))),perfect=swingPerfectHalfMs(options?.swingLevel,options?.control,options?.power),excellent=132,good=280;
  if(ms<=perfect)return 'perfect';
  if(ms<=excellent)return 'excellent';
  if(ms<=good)return 'good';
@@ -115,18 +120,18 @@ export const qualityFactor={perfect:1.24,excellent:1.06,good:.87,weak:.61,miss:.
 export function batSpeedMs(){return 165}
 // El indicador y la calidad consultan exactamente el mismo reloj de contacto.
 export function pitchTimingDeltaMs(elapsed,duration){return (elapsed+batSpeedMs()/1000-.91*duration)*1000}
-export function pitchTimingGuide(elapsed,duration,precision=0,swingLevel=1,control='momentum'){
+export function pitchTimingGuide(elapsed,duration,precision=0,swingLevel=1,control='momentum',power=1){
  precision=clamp(precision||0,0,.25);
- const deltaMs=pitchTimingDeltaMs(elapsed,duration),quality=timingQuality(deltaMs,{precision,swingLevel,control});
- const center=.91*duration-batSpeedMs()/1000,half=perfectHalfMs(swingLevel,precision,control)/1000;
+ const deltaMs=pitchTimingDeltaMs(elapsed,duration),quality=timingQuality(deltaMs,{precision,swingLevel,control,power});
+ const center=.91*duration-batSpeedMs()/1000,half=perfectHalfMs(swingLevel,precision,control,power)/1000;
  return {deltaMs,quality,phase:quality==='perfect'?'perfect':deltaMs>0?'late':quality==='excellent'?'ready':'wait',progress:clamp(elapsed/duration,0,1),start:clamp((center-half)/duration,0,1),end:clamp((center+half)/duration,0,1)};
 }
 export function speedForSkills(levels){return 24+3.5*Math.pow(levels.power,.68)}
 export function calculateShot(levels,timingMs,bonuses={},control='momentum'){
  const ms=Number.isFinite(timingMs)?timingMs:999;
  const precision=Math.max(0,Math.min(.25,bonuses.precision||0));
- const swingLevel=levels.swing||1,perfect=swingPerfectHalfMs(swingLevel,control);
- const quality=timingQuality(ms,{precision,swingLevel,control}),factor=qualityFactor[quality],base=speedForSkills(levels)*(1+Math.max(0,Math.min(.10,bonuses.power||0)))*(1+clamp(Number(bonuses.packPower)||0,0,.05));
+ const swingLevel=levels.swing||1,perfect=swingPerfectHalfMs(swingLevel,control,levels.power);
+ const quality=timingQuality(ms,{precision,swingLevel,control,power:levels.power}),factor=qualityFactor[quality],base=speedForSkills(levels)*(1+Math.max(0,Math.min(.10,bonuses.power||0)))*(1+clamp(Number(bonuses.packPower)||0,0,.05));
  const bounds={perfect:[0,perfect],excellent:[perfect,132],good:[132,280],weak:[280,490],miss:[490,999]};
  const [lo,hi]=bounds[quality],error=clamp((Math.abs(ms)/(1+precision)-lo)/(hi-lo),0,1);
  const speed=base*factor*(1-.02*error*error);

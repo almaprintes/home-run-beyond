@@ -97,9 +97,9 @@ test('la curva reducida conserva el coste de entrada y suaviza niveles altos',()
  }
  assert.equal(upgradeCost(49,'power'),9835);
  assert.equal(upgradeCost(50,'power'),10195);
- assert.equal(upgradeCost(51,'power'),10315);
- assert.equal(upgradeCost(1318,'power'),22675);
- assert.ok(upgradeCost(1318,'power')<upgradeCost(130,'power')*2);
+ assert.equal(upgradeCost(51,'power'),10265);
+ assert.equal(upgradeCost(1318,'power'),883595);
+ assert.ok(upgradeCost(1318,'power')>upgradeCost(130,'power')*10);
 });
 
 test('Multiplicador deja de vender niveles al llegar a ×3, sin quitar progreso antiguo',()=>{

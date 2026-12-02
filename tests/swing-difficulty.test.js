@@ -13,11 +13,11 @@ test('early scoring window is narrow but the visible approach allows anticipatio
 });
 test('swing is a substantial investment: power does not widen the timing window',()=>{
  for(const level of [1,5,10,20,60,100,1000,10000]){
-  const half=swingPerfectHalfMs(level);
+  const half=swingPerfectHalfMs(level,'momentum',60);
   assert.ok(half>=9&&half<=108);
   if(level>1)assert.ok(half>=swingPerfectHalfMs(level-1));
-  assert.equal(timingQuality(half-.01,{swingLevel:level}),'perfect');
-  assert.notEqual(timingQuality(half+.01,{swingLevel:level}),'perfect');
+  assert.equal(timingQuality(half-.01,{swingLevel:level,power:60}),'perfect');
+  assert.notEqual(timingQuality(half+.01,{swingLevel:level,power:60}),'perfect');
   assert.equal(calculateShot({power:60,swing:level},half+.01).quality,'excellent');
  }
  assert.ok(swingPerfectHalfMs(60)>swingPerfectHalfMs(5)*2.5);
