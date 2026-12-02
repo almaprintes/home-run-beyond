@@ -92,8 +92,10 @@ test('todos los planos de suelo, río, carreteras y parcelas quedan dentro de 60
  }
 });
 test('las barreras laterales son visibles y su altura cambia paulatinamente',()=>{
- const calls=[],r={box(...a){calls.push(a)},setMaterial(){},pole(){},cone(){},ball(){}};
+ const calls=[],foliage=[],r={box(...a){calls.push(a)},setMaterial(){},pole(){},cone(){},ball(){},add(...a){foliage.push(a)}};
  drawSideBoundaries(r,8500,50);
+ assert.ok(foliage.some(a=>a[0]==='ball'),'new broadleaf trees must also render on boundaries');
+ assert.ok(foliage.flat().filter(v=>typeof v==='number').every(Number.isFinite));
  const walls=calls.filter(a=>a[4]>=25&&a[5]>=32&&a[3]>=15);
  assert.ok(walls.length>20);
  assert.ok(walls.some(a=>a[0]>WORLD_CENTER_X+290));
