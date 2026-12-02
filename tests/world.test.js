@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {rand,groundAt,roadAt,riverAt,areaAt,collideBuilding,drawWorld,buildingAt,traceBuildingCollision,wetAreaAt,drawBatter} from '../src/world.js';
+import {rand,groundAt,roadAt,riverAt,areaAt,collideBuilding,drawWorld,buildingAt,traceBuildingCollision,wetAreaAt,drawBatter,dryDecorSites,dryDecorAt,drawDryDecor,farSolidProps,traceFarSolidCollision,freezeWaterAt,ruralLaneAt} from '../src/world.js';
 import {BaseballGame} from '../src/game.js';
 const worldAPI=()=>({buildingAt,traceBuildingCollision,groundAt,wetAreaAt});
 import {lookAt,perspective,mul4} from '../src/engine.js';
@@ -98,18 +98,27 @@ test('tejado de goma disipa más energía que el tejado duro, sin finalizar por 
  assert.ok(game.ball.vy>8&&game.ball.vy<12,'La goma rebota, con menos energía que el tejado duro');
  assert.ok(game.ball.vz>10&&game.ball.vz<13,'La goma frena sin atrapar la pelota');
 });
-test('pantano y charco frenan casi en seco y se representan en el terreno',()=>{
- const {groundAt,wetAreaAt}=worldAPI();
- for(const [x,z,type] of [[15,2140,'swamp'],[-95,2520,'puddle']]){
-  assert.equal(wetAreaAt(x,z),type);
-  const ground=groundAt(x,z);assert.equal(ground.type,type);
-  const game=flightGame({x,y:ground.y+1.48,z,vx:0,vy:-12,vz:27});
-  game.simulateStep(1/60);
-  assert.ok(game.ball.vz<6,`el ${type} debería frenar casi toda la velocidad`);
-  assert.equal(game.state,'flight','Contacto con agua no debe finalizar de inmediato');
-  for(let k=0;k<65&&game.state==='flight';k++)game.simulateStep(1/60);
-  assert.equal(game.state,'rest','La bola debe terminar tras quedarse sin movimiento en agua');
+test('former wet sites are dry; four distinct decorations keep their ground and road clearance',()=>{
+ const sites=dryDecorSites();
+ assert.deepEqual(sites.map(p=>p.kind),['meadow','rockery','hay','garden']);
+ for(const [x,z] of [[15,2140],[-95,2520],[105,2970],[-26,3480]]){
+  assert.equal(wetAreaAt(x,z),null);assert.ok(['grass','road'].includes(groundAt(x,z).type));
+  assert.equal(freezeWaterAt({x,z}),false);
  }
+ for(const p of sites){
+  assert.equal(dryDecorAt(p.x,p.z),p);
+  for(let dx=-p.w/2;dx<=p.w/2;dx+=2)for(let dz=-p.d/2;dz<=p.d/2;dz+=2){
+   assert.equal(ruralLaneAt(p.x+dx,p.z+dz),false);assert.equal(roadAt(p.z+dz),false);
+  }
+  let count=0;drawDryDecor({setLayer(){},setMaterial(){},ball(){count++},add(){count++}},p.z,p.x,35);
+  if(p.kind==='meadow'||p.kind==='garden')assert.ok(count>=70);
+ }
+ const solids=sites.flatMap(p=>Array.from({length:5},(_,i)=>Math.floor(p.z/40)+i-2).flatMap(farSolidProps)).filter(p=>p.kind.startsWith('far-dry-'));
+ assert.ok(solids.some(p=>p.kind==='far-dry-rock'));assert.ok(solids.some(p=>p.kind==='far-dry-hay'));assert.ok(solids.some(p=>p.kind==='far-dry-crate'));
+ for(const p of solids)assert.ok(traceFarSolidCollision({x:p.x,y:p.y,z:p.z-8},{x:p.x,y:p.y,z:p.z}));
+ const meadow=sites[0],x=meadow.x,z=meadow.z,ground=groundAt(x,z);
+ const game=flightGame({x,y:ground.y+1.46,z,vx:0,vy:-12,vz:27});
+ game.simulateStep(1/120);assert.ok(!game.ball.waterState);assert.ok(game.ball.vz>6);assert.equal(game.ball.encounters?.swamp,true);
 });
 test('rebotes sucesivos en superficie sólida no terminan por contador de impactos',()=>{
  const b=findBuilding('solid');

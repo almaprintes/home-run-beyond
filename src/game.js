@@ -1,21 +1,21 @@
-import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.143';
+import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.144';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
-import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.143';
-import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.143';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.143';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,squirrelDiagnosticText} from './world.js?v=0.77.143';
+import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.144';
+import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem} from './cosmetic-catalog.js?v=0.77.144';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.144';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,squirrelDiagnosticText,dryDecorAt} from './world.js?v=0.77.144';
 import {traceSideBoundary,WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.88';
-import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.143';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.143';
+import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.144';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.144';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
 import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.88';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.143';
-import {bakedAssetUrl} from './baked-assets.js?v=0.77.143';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.143';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.144';
+import {bakedAssetUrl} from './baked-assets.js?v=0.77.144';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.144';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
-import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.143';
+import {advanceFocusTime,focusWindow,focusEnabled,focusSlowEnabled} from './perfect-focus.js?v=0.77.144';
 import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.88';
 import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.88';
 const el=id=>document.getElementById(id);
@@ -938,6 +938,8 @@ export class BaseballGame{
   let iceContact=false,slowSlopeContact=false,creepSettled=false,naturalSlopeContact=false;
   if(b.y<=ground.y+radius){
    b.y=ground.y+radius;
+   // Keep the legacy discovery flag obtainable through a visit to a dry rural site.
+   if(!(b.encounters?.swamp)&&dryDecorAt(b.x,b.z))(b.encounters??={}).swamp=true;
    iceContact=this.save?.equippedBall==='nieve'&&['water','swamp','puddle'].includes(ground.type);
    if(iceContact){
     const first=freezeWaterAt(b);

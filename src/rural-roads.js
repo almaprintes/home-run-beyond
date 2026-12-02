@@ -23,12 +23,10 @@ export const RURAL_LANES=Object.freeze(Array.from({length:2},(_,i)=>Array.from({
 })).flat());
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 const mound=(x,z,cx,cz,rx,rz,h)=>h*Math.exp(-(((x-cx)/rx)**2+((z-cz)/rz)**2));
-const wetBasins=[[15,2140,72,55],[-95,2520,34,22],[105,2970,45,30],[-26,3480,66,40]];
-function wetClearance(x,z){let t=1;for(const [cx,cz,rx,rz] of wetBasins)t=Math.min(t,smooth((Math.hypot((x-cx)/rx,(z-cz)/rz)-1)/.7));return t;}
 export function ruralHillHeight(x,z){
  const a=Math.sin(z*.004+x*.013)*.65+Math.sin(z*.015-x*.009)*.3;
  const hills=mound(x,z,-65,2030,95,105,19)+mound(x,z,76,2300,85,110,28)+mound(x,z,-82,2595,105,125,23)+mound(x,z,48,2820,104,115,31)+mound(x,z,-45,3060,85,95,15);
- return (Math.max(0,a*4)+hills)*wetClearance(x,z)*smooth((RURAL_END-z)/70);
+ return (Math.max(0,a*4)+hills)*smooth((RURAL_END-z)/70);
 }
 export function ruralHeight(x,z){
  let d=Infinity;
@@ -105,7 +103,7 @@ function highlandRaw(x,z){
  const creek=valleyCreekBounds(z);
  const clearance=creek?smooth((Math.max(creek[0]-x,x-creek[1],0)-23)/55):1;
  const fade=creek?smooth((z-CREEK_START)/55)*smooth((CREEK_END-z)/55):0;
- return (ridge+base)*edge*wetClearance(x,z)*(1-fade*(1-clearance));
+ return (ridge+base)*edge*(1-fade*(1-clearance));
 }
 export function highlandHeight(x,z){
  if(z<HIGHLAND_START||z>HIGHLAND_END)return 0;
