@@ -1,12 +1,13 @@
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.160';
+import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.161';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.161';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.160';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.160';
-import {lerp} from './engine.js?v=0.77.160';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.161';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.161';
+import {lerp} from './engine.js?v=0.77.161';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt} from './biomes.js?v=0.77.88';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt} from './biomes.js?v=0.77.88';
 // Mundo entero dibujado con primitivas low-poly, sin ningún asset externo.
 const PI=Math.PI,SHOULDER_CLEARANCE=8;
 export const rand=(a,b=0)=>{let n=Math.sin(a*127.1+b*311.7+26.63)*43758.5453;return n-Math.floor(n)};
@@ -39,7 +40,7 @@ export function drawLandscapeTree(r,x,z,h=7,seed=1,detail=false){
 }
 function tree(r,x,z,h=7,seed=1){drawLandscapeTree(r,x,z,h,seed,false);}
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.160';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.161';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -1247,10 +1248,10 @@ function drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree,time=0){
   }
  }
 }
-export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,brokenWindows=null,orbitView=null,completedTunnels=null){
+export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,brokenWindows=null,orbitView=null,completedTunnels=null,balloonSites=[]){
  const cam=[viewX,viewY,viewZ];
  const drawTree=(x,z,h,seed)=>{
-  if(!ruralClearForTree(x,z)||valleyCreekAt(x,z))return;
+  if(balloonSites.some(p=>Math.hypot(x-p.x,z-p.z)<BALLOON_RADIUS+6)||!ruralClearForTree(x,z)||valleyCreekAt(x,z))return;
   if(focusBall&&treeObscuresBall(cam,focusBall,x,z,h))r.setLayer?.('ghost');
   drawLandscapeTree(r,x,z,h,seed,Math.hypot(x-viewX,z-viewZ)<190&&viewY<130);r.setLayer?.('opaque');
  };
@@ -1672,22 +1673,59 @@ export function squirrelDiagnosticText(d){
  }
  r.setLayer?.('opaque');
 }
+let balloonSiteCache=null;
+export function balloonLaunchSites(){
+ if(balloonSiteCache)return balloonSiteCache;
+ const sites=[],compatible=['port','hills','valley','pines','desert','tundra'];
+ for(const biome of BIOMES.filter(b=>compatible.includes(b.id)))for(let i=0;i<3;i++){
+  const nominal=biome.start+(biome.end-biome.start)*(.20+.30*i);
+  let selected=null;
+  for(let dz=0;dz<=240&&!selected;dz+=20)for(const sign of [1,-1]){
+   const z=Math.round(nominal+sign*dz);if(z<biome.start+35||z>biome.end-35||ROAD_CENTERS.some(c=>Math.abs(c-z)<36))continue;
+   for(const x of [(-1)**i*75,-((-1)**i)*75,0,110,-110,205,-205,235,-235,45,-45]){
+    if(sites.some(s=>Math.hypot(x-s.x,z-s.z)<65)||ruralRoadOverlaps(x-21,x+21,z-21,z+21,3)||ruralBranchOverlaps(x-21,x+21,z-21,z+21,3)||drySites.some(q=>ruralOverlaps(q,x,z,42,42,5)))continue;
+    const g=groundAt(x,z);if(!['grass','sand','snow'].includes(g.type))continue;
+    let valid=true;
+    for(let k=0;k<16;k++){
+     const a=k*Math.PI/8,xx=x+Math.cos(a)*18,zz=z+Math.sin(a)*18,gg=groundAt(xx,zz);
+     if(gg.type!==g.type||Math.abs(gg.y-g.y)>2.0){valid=false;break;}
+    }
+    if(!valid)continue;
+    const props=[];for(let j=Math.floor((z-45)/40);j<=Math.floor((z+45)/40);j++)props.push(...farSolidProps(j));
+    if(props.some(q=>Math.abs(x-q.x)<22+Math.hypot(q.w,q.d)/2&&Math.abs(z-q.z)<22+Math.hypot(q.w,q.d)/2))continue;
+    selected={id:biome.id+'-'+i,biome:biome.id,x,y:g.y,z};break;
+   }
+   if(selected)break;
+  }
+  if(selected)sites.push(Object.freeze(selected));
+ }
+ balloonSiteCache=Object.freeze(sites);return balloonSiteCache;
+}
+export function drawBalloonZone(r,site){
+ const pts=balloonZonePoints(site,groundAt);
+ r.setLayer?.('opaque');r.setMaterial?.('plain');
+ for(let i=1;i<pts.length;i++){
+  const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,dy=b.y-a.y,run=Math.hypot(dx,dz);
+  r.box((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,.48,.10,Math.hypot(run,dy)+.05,'#ffb82e',Math.atan2(dx,dz),-Math.atan2(dy,run),0,'plain');
+ }
+}
 export function drawWorld(r,cam,game){
  const z=cam[2],x=cam[0];r.fogDistance=cam[1]>250?1300:540;r.begin();
  if(!game.worldStudio)sky(r,z,x,cam[1]);
  if(!game.worldStudio&&game.state!=='menu'&&!game.sprites?.images?.gull)drawGulls(r,cam,game);
- drawTerrain(r,z,x,game.worldStudio?200:cam[1],game.clock||0,(['flight','landing','rest'].includes(game.state)||game.state==='orbit')?game.ball:null,game.brokenWindows,!game.worldStudio&&game.ball&&!game.ball.tunnelEntry&&['orbit','rest'].includes(game.state)?{cam,ball:game.ball}:null,game.worldStudio?null:game.save?.completedTunnels||[]);
+ drawTerrain(r,z,x,game.worldStudio?200:cam[1],game.clock||0,(['flight','landing','rest'].includes(game.state)||game.state==='orbit')?game.ball:null,game.brokenWindows,!game.worldStudio&&game.ball&&!game.ball.tunnelEntry&&['orbit','rest'].includes(game.state)?{cam,ball:game.ball}:null,game.worldStudio?null:game.save?.completedTunnels||[],game.balloonSites||[]);
+ if(!game.worldStudio&&game.state!=='menu'&&!game.ball?.balloonUsed)for(const site of game.balloonSites||[])if(Math.abs(site.z-z)<650&&Math.abs(site.x-x)<420)drawBalloonZone(r,site);
  if(!game.worldStudio)drawFrozenWater(r,game.ball,cam);
  if(game.state==='squirrel'&&game.ball?.squirrelPlan&&!game.sprites?.images?.squirrel)drawTunnelSquirrel(r,tunnelSquirrelPose(game.ball.squirrelPlan));
  if(!game.worldStudio&&!game.save?.reducedEffects)game.impactFX?.drawGlassShards?.(r,cam);
  // Tráfico volumétrico: misma matriz, misma profundidad, 4 ruedas por coche.
  if(game.state!=='menu')drawProceduralTraffic(r,visibleRoadTraffic(z,game.clock||0,410),cam);if(z<460&&(game.worldStudio||cam[1]<340)){stadium(r);if(!game.worldStudio){if(game.state==='flight'&&game.launchView)drawActors(r,(game.pitchElapsed||0)/(game.pitchDuration||1.52),game.swing||0,game.batColor,!!game.spriteReady,true,game.ballStyleColor||'#fffefa',pitcherPose(game),!!(game.sprites?.images?.pitcher&&game.sprites?.ctx));
- else if(game.state!=='flight'&&game.state!=='landing'&&game.state!=='orbit'&&game.state!=='squirrel'&&!(game.state==='rest'&&game.ball))drawActors(r,(game.pitchElapsed||0)/(game.pitchDuration||1.52),game.swing||0,game.batColor,!!game.spriteReady,
+ else if(game.state!=='flight'&&game.state!=='landing'&&game.state!=='orbit'&&game.state!=='squirrel'&&game.state!=='balloon'&&!(game.state==='rest'&&game.ball))drawActors(r,(game.pitchElapsed||0)/(game.pitchDuration||1.52),game.swing||0,game.batColor,!!game.spriteReady,
   !!(game.sprites?.ballLoaded&&game.sprites?.ctx),game.ballStyleColor||'#fffefa',pitcherPose(game),!!(game.sprites?.images?.pitcher&&game.sprites?.ctx));
  else if(!(game.sprites?.images?.pitcher&&game.sprites?.ctx))drawPitcher(r,pitcherPose(game));}
  // El apuntado se dibuja en la brújula del HUD: no hay flechas en el estadio.
  }
- if(game.ball&&['flight','landing','rest'].includes(game.state)||game.ball&&['orbit','squirrel'].includes(game.state)){const b=game.ball;
+ if(game.ball&&['flight','landing','rest'].includes(game.state)||game.ball&&['orbit','squirrel','balloon'].includes(game.state)){const b=game.ball;
   if(!b.tunnelEntry&&!game.sprites?.ballLoaded&&!stadiumContainersObscurePoint(cam,b)&&!championStatueObscuresPoint(cam,b)&&!farSolidObscuresPoint(cam,b)&&!b.waterState?.submerged)drawBaseball(r,b.x,b.y,b.z,b.spin?.angle||0);
  }
 }

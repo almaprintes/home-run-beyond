@@ -1,8 +1,8 @@
-import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.160';
-import {riverValleyMeshes} from './river-valley.js?v=0.77.160';
+import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.161';
+import {riverValleyMeshes} from './river-valley.js?v=0.77.161';
 import {championFigureMesh} from './champion-figure.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawMomentumArc} from './perfect-focus.js?v=0.77.160';
+import {drawMomentumArc} from './perfect-focus.js?v=0.77.161';
 import {pitcherPose} from './pitcher.js?v=0.77.88';
 // Motor 3D propio WebGL2: sin modelos, texturas, fuentes externas ni dependencias.
 const VERT=`#version 300 es
@@ -344,7 +344,7 @@ export class Renderer{
    const img=new Image();
    img.onload=()=>{originals.set(layer,img);remaining--;uploadMaterials();};
    img.onerror=()=>{remaining--;uploadMaterials();};
-   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.160';
+   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.161';
   }
   atlas.src='./assets/materials-atlas-v2.png?v=0.77.0';
  }
@@ -435,7 +435,7 @@ export class CanvasRenderer{
  render(){this.resize();const c=this.ctx,w=this.w,h=this.h,g=this.game;
  const grad=c.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#70c9ee');grad.addColorStop(.47,'#b6e9e8');grad.addColorStop(1,'#f1dfa7');c.fillStyle=grad;c.fillRect(0,0,w,h);
  c.save();c.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<6;i++){let x=(i*107+w*.2)%w,y=h*(.18+(i%3)*.064);this.cloud(x,y,21+i%3*9)}
- const fly=g?.state==='flight'||g?.state==='rest';if(fly)this.flightScene(c,w,h,g);else this.stadiumScene(c,w,h,g);
+ const fly=g?.state==='flight'||g?.state==='rest'||g?.state==='balloon';if(fly)this.flightScene(c,w,h,g);else this.stadiumScene(c,w,h,g);
  c.restore();}
  cloud(x,y,s){let c=this.ctx;c.beginPath();c.ellipse(x,y,s*1.5,s*.33,0,0,Math.PI*2);c.ellipse(x-s*.6,y-s*.25,s*.7,s*.52,0,0,Math.PI*2);c.ellipse(x+s*.4,y-s*.3,s*.9,s*.68,0,0,Math.PI*2);c.fill()}
  poly(points,color){const c=this.ctx;c.fillStyle=color;c.beginPath();points.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.fill()}

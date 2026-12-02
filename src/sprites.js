@@ -1,17 +1,18 @@
+import {BALLOON_HEIGHT,balloonPose} from './balloon-event.js?v=0.77.161';
 import {shadeBowling} from './bowling-volume.js?v=0.77.109';
 import {shadeFootball} from './football-volume.js?v=0.77.104';
 import {shadePirateSkull,skullVisibleRadius,skullSupport} from './pirate-skull.js?v=0.77.105';
-import {ballShapeProfile} from './ball-shapes.js?v=0.77.160';
+import {ballShapeProfile} from './ball-shapes.js?v=0.77.161';
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
 import {pitchBallSpin,rotateQuaternion} from './ball-spin.js?v=0.77.88';
-import {drawMomentumArc} from './perfect-focus.js?v=0.77.160';
-import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.160';
+import {drawMomentumArc} from './perfect-focus.js?v=0.77.161';
+import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.161';
 import {GULL_ATLAS,GULL_CELL,visibleGulls,gullFrame} from './gulls.js?v=0.77.88';
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.160';
-import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes,tunnelSquirrelPose} from './world.js?v=0.77.160';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.161';
+import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes,tunnelSquirrelPose} from './world.js?v=0.77.161';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
-import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.160';
-import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.160';
+import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.161';
+import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.161';
 
 
 // Recortes 2.5D tomados de las tres láminas aprobadas. No hay re-render ni
@@ -26,7 +27,8 @@ export const BATTER_ASSETS=Object.freeze({
  trail:'./assets/swing-trail.webp',
  spark:'./assets/hit-spark.webp',
  gull:GULL_ATLAS,
- squirrel:'./assets/environment/squirrel-premium.webp?v=0.77.160'
+ squirrel:'./assets/environment/squirrel-premium.webp?v=0.77.161',
+ balloon:'./assets/environment/balloon-premium.webp?v=0.77.161'
 });
 
 // Six hand-registered, full-body renders from the approved personalized artwork.
@@ -912,6 +914,22 @@ export class BatterSprites{
   }
   return p.lift>0;
  }
+ drawPremiumBalloons(game,camera,target,width,height,zoom){
+  const art=this.images.balloon,ctx=this.ctx;if(!art||!camera||!target||game.state==='menu')return;
+  const plan=game.ball?.balloonPlan,poses=plan?[balloonPose(plan)]:game.ball?.balloonUsed?[]:game.balloonSites||[];
+  for(const p of poses){
+   if(Math.abs(p.z-camera[2])>800||Math.abs(p.x-camera[0])>450)continue;
+   const foot=projectToScreen(camera,target,[p.x,p.y,p.z],width,height,zoom),top=projectToScreen(camera,target,[p.x,p.y+BALLOON_HEIGHT,p.z],width,height,zoom);
+   if(!foot||!top)continue;
+   const h=Math.abs(top.y-foot.y),w=h*art.naturalWidth/art.naturalHeight;if(h<2||foot.x< -w||foot.x>width+w||foot.y< -h||top.y>height+h)continue;
+   if(farSolidObscuresPoint(camera,{x:p.x,y:p.y+BALLOON_HEIGHT*.5,z:p.z})||riverValleyObscuresPoint(camera,{x:p.x,y:p.y+BALLOON_HEIGHT*.5,z:p.z}))continue;
+   ctx.save();ctx.translate(foot.x,foot.y);ctx.rotate(p.sway||0);ctx.drawImage(art,-w*.5,-h,w,h);ctx.restore();
+   if(plan&&p.phase==='capture'&&!game.save?.reducedEffects&&ctx.arc){
+    const from=projectToScreen(camera,target,[game.ball.x,game.ball.y,game.ball.z],width,height,zoom),to=projectToScreen(camera,target,[p.x,p.y+3.1,p.z],width,height,zoom);
+    if(from&&to){ctx.save();ctx.fillStyle='#ffdc75';for(let i=0;i<9;i++){const u=(i/9+(game.clock||0)*1.8)%1;ctx.globalAlpha=(1-u)*.85;ctx.beginPath();ctx.arc(from.x+(to.x-from.x)*u+Math.sin(u*Math.PI*3)*4,from.y+(to.y-from.y)*u,1.4+2*u,0,Math.PI*2);ctx.fill();}ctx.restore();}
+   }
+  }
+ }
  draw(game,zoom=62){
   const ctx=this.ctx,dimensions=this.resize();
   if(!ctx||!dimensions)return;
@@ -933,6 +951,7 @@ export class BatterSprites{
     ctx.restore();
    }
   }
+  this.drawPremiumBalloons(game,camera,target,width,height,zoom);
   const squirrelHoldsBall=this.drawPremiumSquirrel(game,camera,target,width,height,zoom);
   // Draw behind the batter and the independent pitch/flight ball.
   const pitcherFrame=selectPitcherFrame(game),pitcherAtlas=this.images.pitcher;
@@ -1018,7 +1037,7 @@ export class BatterSprites{
     ctx.restore();
    }
   }
-  if(!squirrelHoldsBall&&this.ballLoaded&&game.ball&&['flight','landing','rest','orbit','squirrel'].includes(game.state)){
+  if(!squirrelHoldsBall&&this.ballLoaded&&game.ball&&['flight','landing','rest','orbit','squirrel','balloon'].includes(game.state)){
    const b=game.ball;
    if(b.tunnelEntry||b.waterState?.submerged)return;
    const p=projectToScreen(camera,target,[b.x,b.y,b.z],width,height,zoom);
@@ -1026,7 +1045,7 @@ export class BatterSprites{
     const edge=projectToScreen(camera,target,[b.x+1.45,b.y,b.z],width,height,zoom);
     const radiusPx=edge?Math.hypot(edge.x-p.x,edge.y-p.y):15;
     const size=ballSpriteDiameter(radiusPx,width);
-    const departureSize=game.state==='squirrel'?Math.max(12,Math.min(46,radiusPx*2)):game.launchView&&game.state==='flight'?Math.max(2,Math.min(36,radiusPx*2)):size;
+    const departureSize=['squirrel','balloon'].includes(game.state)?Math.max(12,Math.min(46,radiusPx*2)):game.launchView&&game.state==='flight'?Math.max(2,Math.min(36,radiusPx*2)):size;
     // The departure shot uses natural perspective, not the follow camera's
     // minimum cinematic size, so the ball visibly recedes from the batter.
 
