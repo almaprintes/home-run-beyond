@@ -111,7 +111,10 @@ test('carga GPU sube 12 capas y genera los mipmaps una sola vez',()=>{
   assert.match(calls.draw[0],/grass-original-v1\.png/);
   assert.match(calls.draw[5],/stone-original-v1\.png/);
   assert.match(calls.draw[7],/dirt-original-v1\.png/);
-  assert.ok(calls.draw.every((p,i)=>[0,5,7].includes(i)||p.includes('materials-atlas-v2.png')));
+  assert.match(calls.draw[2],/asphalt-original-v1\.png/);
+  assert.match(calls.draw[3],/roof-original-v1\.png/);
+  assert.match(calls.draw[4],/wood-original-v1\.png/);
+  assert.ok(calls.draw.every((p,i)=>[0,2,3,4,5,7].includes(i)||p.includes('materials-atlas-v2.png')));
   assert.equal(calls.mips,1);
   assert.equal(r.anisotropy,4);
  }finally{
@@ -141,9 +144,9 @@ test('original grass tile is an offline-cached 192px PNG',()=>{
  assert.match(shader,/base=vCol\*modulation/);
 });
 
-test('original dirt and stone textures are independently cached, 192px and small',()=>{
+test('original dirt, stone, asphalt, wood and roof textures are independently cached, 192px and small',()=>{
  const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8'),version=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
- for(const name of ['dirt','stone']){
+ for(const name of ['dirt','stone','asphalt','wood','roof']){
   const path='assets/environment/'+name+'-original-v1.png',png=readFileSync(new URL('../'+path,import.meta.url));
   assert.equal(png.subarray(1,4).toString('ascii'),'PNG');assert.equal(png.readUInt32BE(16),192);assert.equal(png.readUInt32BE(20),192);assert.ok(png.length<120000);
   assert.ok(sw.includes(path+'?v='+version));

@@ -127,3 +127,11 @@ test('diagnostic reports the actual single draw and persistent eligible attempt 
  save.squirrelMisses=9;assert.ok(tryTunnelSquirrel(b,save,()=>.99,report));assert.equal(d.reason,'found');assert.equal(d.attempt,10);assert.equal(save.squirrelMisses,0);
  assert.match(squirrelDiagnosticText(d),/¡ARDILLA!/);
 });
+
+test('temporary squirrel distance notice is absent from the game HUD',()=>{
+ for(const path of ['../index.html','../style.css','../src/game.js']){
+  const source=readFileSync(new URL(path,import.meta.url),'utf8');
+  assert.doesNotMatch(source,/squirrel-debug|squirrelDiagnosticAt/);
+ }
+ assert.equal(SQUIRREL_RADIUS,30);
+});
