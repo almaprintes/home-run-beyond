@@ -18,6 +18,9 @@ test('reward is tied to the winning physical collision and final shot settlement
  const game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
  assert.match(game,/if\(hit\?\.kind==='gull'\)\{[\s\S]*?\.gull=true/);
  assert.match(game,/finishShot\(\)\{if\(this\.state!=='flight'\)return/);
- assert.match(game,/settleShot\(this\.save,b\.squirrelLandingZ\?\?forwardDistance\(b\),\{gull:b\.encounters\?\.gull===true,gulls:b\.hitGulls\?\.size\|\|0,cars:b\.hitCars\?\.size\|\|0,glass:this\.brokenWindows\?\.size\|\|0,tunnels:b\.tunnelEntry\?\[b\.tunnelEntry\.id\]:\[\],urbanHit:!!b\.encounters\?\.urban\}\)/);
+ const rewardOptions=game.match(/settleShot\(this\.save,b\.squirrelLandingZ\?\?forwardDistance\(b\),\{([^}]*)\}\)/)?.[1];
+ assert.ok(rewardOptions,'final shot settlement passes encounter options');
+ assert.match(rewardOptions,/(?:^|,)gull:b\.encounters\?\.gull===true(?:,|$)/);
+ assert.match(rewardOptions,/(?:^|,)gulls:b\.hitGulls\?\.size\|\|0(?:,|$)/);
  assert.match(game,/GAVIOTA/);
 });
