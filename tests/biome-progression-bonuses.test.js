@@ -34,7 +34,7 @@ test('equipped and owned rarity bonuses are independent, not inventory stacking'
  // Outfit precision still improves batting timing (above), not the selected heading.
  for(let i=0;i<=104;i++){
   const t=aimSweepPeriod(levels.swing)*i/208;
-  assert.equal(preciseAim(t,levels.swing,levels.power,55,b.precision),preciseAim(t,levels.swing));
+  assert.equal(preciseAim(t,levels.swing,'momentum',levels.power,b.precision),preciseAim(t,levels.swing,'momentum',levels.power));
  }
  const guide=pitchTimingGuide(1,1.3,b.precision);
  assert.equal(guide.quality,calculateShot(levels,pitchTimingDeltaMs(1,1.3),b).quality);
