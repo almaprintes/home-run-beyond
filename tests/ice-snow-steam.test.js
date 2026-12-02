@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {BaseballGame,snowPresentationDelta,ICE_SLOW_SECONDS,ICE_SLOW_RATE} from '../src/game.js';
 import {ImpactEffects} from '../src/impact-fx.js';
 import {groundAt,freezeWaterAt,drawFrozenWater,FOUNTAIN,riverBanks,RIVER_START,RIVER_END,RIVER_HALF_WIDTH} from '../src/world.js';
+import {ruralBranchBounds} from '../src/rural-roads.js';
 import {WORLD_CENTER_X} from '../src/biomes.js';
 function flight(slow=true,id='nieve'){
  const g=Object.create(BaseballGame.prototype);
@@ -38,7 +39,11 @@ test('two seconds of slow motion leave the exact same fixed physics result at mu
  for(const dt of [1/30,1/60,1/120])assert.deepEqual(run(true,dt),normal);
 });
 test('ice geometry is restricted to water, persists for the shot, and does not mutate groundAt',()=>{
- for(const p of [{x:WORLD_CENTER_X+RIVER_HALF_WIDTH-1,z:riverBanks(WORLD_CENTER_X+RIVER_HALF_WIDTH-1)[0]+1},{x:0,z:riverBanks(0)[1]-1},{x:FOUNTAIN.x+5,z:FOUNTAIN.z+5}]){
+ const left=WORLD_CENTER_X-RIVER_HALF_WIDTH+1,right=WORLD_CENTER_X+RIVER_HALF_WIDTH-1;
+ const [a,b,c,d]=ruralBranchBounds(2500);
+ assert.equal(freezeWaterAt({x:right,z:1680}),false,'dry lateral corridor');
+ assert.equal(freezeWaterAt({x:(b+c)/2,z:2500}),false,'dry land between branches');
+ for(const p of [{x:left,z:riverBanks(left)[0]+1},{x:0,z:riverBanks(0)[1]-1},{x:(a+b)/2,z:2500},{x:(c+d)/2,z:2500},{x:FOUNTAIN.x+5,z:FOUNTAIN.z+5}]){
   const b={...p};const original=groundAt(p.x,p.z);
   assert.equal(freezeWaterAt(b),true);assert.ok(b.iceTiles.size>0);
   assert.equal(freezeWaterAt(b),false);
@@ -46,6 +51,7 @@ test('ice geometry is restricted to water, persists for the shot, and does not m
   const fields=[];drawFrozenWater({setLayer(){},setMaterial(){},field(...a){fields.push(a)},box(){}},b,[p.x,15,p.z]);
   assert.equal(fields.length,b.iceTiles.size);
   assert.ok(fields.every(a=>groundAt(a[0],a[2]).type===original.type));
+  if(p.z===2500)for(const tile of b.iceTiles.values())for(const dx of [-tile.w/2,tile.w/2])for(const dz of [-tile.d/2,tile.d/2])assert.equal(groundAt(tile.x+dx,tile.z+dz).type,'water');
  }
 });
 test('snow particles draw six branched crystal arms and solar steam has a larger plume',()=>{

@@ -27,8 +27,10 @@ test('el cauce y sus orillas no se salen del ancho disponible',()=>{
  assert.equal(meshes.filter(p=>p[0]==='riverShore').length,1);
  assert.equal(meshes.filter(p=>p[0]==='riverValley').length,1);
  assert.equal(groundAt(0,1680).type,'water');
- assert.equal(groundAt(WORLD_CENTER_X+281,1680).type,'water');
- assert.equal(riverAt(1680,WORLD_CENTER_X+281),true);
+ assert.equal(groundAt(WORLD_CENTER_X-281,1680).type,'water');
+ assert.equal(groundAt(WORLD_CENTER_X+281,1680).type,'grass');
+ assert.equal(riverAt(1680,WORLD_CENTER_X+281),false);
+ assert.equal(snapshot(2500,50,0).meshes.filter(p=>p[0]==='ruralRiver').length,1);
 });
 test('ciudad contiene diferentes materiales sin exceder corredor ni FPS',()=>{
  const {fields,detail}=snapshot(700,55,0);

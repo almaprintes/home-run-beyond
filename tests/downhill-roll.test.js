@@ -34,7 +34,7 @@ test('stationary or uphill-moving ball reverses under gravity in the green hills
  }
 });
 test('river slope rolls a stationary ball downhill at every timestep, with no new bounce',()=>{
- const x=0,z=riverBanks(x)[1]+5,a=terrainRollAcceleration(x,z);
+ const x=-200,z=riverBanks(x)[1]+5,a=terrainRollAcceleration(x,z);
  assert.ok(Math.hypot(a.x,a.z)>.1);
  for(const dt of [1/60,1/120,1/240]){
   const g=game(x,z),y=g.ball.y;

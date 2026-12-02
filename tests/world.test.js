@@ -98,17 +98,18 @@ test('tejado de goma disipa más energía que el tejado duro, sin finalizar por 
  assert.ok(game.ball.vy>8&&game.ball.vy<12,'La goma rebota, con menos energía que el tejado duro');
  assert.ok(game.ball.vz>10&&game.ball.vz<13,'La goma frena sin atrapar la pelota');
 });
-test('former wet sites are dry; four distinct decorations keep their ground and road clearance',()=>{
+test('former puddles are removed; four relocated dry decorations keep their ground and road clearance',()=>{
  const sites=dryDecorSites();
  assert.deepEqual(sites.map(p=>p.kind),['meadow','rockery','hay','garden']);
  for(const [x,z] of [[15,2140],[-95,2520],[105,2970],[-26,3480]]){
-  assert.equal(wetAreaAt(x,z),null);assert.ok(['grass','road'].includes(groundAt(x,z).type));
-  assert.equal(freezeWaterAt({x,z}),false);
+  assert.equal(wetAreaAt(x,z),null,'no artificial puddles remain');
  }
  for(const p of sites){
   assert.equal(dryDecorAt(p.x,p.z),p);
   for(let dx=-p.w/2;dx<=p.w/2;dx+=2)for(let dz=-p.d/2;dz<=p.d/2;dz+=2){
-   assert.equal(ruralLaneAt(p.x+dx,p.z+dz),false);assert.equal(roadAt(p.z+dz),false);
+   const x=p.x+dx,z=p.z+dz;
+   assert.equal(ruralLaneAt(x,z),false);assert.equal(roadAt(z),false);
+   assert.equal(groundAt(x,z).type,'grass');assert.equal(freezeWaterAt({x,z}),false);
   }
   let count=0;drawDryDecor({setLayer(){},setMaterial(){},ball(){count++},add(){count++}},p.z,p.x,35);
   if(p.kind==='meadow')assert.ok(count>=152);
