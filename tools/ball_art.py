@@ -461,6 +461,29 @@ def verify_ball(path, design):
         if not any(p[0]>125 and p[1]<p[0]*.80 and p[2]<p[0]*.4 for p in solid):
             raise ValueError(f"{path}: missing pirate gold tooth")
         return
+    if design=="donut":
+        # A torus has an intentional open bore, not a missing spherical core.
+        # Require a genuinely enclosed transparent component and a solid ring,
+        # while allowing the approved artwork's near-opaque alpha (250-254).
+        if px[80,80][3]>16:
+            raise ValueError(f"{path}: donut bore must be transparent")
+        seen={(80,80)}
+        pending=[(80,80)]
+        while pending:
+            x,y=pending.pop()
+            if x in (0,SIZE-1) or y in (0,SIZE-1):
+                raise ValueError(f"{path}: donut bore leaks to the outside")
+            for nx,ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
+                if (nx,ny) not in seen and px[nx,ny][3]<=16:
+                    seen.add((nx,ny))
+                    pending.append((nx,ny))
+        if not (100<=len(seen)<=3500):
+            raise ValueError(f"{path}: invalid donut bore area: {len(seen)}")
+        if any(px[x,y][3]<245 for x,y in [(80,30),(30,80),(130,80),(80,130)]):
+            raise ValueError(f"{path}: donut ring is not solid")
+        if sum(p[3]>=245 for p in img.getdata())<8000:
+            raise ValueError(f"{path}: insufficient opaque donut body")
+        return
     if design=="nut":
         if px[80,80][3]!=0 or any(px[x,y][3]<245 for x,y in [(80,30),(30,80),(130,80),(80,130)]):
             raise ValueError(f"{path}: nut must have a transparent bore and solid chrome faces")
