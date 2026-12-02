@@ -6,11 +6,11 @@ import {tunnelId,TUNNEL_REWARD} from '../src/tunnel-challenge.js';
 import {BaseballGame} from '../src/game.js';
 import {initialSave,sanitizeSave,settleShot} from '../src/logic.js';
 function sample(side=1){const edge=WORLD_CENTER_X+side*WORLD_HALF_WIDTH,x=edge-side*12,z=665;return {x,y:groundAt(x,z).y+1.45,z,vx:0,vy:0,vz:0};}
-test('exactly ten percent of eligible red tunnel stops, one draw, never for a green tunnel',()=>{
+test('exactly thirty-three percent of eligible red tunnel stops, one draw, never for a green tunnel',()=>{
  for(const side of [-1,1]){
   const b=sample(side),id=tunnelId(665,side);let n=0,calls=0;
   for(let i=0;i<100;i++)if(planTunnelSquirrel(b,[],()=>{calls++;return (i+.5)/100}))n++;
-  assert.equal(calls,100);assert.equal(n,10);
+  assert.equal(calls,100);assert.equal(n,33);
   assert.equal(planTunnelSquirrel(b,[id],()=>{throw Error('green must not roll')}),null);
   assert.equal(planTunnelSquirrel({...b,x:0},[],()=>0),null);
   assert.equal(planTunnelSquirrel({...b,y:20},[],()=>0),null);
