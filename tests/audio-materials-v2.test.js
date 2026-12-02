@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GameAudio,synthImpulse,soundProfile,contactProfile} from '../src/audio.js';
 import {readFileSync} from 'node:fs';
-import {buildingAt,buildingBoxes,drawWorld,drawTerrain,farSolidProps,portContainerUnits,traceFarSolidCollision} from '../src/world.js';
+import {buildingAt,buildingBoxes,drawWorld,drawTerrain,farSolidProps,portContainerUnits,traceFarSolidCollision,urbanFacadeMaterial,buildingFacade} from '../src/world.js';
 
 test('samples de impactos poseen ataques, decaimiento y perfiles acústicos diferentes',()=>{
  const names=['swing','concrete','brick','metal','roof','rubber','grass','dirt','asphalt','water','puddle','swamp'];
@@ -49,11 +49,24 @@ test('mundo sin z-fighting de césped superpuesto y con las nuevas superficies',
  assert.match(world,/r\.field\(WORLD_CENTER_X,baseHeight\(WORLD_CENTER_X,mz\)-\.18,mz,WORLD_WIDTH,p\.z1-p\.z0,/);
  assert.doesNotMatch(world,/r\.field\(0,h-\.22,mid,300,199/);
  assert.match(world,/r\.field\(0,\.15,z,285,11/);
- assert.match(world,/setMaterial\?\.\(rand\(idx\*17,row\*13\)<\.60\?'plaster':'brick'\)/);
+ assert.match(world,/setMaterial\?\.\(urbanFacadeMaterial\(b\)\)/);
  // Check actual renderer output for every roof volume, including the new stepped buildings.
  let material;const calls=[];
  const r={begin(){},setLayer(){},setMaterial(m){material=m},box(...a){calls.push({material,a})},field(){},ball(){},pole(){},cone(){},add(){}};
  for(const z of [330,630,930,1230,1530])drawWorld(r,[0,20,z],{state:'ready',clock:0});
+ // Verify the actual rendered facade at both levels of detail.
+ const finishes=new Set();
+ for(let j=0;j<=24;j++)for(let i=-4;i<=4;i++){
+  const b=buildingAt(i,j);if(!b)continue;
+  const expected=urbanFacadeMaterial(b);
+  const candidates=[buildingFacade(b).walls[0],buildingBoxes(b)[0]];
+  assert.ok(candidates.some(p=>{
+   const [a,c,d]=p.min,[e,g,h]=p.max,dims=[(a+e)/2,(c+g)/2,(d+h)/2,e-a,g-c,h-d];
+   return calls.some(q=>q.material===expected&&dims.every((v,k)=>Math.abs(v-q.a[k])<1e-6));
+  }),'missing facade '+b.i+':'+b.j+' '+expected);
+  finishes.add(expected);
+ }
+ assert.equal(finishes.size,2);
  let count=0;const seen=new Set();
  for(let j=0;j<=24;j++)for(let i=-4;i<=4;i++){
   const b=buildingAt(i,j);if(!b)continue;
