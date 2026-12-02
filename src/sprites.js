@@ -1,18 +1,18 @@
-import {BALLOON_HEIGHT,balloonPose} from './balloon-event.js?v=0.77.168';
+import {BALLOON_HEIGHT,balloonPose} from './balloon-event.js?v=0.77.169';
 import {shadeBowling} from './bowling-volume.js?v=0.77.109';
 import {shadeFootball} from './football-volume.js?v=0.77.104';
 import {shadePirateSkull,skullVisibleRadius,skullSupport} from './pirate-skull.js?v=0.77.105';
-import {ballShapeProfile} from './ball-shapes.js?v=0.77.168';
+import {ballShapeProfile} from './ball-shapes.js?v=0.77.169';
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
 import {pitchBallSpin,rotateQuaternion} from './ball-spin.js?v=0.77.88';
-import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.168';
-import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.168';
+import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.169';
+import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.169';
 import {GULL_ATLAS,GULL_CELL,visibleGulls,gullFrame} from './gulls.js?v=0.77.88';
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.168';
-import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes,tunnelSquirrelPose} from './world.js?v=0.77.168';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.169';
+import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes,tunnelSquirrelPose} from './world.js?v=0.77.169';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
-import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.168';
-import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.168';
+import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.169';
+import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.169';
 
 
 // Recortes 2.5D tomados de las tres láminas aprobadas. No hay re-render ni
@@ -27,8 +27,8 @@ export const BATTER_ASSETS=Object.freeze({
  trail:'./assets/swing-trail.webp',
  spark:'./assets/hit-spark.webp',
  gull:GULL_ATLAS,
- squirrel:'./assets/environment/squirrel-premium.webp?v=0.77.168',
- balloon:'./assets/environment/balloon-premium.webp?v=0.77.168'
+ squirrel:'./assets/environment/squirrel-premium.webp?v=0.77.169',
+ balloon:'./assets/environment/balloon-premium.webp?v=0.77.169'
 });
 
 // Six hand-registered, full-body renders from the approved personalized artwork.
@@ -630,8 +630,24 @@ export function shadeSolidEquipment(spin,camera,target,output,size,kind){
    const rad=Math.hypot(x,z),angle=Math.atan2(z,x),mark=part===1&&Math.abs(rad-.53)<.018,grooves=part===0?.89+.11*Math.sin(angle*100):1;
    rgb=(mark?[110,118,126]:part===1?[62,67,73]:[44,48,53]).map(v=>v*grooves);
   }else if(kind==='donut'){
-   const a=Math.atan2(z,x),icing=y>-.025+.035*Math.sin(a*8),sprinkle=icing&&Math.sin(a*31+y*43)>.94&&Math.sin(y*67-a*19)>.35;
-   rgb=sprinkle?[255,235,108]:icing?[242,124,171]:[210,148,87];
+   // Object-space torus material inspired by the approved pink-glazed art.
+   const a=Math.atan2(z,x),rad=Math.hypot(x,z);
+   const phi=Math.atan2(y,rad-.59);
+   const icing=y>-.032+.048*Math.sin(a*7)+.018*Math.cos(a*13);
+   // Stable colored capsule-like sprinkles on the upper surface: they rotate with the dough.
+   const row=Math.min(2,Math.max(0,Math.floor((phi+.12)/.98)));
+   const around=(a+Math.PI)/(2*Math.PI)*11+row*.43;
+   const cell=Math.floor(around),u=around-cell-.5;
+   const v=(phi+.12)-row*.98-.49;
+   const slant=Math.sin((cell+row*11)*2.399)*.65;
+   const su=u+v*slant,sv=v-u*slant;
+   const sprinkle=icing&&Math.hypot(Math.max(0,Math.abs(su)-.12)/.075,sv/.115)<1;
+   const palette=[[250,218,49],[35,206,237],[255,246,233],[179,72,244],[250,67,133]];
+   const grain=.97+.035*Math.sin(x*193+y*151+z*87)*Math.cos(z*133-x*79);
+   const gloss=icing?Math.pow(Math.max(0,-.35*n[0]+.78*n[1]+.52*n[2]),14)*56:0;
+   const dough=[244,159,61].map(c=>c*grain*(.90+.10*Math.cos(phi*3)));
+   const glaze=[255,85,157].map(c=>c+gloss);
+   rgb=sprinkle?palette[(cell+row*3)%palette.length]:icing?glaze:dough;
   }
   for(let c=0;c<3;c++)output[k+c]=Math.round(rgb[c]*light);output[k+3]=255;
  }
