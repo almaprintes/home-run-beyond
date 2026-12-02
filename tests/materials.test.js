@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Renderer,MATERIAL_IDS} from '../src/engine.js';
-import {drawWorld} from '../src/world.js';
+import {drawWorld,drawLandscapeTree} from '../src/world.js';
 
 function mockGL(){
  return {
@@ -109,7 +109,9 @@ test('carga GPU sube 12 capas y genera los mipmaps una sola vez',()=>{
   assert.equal(calls.image[0][5],12);
   assert.equal(calls.sub.length,12);
   assert.match(calls.draw[0],/grass-original-v1\.png/);
-  assert.ok(calls.draw.slice(1).every(p=>p.includes('materials-atlas-v2.png')));
+  assert.match(calls.draw[5],/stone-original-v1\.png/);
+  assert.match(calls.draw[7],/dirt-original-v1\.png/);
+  assert.ok(calls.draw.every((p,i)=>[0,5,7].includes(i)||p.includes('materials-atlas-v2.png')));
   assert.equal(calls.mips,1);
   assert.equal(r.anisotropy,4);
  }finally{
@@ -127,7 +129,7 @@ test('glass uses local pane coordinates, view reflection and an analytic frame w
  assert.match(code,/vMaterial<=12/);
 });
 
-test('original grass tile is an offline-cached 192px PNG; only the grass layer is replaced',()=>{
+test('original grass tile is an offline-cached 192px PNG',()=>{
  const png=readFileSync(new URL('../assets/environment/grass-original-v1.png',import.meta.url));
  assert.equal(png.subarray(1,4).toString('ascii'),'PNG');
  assert.equal(png.readUInt32BE(16),192);assert.equal(png.readUInt32BE(20),192);
@@ -137,4 +139,28 @@ test('original grass tile is an offline-cached 192px PNG; only the grass layer i
  assert.ok(sw.includes('grass-original-v1.png?v='+version));
  const shader=readFileSync(new URL('../src/engine.js',import.meta.url),'utf8');
  assert.match(shader,/base=vCol\*modulation/);
+});
+
+test('original dirt and stone textures are independently cached, 192px and small',()=>{
+ const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8'),version=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
+ for(const name of ['dirt','stone']){
+  const path='assets/environment/'+name+'-original-v1.png',png=readFileSync(new URL('../'+path,import.meta.url));
+  assert.equal(png.subarray(1,4).toString('ascii'),'PNG');assert.equal(png.readUInt32BE(16),192);assert.equal(png.readUInt32BE(20),192);assert.ok(png.length<120000);
+  assert.ok(sw.includes(path+'?v='+version));
+ }
+});
+test('tree silhouettes are deterministic, distant trees stay at three instances and near trees add bounded detail',()=>{
+ function capture(seed,detail,z=2400){
+  const calls=[],r={setMaterial(){},pole(...a){calls.push(['pole',...a])},cone(...a){calls.push(['cone',...a])},add(...a){calls.push(a)}};
+  drawLandscapeTree(r,20,z,12,seed,detail);return calls;
+ }
+ const shapes=new Set();
+ for(let seed=0;seed<20;seed++){
+  const far=capture(seed,false),near=capture(seed,true);
+  assert.equal(far.length,3);assert.ok(near.length>far.length&&near.length<=6);
+  assert.deepEqual(near,capture(seed,true));shapes.add(far[1][0]);
+  assert.ok(near.flat().filter(x=>typeof x==='number').every(Number.isFinite));
+ }
+ assert.ok(shapes.has('cone')&&shapes.has('ball'));
+ assert.equal(capture(1,false,5500)[1][0],'cone');
 });

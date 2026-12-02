@@ -1,8 +1,8 @@
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.146';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.147';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.146';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.146';
-import {lerp} from './engine.js?v=0.77.146';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.147';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.147';
+import {lerp} from './engine.js?v=0.77.147';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
@@ -15,15 +15,31 @@ const roofs=['#f19a6b','#e4c688','#8db3c6','#df6b68','#efb851','#7fb3b5','#dcb0c
 const walls=['#e8cfac','#f2dab2','#bdcdd5','#dfb9a9','#d6d8c4','#b7cdda','#f1b591'];
 const treeColors=['#4e9c6c','#72bd77','#398f77','#57ab86','#9abf61'];
 function line(r,ax,az,bx,bz,y,width,col){let dx=bx-ax,dz=bz-az;r.box((ax+bx)/2,y,(az+bz)/2,width,.06,Math.hypot(dx,dz),col,Math.atan2(dx,dz))}
-function tree(r,x,z,h=7,seed=1){
- const base=worldHeight(x,z);
- r.setMaterial?.('wood');r.pole(x,base+h*.25,z,.55,h*.5,'#815a42');
- r.setMaterial?.('grass');const c=choose(seed,treeColors);
- r.cone(x,base+h*.64,z,h*.28,h*.66,c);r.cone(x,base+h*.91,z,h*.24,h*.55,c);
+// Three deterministic silhouettes; close trees have extra foliage, distant ones stay cheap.
+export function drawLandscapeTree(r,x,z,h=7,seed=1,detail=false){
+ const base=worldHeight(x,z),pine=biomeAt(z).id==='pines'||rand(seed,81)<.30,variant=rand(seed,82);
+ const c=choose(seed,treeColors),shade=choose(seed+9,['#3d7950','#548c50','#6b9b52']),light=choose(seed+12,['#83ad64','#94b86c','#6fa65c']);
+ r.setMaterial?.('wood');r.pole(x,base+h*.25,z,Math.max(.32,h*.052),h*.5,'#815a42');
+ r.setMaterial?.('grass');
+ if(pine){
+  r.cone(x,base+h*.57,z,h*.29,h*.57,shade);
+  r.cone(x,base+h*.83,z,h*.24,h*.51,c);
+  if(detail)r.cone(x,base+h*.99,z,h*.14,h*.35,light);
+ }else{
+  const w=h*(variant<.5?.66:.51);
+  r.add('ball',x,base+h*.68,z,w,h*.66,w*.86,shade);
+  r.add('ball',x,base+h*.86,z,w*.74,h*.54,w*.72,c);
+  if(detail){
+   for(let i=0;i<3;i++){const a=i*Math.PI*2/3+variant*6.28,dx=Math.cos(a)*w*.24,dz=Math.sin(a)*w*.24;
+    r.add('ball',x+dx,base+h*(.68+rand(seed,i)*.15),z+dz,w*.56,h*.37,w*.52,i===1?light:c);
+   }
+  }
+ }
  r.setMaterial?.('plain');
 }
+function tree(r,x,z,h=7,seed=1){drawLandscapeTree(r,x,z,h,seed,false);}
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.146';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.147';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -608,7 +624,8 @@ export function buildingObscuresBall(cam,ball,building){
 }
 function treeObscuresBall(cam,ball,x,z,h){
  const radius=Math.max(4,h*.35);
- return segmentBlockedByBox(cam,ball,{min:[x-radius,0,z-radius],max:[x+radius,h*1.48,z+radius]});
+ const base=worldHeight(x,z);
+ return segmentBlockedByBox(cam,ball,{min:[x-radius,base,z-radius],max:[x+radius,base+h*1.48,z+radius]});
 }
 export const GLASS_INTERIOR_DISTANCE=190;
 // Render-only jagged remnants; the original collision box stays removed.
@@ -1226,7 +1243,7 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
  const drawTree=(x,z,h,seed)=>{
   if(!ruralClearForTree(x,z)||valleyCreekAt(x,z))return;
   if(focusBall&&treeObscuresBall(cam,focusBall,x,z,h))r.setLayer?.('ghost');
-  tree(r,x,z,h,seed);r.setLayer?.('opaque');
+  drawLandscapeTree(r,x,z,h,seed,Math.hypot(x-viewX,z-viewZ)<190&&viewY<130);r.setLayer?.('opaque');
  };
  const coverage=terrainCoverage(viewZ,viewY);
  if(viewZ+coverage.ahead>=RURAL_START&&viewZ-coverage.behind<=RURAL_END){
