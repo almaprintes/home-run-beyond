@@ -1,8 +1,8 @@
-import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.152';
-import {riverValleyMeshes} from './river-valley.js?v=0.77.152';
+import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.153';
+import {riverValleyMeshes} from './river-valley.js?v=0.77.153';
 import {championFigureMesh} from './champion-figure.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawPerfectFocus} from './perfect-focus.js?v=0.77.152';
+import {drawMomentumArc} from './perfect-focus.js?v=0.77.153';
 import {pitcherPose} from './pitcher.js?v=0.77.88';
 // Motor 3D propio WebGL2: sin modelos, texturas, fuentes externas ni dependencias.
 const VERT=`#version 300 es
@@ -344,7 +344,7 @@ export class Renderer{
    const img=new Image();
    img.onload=()=>{originals.set(layer,img);remaining--;uploadMaterials();};
    img.onerror=()=>{remaining--;uploadMaterials();};
-   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.152';
+   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.153';
   }
   atlas.src='./assets/materials-atlas-v2.png?v=0.77.0';
  }
@@ -458,7 +458,11 @@ export class CanvasRenderer{
  c.strokeStyle='#fff4da';c.lineWidth=2.5;c.beginPath();c.moveTo(w*.5,h*.75);c.lineTo(w*.73,h*.62);c.moveTo(w*.5,h*.75);c.lineTo(w*.27,h*.62);c.stroke();
  c.fillStyle='#f8ead9';c.beginPath();c.ellipse(w*.5,h*.6,w*.055,h*.016,0,0,Math.PI*2);c.fill();
  if(!(g?.sprites?.images?.pitcher&&g?.sprites?.ctx))this.person(w*.50,h*.585,.39,false,g?.pitch||0,pitcherPose(g));this.person(w*.74,h*.82,.71,true,g?.swing||0);
- if(g?.state==='pitching'&&g.pitchElapsed>0&&!(g?.sprites?.ballLoaded&&g?.sprites?.ctx)){let p=g.pitch||0,ballx=lerp(w*.50,w*.72,p),bally=lerp(h*.48,h*.72,p),r=Math.max(5,p*9);c.fillStyle=g.ballStyleColor||'#fff';c.beginPath();c.arc(ballx,bally,r,0,Math.PI*2);c.fill();if(c.save&&c.restore&&c.translate&&c.rotate&&c.stroke){c.save();c.translate(ballx,bally);c.rotate(pitchBallSpin(g.pitchElapsed).angle);c.strokeStyle='#bc4945';c.lineWidth=1;for(const sign of [-1,1]){c.beginPath();c.arc(sign*r*.45,0,r*.64,sign<0?-.9:2.24,sign<0?.9:4.04);c.stroke()}c.restore()}drawPerfectFocus(c,ballx,bally,r*2,g);}
+ if(g?.state==='pitching'&&g.pitchElapsed>0&&!(g?.sprites?.ballLoaded&&g?.sprites?.ctx)){let p=g.pitch||0,ballx=lerp(w*.50,w*.72,p),bally=lerp(h*.48,h*.72,p),r=Math.max(5,p*9);c.fillStyle=g.ballStyleColor||'#fff';c.beginPath();c.arc(ballx,bally,r,0,Math.PI*2);c.fill();if(c.save&&c.restore&&c.translate&&c.rotate&&c.stroke){c.save();c.translate(ballx,bally);c.rotate(pitchBallSpin(g.pitchElapsed).angle);c.strokeStyle='#bc4945';c.lineWidth=1;for(const sign of [-1,1]){c.beginPath();c.arc(sign*r*.45,0,r*.64,sign<0?-.9:2.24,sign<0?.9:4.04);c.stroke()}c.restore()}}
+  if(g?.state==='pitching'&&!g?.sprites?.ctx)drawMomentumArc(c,g,p=>{
+   const t=Math.max(0,Math.min(1,(20.5-p[2])/25.4));
+   return {x:w*(.50-.20*Math.sin(Math.PI*t)+.18*t),y:h*(.48+.29*t)};
+  },this.dpr);
  }
  flightScene(c,w,h,g){const b=g.ball||{z:0,x:0,y:0};const ratio=b.z/1300;
  this.poly([[0,h*.42],[w,h*.42],[w,h],[0,h]],'#6aaf84');

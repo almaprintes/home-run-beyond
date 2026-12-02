@@ -331,19 +331,8 @@
 @media(max-height:720px){#again.rest-again{min-height:57px;margin:7px auto 9px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){#again.rest-again{animation:none}}
 
-/* Momentum: persistent, world-independent timing gauge; no tweening or flash. */
+/* In-world momentum is rendered in the character overlay, not in a HUD panel. */
 .pitch-touch-label[data-timing]{display:none;}
-.momentum-meter{--needle:0%;--green-start:48%;--green-end:52%;position:absolute;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(86vw,440px);padding:11px 16px 10px;display:grid;gap:7px;pointer-events:none;background:linear-gradient(145deg,#102b3af2,#071d2de8);border:1px solid #a7d6e585;border-radius:17px;box-shadow:0 6px 22px #00121e90;text-align:center;color:#fff;}
-.momentum-title{font-size:11px;font-weight:900;letter-spacing:1.6px;color:#d9edf5;}
-.momentum-track{position:relative;display:block;height:24px;border-radius:7px;border:1px solid #f4f4e3b0;background:linear-gradient(90deg,#d8414b 0%,#ec833c 12%,#fbd648 23%,#f5df74 var(--green-start),#36d86f var(--green-start),#73ed9a 50%,#36d86f var(--green-end),#f5df74 var(--green-end),#fbd648 77%,#ec833c 88%,#d8414b 100%);box-shadow:inset 0 2px 6px #0004;}
-.momentum-center{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#fff9;transform:translateX(-50%);}
-.momentum-needle{position:absolute;left:var(--needle);top:-7px;bottom:-6px;width:3px;transform:translateX(-50%);background:#fff;box-shadow:0 0 0 1px #172a35,0 1px 5px #071521;}
-.momentum-needle::before{content:'';position:absolute;left:50%;top:-6px;transform:translateX(-50%);border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #fff;filter:drop-shadow(0 1px 1px #071521);}
-.momentum-captions{display:grid;grid-template-columns:1fr 1fr 1fr;font-size:9px;font-weight:850;letter-spacing:.6px;color:#e3bac0;}
-.momentum-captions span:first-child{text-align:left}.momentum-captions span:last-child{text-align:right}.momentum-captions strong{color:#8bf2ad;}
-.momentum-instruction{font-size:10px;font-weight:800;letter-spacing:.55px;color:#e4edf4;}
-.aiming .momentum-meter{display:none!important;}
-@media(max-height:500px){.momentum-meter{bottom:calc(22px + env(safe-area-inset-bottom));padding:7px 12px;gap:5px;width:min(66vw,390px)}.momentum-track{height:20px;}.momentum-title{font-size:9px;}}
 /* Real artwork only; no generic emoji in cosmetic cards. */
 #shop .shop-preview-art img[hidden]{display:none!important}
 #shop .shop-preview-art .shop-preview-status{font-size:10px;color:#b5d4e5;text-align:center;padding:4px;line-height:1.2}
