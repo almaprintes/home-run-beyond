@@ -414,7 +414,7 @@ test('polished titanium has a unique baked metallic finish and unchanged catalog
 
 test('urban plumber has ten independent registered WebP poses and uses the existing wrench',()=>{
  const item=OUTFIT_CATALOG.find(x=>x.id==='fontanero');assert.equal(item.price,5800);assert.equal(item.bonus,15);assert.equal(item.rarity,'ÉPICO');
- const hashes=new Set();for(const pose of OUTFIT_POSES){for(const noBat of [false,true]){const uri=bakedAssetUrl('outfit','fontanero',pose,noBat);assert.match(uri,/v=0\.77\.125$/);hashes.add(assertWebP(uri));assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('outfit','red',pose,noBat)));}assert.deepEqual(weaponPlacement(pose,100,200,300,400,'fontanero','llave'),weaponPlacement(pose,100,200,300,400,'red','llave'));}
+ const hashes=new Set();for(const pose of OUTFIT_POSES){for(const noBat of [false,true]){const uri=bakedAssetUrl('outfit','fontanero',pose,noBat);assert.match(uri,/v=0\.77\.125$/);hashes.add(assertWebP(uri));assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('outfit','red',pose,noBat)));}const {grip,tip}=WEAPON_POSES[pose],dx=(tip[0]-grip[0])*300,dy=(tip[1]-grip[1])*400;assert.deepEqual(weaponPlacement(pose,100,200,300,400,'fontanero','llave'),{x:100+grip[0]*300,y:200+grip[1]*400,angle:Math.atan2(dy,dx),scale:Math.hypot(dx,dy)/292*1.22});}
  assert.equal(hashes.size,10);assert.ok(equippedAssetPaths('fontanero','llave','classic').includes(bakedAssetUrl('bat','llave')));
 });
 
