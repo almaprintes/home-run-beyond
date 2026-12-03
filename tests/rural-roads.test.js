@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {RURAL_START,RURAL_END,RURAL_BANDS,ruralLaneBounds,ruralLaneAt,ruralHeight,ruralRoadMeshes} from '../src/rural-roads.js';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_GRAVEL_START,RURAL_DIRT_START,ruralLaneBounds,ruralLaneAt,ruralHeight,ruralRoadMeshes} from '../src/rural-roads.js';
 import {drawTerrain,groundAt} from '../src/world.js';
 import {ROAD_CENTERS} from '../src/traffic.js';
 test('each road has a continuous boundary and the asphalt uses the same geometry as physics',()=>{
@@ -34,4 +34,34 @@ test('world draws continuous rural surfaces, not rectangular asphalt sections',(
  for(const z of [1900,2050,2300,2600,3100])for(let i=0;i<2;i++){
   const [a,b]=ruralLaneBounds(z,i);assert.equal(groundAt((a+b)/2,z).type,'road');
  }
+});
+
+test('rural road endings taper continuously into dirt, with shared mesh and physics',()=>{
+ const meshes=ruralRoadMeshes();
+ for(let lane=0;lane<2;lane++){
+  let last=Infinity;
+  for(let z=3110;z<RURAL_END;z+=2){
+   const [a,b]=ruralLaneBounds(z,lane),x=(a+b)/2;
+   assert.ok(b>a);
+   if(z>=3150)assert.ok(b-a<=last+.2);
+   last=b-a;
+   assert.equal(groundAt(x,z).type,z<RURAL_GRAVEL_START?'road':'dirt');
+   assert.equal(groundAt(x,z).y,0);
+  }
+  const [a,b]=ruralLaneBounds(RURAL_END,lane);assert.equal(a,b);
+  assert.equal(groundAt(a,RURAL_END).type,'grass');
+ }
+ for(const [name,start,end] of [['ruralAsphalt',RURAL_START,RURAL_GRAVEL_START],['ruralGravel',RURAL_GRAVEL_START,RURAL_DIRT_START],['ruralDirt',RURAL_DIRT_START,RURAL_END]]){
+  const mesh=meshes[name];assert.ok(mesh.length>0);
+  for(let i=0;i<mesh.length;i+=6){
+   const [x,y,z]=mesh.slice(i,i+3);
+   assert.ok(z>=start-.001&&z<=end+.001);
+   assert.ok([...ruralLaneBounds(z,0),...ruralLaneBounds(z,1)].some(v=>Math.abs(v-x)<.0001));
+   assert.ok(Math.abs(y-.08)<1e-6&&mesh[i+4]>.99);
+  }
+ }
+ const adds=[],r={setLayer(){},setMaterial(){},box(){},field(){},pole(){},ball(){},cone(){},add(...a){adds.push(a)}};
+ drawTerrain(r,3180,0,60);
+ assert.equal(adds.filter(a=>a[0]==='ruralGravel'&&a[11]==='dirt').length,1);
+ assert.equal(adds.filter(a=>a[0]==='ruralDirt'&&a[11]==='dirt').length,1);
 });

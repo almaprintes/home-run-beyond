@@ -1,10 +1,22 @@
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,worldEdgeAt,worldHalfWidthAt} from './biomes.js?v=0.77.184';
-import {RIVER_MOUTH_LEFT,RIVER_MOUTH_RIGHT} from './river-valley.js?v=0.77.184';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,worldEdgeAt,worldHalfWidthAt} from './biomes.js?v=0.77.185';
+import {RIVER_MOUTH_LEFT,RIVER_MOUTH_RIGHT} from './river-valley.js?v=0.77.185';
 import {ROAD_CENTERS} from './traffic.js?v=0.77.88';
 export const RURAL_START=1850,RURAL_END=3210,RURAL_STEP=2,SHOULDER=8;
-function rawBounds(z,i){
+export const RURAL_TAPER_START=3110,RURAL_GRAVEL_START=3150,RURAL_DIRT_START=3180;
+function originalBounds(z,i){
  const t=z-RURAL_START,x=(i?145:-145)+Math.sin(t*.008+i*2)*32+Math.sin(t*.003+i)*18,w=32+9*Math.sin(t*.011+i);
  return [x-w/2,x+w/2];
+}
+// Keep the original route and progressively reduce its width to zero.
+function rawBounds(z,i){
+ const [a,b]=originalBounds(z,i),center=(a+b)/2;
+ const t=Math.max(0,Math.min(1,(RURAL_END-z)/(RURAL_END-RURAL_TAPER_START)));
+ const half=(b-a)/2*t*(2-t);
+ return [center-half,center+half];
+}
+export function ruralLaneSurface(x,z){
+ if(!ruralLaneAt(x,z))return null;
+ return z<RURAL_GRAVEL_START?'road':'dirt';
 }
 // Physics and mesh share the same interpolated edge; no tile snapping.
 export function ruralLaneBounds(z,i){
@@ -13,12 +25,12 @@ export function ruralLaneBounds(z,i){
  return p.map((v,k)=>v+(q[k]-v)*u);
 }
 export function ruralLaneAt(x,z){
- if(z<RURAL_START||z>RURAL_END)return false;
+ if(z<RURAL_START||z>=RURAL_END)return false;
  return [0,1].some(i=>{const [a,b]=ruralLaneBounds(z,i);return x>=a&&x<=b;});
 }
 // Conservative small bounds for decoration exclusion, never for drawing.
 export const RURAL_LANES=Object.freeze(Array.from({length:2},(_,i)=>Array.from({length:68},(_,j)=>{
- const z0=RURAL_START+j*20,z1=z0+20,rows=Array.from({length:11},(_,k)=>ruralLaneBounds(z0+k*2,i));
+ const z0=RURAL_START+j*20,z1=z0+20,rows=Array.from({length:11},(_,k)=>originalBounds(z0+k*2,i));
  const a=Math.min(...rows.map(p=>p[0])),b=Math.max(...rows.map(p=>p[1]));
  return Object.freeze({x:(a+b)/2,w:b-a,z0,z1});
 })).flat());
@@ -79,7 +91,7 @@ export const RURAL_BANDS=Object.freeze(Array.from({length:Math.ceil((RURAL_END-R
 }));
 function tri(out,a,b,c){
  const u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
- const len=Math.hypot(...n)||1;
+ const len=Math.hypot(...n);if(len<1e-10)return;
  for(const p of [a,b,c])out.push(...p,...n.map(x=>x/len));
 }
 function quad(out,a,b,c,d){tri(out,a,c,b);tri(out,a,d,c);}
@@ -92,9 +104,10 @@ const roadIntervals=new Set([2,10]);
 // Fixed subdivisions keep adjacent rows watertight and limit vertex work on mobile.
 const crossColumns=[6,2,1,2,3,2,2,2,3,2,1,2,6];
 export function ruralRoadMeshes(){
- const meshes={},asphalt=[],water=[];
+ const meshes={},asphalt=[],gravel=[],dirt=[],water=[];
  for(const band of RURAL_BANDS){
   const grass=[],cuts=[band.z0,band.z1];
+  for(const z of [RURAL_TAPER_START,RURAL_GRAVEL_START,RURAL_DIRT_START])if(z>band.z0&&z<band.z1)cuts.push(z);
   for(let z=band.z0+RURAL_STEP;z<band.z1;z+=RURAL_STEP)cuts.push(z);
   for(const c of ROAD_CENTERS)for(const z of [c-14,c+14])if(z>band.z0&&z<band.z1)cuts.push(z);
   const zs=[...new Set(cuts)].sort((a,b)=>a-b);
@@ -104,7 +117,7 @@ export function ruralRoadMeshes(){
    const a=crossSection(z0),b=crossSection(z1);
    for(const j of [5,7])if(a[j+1]-a[j]>1e-8||b[j+1]-b[j]>1e-8)quad(water,[a[j],0,z0],[a[j+1],0,z0],[b[j+1],0,z1],[b[j],0,z1]);
    for(let j=0;j<a.length-1;j++){
-    const road=roadIntervals.has(j),out=road?asphalt:grass;
+    const road=roadIntervals.has(j),out=road?(mid<RURAL_GRAVEL_START?asphalt:mid<RURAL_DIRT_START?gravel:dirt):grass;
     const cols=crossColumns[j];
     for(let k=0;k<cols;k++){
      const x=(r,t)=>r[j]+(r[j+1]-r[j])*t;
@@ -115,7 +128,7 @@ export function ruralRoadMeshes(){
   }
   meshes[band.name]=new Float32Array(grass);
  }
- meshes.ruralAsphalt=new Float32Array(asphalt);meshes.ruralRiver=new Float32Array(water);
+ meshes.ruralAsphalt=new Float32Array(asphalt);meshes.ruralGravel=new Float32Array(gravel);meshes.ruralDirt=new Float32Array(dirt);meshes.ruralRiver=new Float32Array(water);
  return meshes;
 }
 
