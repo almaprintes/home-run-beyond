@@ -1,5 +1,5 @@
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,worldEdgeAt,worldHalfWidthAt} from './biomes.js?v=0.77.188';
-import {RIVER_MOUTH_LEFT,RIVER_MOUTH_RIGHT} from './river-valley.js?v=0.77.188';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,worldEdgeAt,worldHalfWidthAt} from './biomes.js?v=0.77.189';
+import {RIVER_MOUTH_LEFT,RIVER_MOUTH_RIGHT} from './river-valley.js?v=0.77.189';
 import {ROAD_CENTERS} from './traffic.js?v=0.77.88';
 export const RURAL_START=1850,RURAL_END=3210,RURAL_STEP=2,SHOULDER=8;
 export const RURAL_TAPER_START=3110,RURAL_GRAVEL_START=3150,RURAL_DIRT_START=3180;

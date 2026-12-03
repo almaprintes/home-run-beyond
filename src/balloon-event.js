@@ -1,4 +1,4 @@
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.188';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.189';
 export const BALLOON_RADIUS=15,BALLOON_HEIGHT=25,BALLOON_CHANCE=.25;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},mix=(a,b,t)=>a+(b-a)*t;
 export function rollBalloonSites(sites,random=Math.random){
