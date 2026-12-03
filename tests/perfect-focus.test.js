@@ -130,7 +130,7 @@ test('world arc follows the pitch axis, has an outward curve and samples project
  const project=p=>({x:180-p[0]*20,y:600-p[2]*8});
  const path=momentumArcPath(project);assert.ok(path.length>180);
  for(let i=0;i<=100;i++){const q=momentumArcPoint(path,i/100);assert.ok([q.x,q.y,q.tx,q.ty].every(Number.isFinite));assert.ok(Math.abs(Math.hypot(q.tx,q.ty)-1)<1e-8);}
- const fills=[],ctx={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},fill(){fills.push(this.fillStyle)}};
+ const fills=[],ctx={save(){},restore(){},transform(){},beginPath(){},arc(){},moveTo(){},lineTo(){},quadraticCurveTo(){},stroke(){fills.push(this.strokeStyle)},fill(){fills.push(this.fillStyle)}};
  const game={state:'pitching',pitchDuration:1.52,pitchElapsed:1.2,save:initialSave(),momentumPhase:1};
  assert.equal(drawMomentumArc(ctx,game,project),true);
  for(const color of Object.values(MOMENTUM_COLORS))assert.ok(fills.includes(color));
@@ -149,11 +149,11 @@ test('touch uses the fixed target displayed at the same instant',()=>{
 test('approved arc geometry is rendered with solid scoring colors and no texture seams',()=>{
  const bytes=readFileSync(new URL('../assets/environment/momentum-sculpted.webp',import.meta.url));
  assert.equal(createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),'45cf48d7fbbdadfacc308092e53e1dfdb65a4c2c');
- const fills=[],ctx={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){fills.push(this.fillStyle)},drawImage(){throw Error('old texture used')}};
+ const fills=[],strokes=[],ctx={save(){},restore(){},transform(){},beginPath(){},arc(...a){assert.ok(a.every(Number.isFinite))},moveTo(){},lineTo(){},quadraticCurveTo(){},closePath(){},stroke(){strokes.push(this.strokeStyle)},fill(){fills.push(this.fillStyle)},drawImage(){throw Error('old texture used')}};
  const game={state:'pitching',pitchDuration:1.52,pitchElapsed:1.2,save:initialSave()};
  const project=p=>({x:180-p[0]*20,y:600-p[2]*8});
  assert.equal(drawMomentumArc(ctx,game,project),true);
- assert.deepEqual(fills.slice(3,-2),['weak','good','excellent','perfect'].map(q=>MOMENTUM_COLORS[q]));
+ assert.deepEqual(strokes.slice(2),['miss','weak','good','excellent','perfect'].map(q=>MOMENTUM_COLORS[q]));
  assert.equal(drawMomentumArc(ctx,{...game,state:'aiming'},project),false);
 });
 test('all visible scoring bands remain contiguous and widen only lengthwise as Swing increases',()=>{
@@ -194,9 +194,10 @@ test('world guide stays inside portrait safe margins and clear of batter and pit
  }
 });
 
-test('approved arc uses a single uniform scale, broad middle, tapered tips and rigid pointer',()=>{
+test('approved arc uses a single uniform scale, smooth circular profile and uniform width',()=>{
  const first=momentumSculptedPoint(0),last=momentumSculptedPoint(1),middle=momentumSculptedPoint(.5);
- assert.ok(middle.half>first.half*6&&middle.half>last.half*6);
+ assert.equal(middle.half,first.half);assert.equal(middle.half,last.half);
+ for(let i=1;i<100;i++){const a=momentumSculptedPoint((i-1)/100),b=momentumSculptedPoint(i/100),c=momentumSculptedPoint((i+1)/100);assert.ok(Math.abs(Math.hypot(b.x-a.x,b.y-a.y)-Math.hypot(c.x-b.x,c.y-b.y))<1e-8);}
  assert.ok(middle.x>Math.max(first.x,last.x)+100);
  const project=p=>({x:180-p[0]*20,y:600-p[2]*8}),m=momentumSpriteLayout(project);
  assert.ok(Math.abs(Math.hypot(m.a,m.b)-Math.hypot(m.c,m.d))<1e-12);
@@ -212,7 +213,7 @@ test('sculpted artwork and travelling pointer stay within mobile screen margins'
   const project=p=>projectToScreen(camera,target,p,w,h,62),m=momentumSpriteLayout(project);
   for(let i=0;i<=100;i++){
    const p=momentumSculptedPoint(i/100),nx=p.ty,ny=-p.tx;
-   for(const r of [-p.half,p.half*.48+74]){
+   for(const r of [-p.half-11,p.half+62]){
     const x=p.x+nx*r,y=p.y+ny*r;
     const px=m.a*x+m.c*y+m.x,py=m.b*x+m.d*y+m.y;
     assert.ok(px>=0&&px<=w&&py>=0&&py<=h,'sculpted pointer must stay on screen '+w+'x'+h);
@@ -225,7 +226,7 @@ test('all band polygons are fixed throughout the pitch and only pointer vertices
  const game={state:'pitching',pitchDuration:1.52,pitchElapsed:0,save:initialSave(),momentumPhase:2};
  const project=p=>({x:180-p[0]*20,y:600-p[2]*8});
  const render=t=>{game.pitchElapsed=t;const fills=[];let poly=[];
- const ctx={save(){},restore(){},beginPath(){poly=[]},moveTo(...a){poly.push(a)},lineTo(...a){poly.push(a)},closePath(){},fill(){fills.push({color:this.fillStyle,poly:poly.slice()})}};
+ const ctx={save(){},restore(){},transform(){},beginPath(){poly=[]},arc(...a){poly.push(a)},moveTo(...a){poly.push(a)},lineTo(...a){poly.push(a)},quadraticCurveTo(...a){poly.push(a)},closePath(){},stroke(){fills.push({color:this.strokeStyle,poly:poly.slice()})},fill(){fills.push({color:this.fillStyle,poly:poly.slice()})}};
  assert.equal(drawMomentumArc(ctx,game,project),true);return fills;};
  const a=render(-.4),b=render(.7),c=render(1.4);
  assert.deepEqual(a.slice(0,-2),b.slice(0,-2));assert.deepEqual(b.slice(0,-2),c.slice(0,-2));

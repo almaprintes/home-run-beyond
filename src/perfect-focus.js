@@ -1,5 +1,5 @@
-import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs,TIMING_LIMITS} from './logic.js?v=0.77.182';
-import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.182';
+import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs,TIMING_LIMITS} from './logic.js?v=0.77.183';
+import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.183';
 
 // Momentum: one simulation clock for the visible needle and scored contact.
 // No slow motion or reaction cue: the green zone is the actual scoring window.
@@ -58,7 +58,7 @@ export function momentumArcPoint(path,t){
 // Full silhouette extracted from the approved in-game illustration.
 // No procedural reconstruction or longitudinal stretching: one similarity
 // transform places the intact sculpture beside the pitch in screen space.
-export const MOMENTUM_ATLAS='./assets/environment/momentum-sculpted.webp?v=0.77.182';
+export const MOMENTUM_ATLAS='./assets/environment/momentum-sculpted.webp?v=0.77.183';
 export const MOMENTUM_REGIONS=Object.freeze({
  rail:[0,0,255,545],redEarly:[0,0,255,545],redLate:[0,0,255,545],
  amberEarly:[256,0,255,545],amberLate:[256,0,255,545],
@@ -69,7 +69,7 @@ export function preloadMomentumArt(){
  if(!art&&typeof Image!=='undefined'){art=new Image();art.src=MOMENTUM_ATLAS;}
  return art;
 }
-export const MOMENTUM_COLORS=Object.freeze({miss:'#697384',weak:'#e54a4a',good:'#f59b31',excellent:'#f4d43d',perfect:'#27c968'});
+export const MOMENTUM_COLORS=Object.freeze({miss:'#768092',weak:'#e45757',good:'#f39a2b',excellent:'#f2d34a',perfect:'#2ecc71'});
 export function momentumBands(cue){
  const boundaries=[0,cue.weakStart,cue.yellowStart,cue.excellentStart,cue.greenStart,cue.greenEnd,cue.excellentEnd,cue.yellowEnd,cue.weakEnd,1];
  const qualities=['miss','weak','good','excellent','perfect','excellent','good','weak','miss'];
@@ -80,29 +80,20 @@ export function momentumBands(cue){
 export function momentumRibbonWidth(path,scale=1){
  return Math.max(16*scale,Math.min(26*scale,path.length*.085));
 }
-// Measured centerline and horizontal half-widths in approved source pixels.
-// Endpoint caps remain tapered; the broad middle and painted rails are native.
-const SOURCE_ROWS=[
- [43,40,4],[57.04,55,34],[70.52,70,44],[92.10,90,49],
- [116.47,115,49],[135.08,140,48],[148.92,165,47],
- [158.92,190,47],[165.25,215,47],[168.25,240,47.5],
- [168.58,265,47.5],[166.43,290,48],[161.17,315,48],
- [154.01,340,47],[145.57,365,45],[134.74,390,47],
- [121.57,415,46],[106.18,440,44],[88.19,465,43],
- [68.13,490,37],[54.18,509,24],[47,525,3]
-];
-const SOURCE_PATH={points:[],length:0};
-for(const [x,y,half] of SOURCE_ROWS){
- const last=SOURCE_PATH.points.at(-1),s=last?last.s+Math.hypot(x-last.x,y-last.y):0;
- SOURCE_PATH.points.push({x,y,half,s});SOURCE_PATH.length=s;
-}
+// Analytic circular arc, constant arclength speed and a uniform width.
+const ARC_FIRST={x:43,y:40},ARC_LAST={x:47,y:525},ARC_SAGITTA=122;
+const chord=Math.hypot(ARC_LAST.x-ARC_FIRST.x,ARC_LAST.y-ARC_FIRST.y);
+const radius=chord*chord/(8*ARC_SAGITTA)+ARC_SAGITTA/2;
+const axis={x:(ARC_LAST.x-ARC_FIRST.x)/chord,y:(ARC_LAST.y-ARC_FIRST.y)/chord};
+const normal={x:axis.y,y:-axis.x};
+const center={x:(ARC_FIRST.x+ARC_LAST.x)/2-normal.x*(radius-ARC_SAGITTA),y:(ARC_FIRST.y+ARC_LAST.y)/2-normal.y*(radius-ARC_SAGITTA)};
+const middleAngle=Math.atan2(normal.y,normal.x),halfAngle=Math.asin(chord/(2*radius));
+const arcAngle=t=>middleAngle+(2*clamp(t,0,1)-1)*halfAngle;
+export const MOMENTUM_HALF_WIDTH=35;
+const SOURCE_PATH={points:[ARC_FIRST,ARC_LAST],length:2*halfAngle*radius};
 export function momentumSculptedPoint(t){
- const s=clamp(t,0,1)*SOURCE_PATH.length,p=SOURCE_PATH.points;
- let i=1;while(i<p.length-1&&p[i].s<s)i++;
- const a=p[i-1],b=p[i],f=(s-a.s)/Math.max(1e-8,b.s-a.s);
- const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
- const tx=dx/len,ty=dy/len;
- return {x:a.x+dx*f,y:a.y+dy*f,tx,ty,half:(a.half+(b.half-a.half)*f)*Math.abs(ty)};
+ const a=arcAngle(t),nx=Math.cos(a),ny=Math.sin(a);
+ return {x:center.x+radius*nx,y:center.y+radius*ny,tx:-ny,ty:nx,half:MOMENTUM_HALF_WIDTH};
 }
 export function momentumSpriteLayout(project){
  const a=project(momentumWorldPoint(0)),b=project(momentumWorldPoint(1));
@@ -115,47 +106,49 @@ export function momentumSpriteLayout(project){
  const co=Math.cos(angle)*scale,si=Math.sin(angle)*scale;
  return {scale,angle,a:co,b:si,c:-si,d:co,x:a.x-co*first.x+si*first.y,y:a.y-si*first.x-co*first.y};
 }
-// Keep the familiar sculpted outline, but replace all pre-painted pigment
-// with exact solid-colour polygons. No internal decorative seams or highlights.
-// Every boundary uses the same cross-section as its adjacent band.
-function ribbonPolygon(from,to,extra=0){
- const steps=Math.max(2,Math.ceil((to-from)*100)),outer=[],inner=[];
- // Include measured control vertices, so adjacent polygons share the same
- // underlying silhouette even when a scoring boundary crosses a vertex.
- const ts=[from,to,...SOURCE_PATH.points.map(p=>p.s/SOURCE_PATH.length).filter(t=>t>from&&t<to)];
- for(let i=1;i<steps;i++)ts.push(from+(to-from)*i/steps);
- ts.sort((a,b)=>a-b);
- for(const t of ts){
-  const p=momentumSculptedPoint(t),r=Math.max(3,p.half)+extra;
-  outer.push([p.x+p.ty*r,p.y-p.tx*r]);inner.push([p.x-p.ty*r,p.y+p.tx*r]);
- }
- return outer.concat(inner.reverse());
-}
+// Native circular curves: no sampled polygon edges or raster scaling.
 export function drawMomentumArc(ctx,game,project,scale=1){
- const cue=focusCue(game);if(!cue||!ctx?.save||!ctx?.restore||!ctx?.beginPath||!ctx?.moveTo||!ctx?.lineTo||!ctx?.fill)return false;
+ const cue=focusCue(game);
+ if(!cue||!ctx?.save||!ctx?.restore||!ctx?.beginPath||!ctx?.arc||!ctx?.stroke||!ctx?.fill||!ctx?.transform||!ctx?.quadraticCurveTo)return false;
  const layout=momentumSpriteLayout(project);if(!layout)return false;
- const point=([x,y])=>[layout.a*x+layout.c*y+layout.x,layout.b*x+layout.d*y+layout.y];
- const poly=(points,color)=>{
-  ctx.beginPath();points.forEach((v,i)=>{const [x,y]=point(v);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
-  ctx.closePath?.();ctx.fillStyle=color;ctx.fill();
+ const half=MOMENTUM_HALF_WIDTH;
+ ctx.save();ctx.transform(layout.a,layout.b,layout.c,layout.d,layout.x,layout.y);
+ const stroke=(from,to,color,width,cap='butt')=>{
+  if(to<=from)return;
+  ctx.beginPath();ctx.arc(center.x,center.y,radius,arcAngle(from),arcAngle(to));
+  ctx.lineWidth=width;ctx.lineCap=cap;ctx.strokeStyle=color;ctx.stroke();
  };
- ctx.save();
- // Outer rail, inner light rim, then actual scoring bands. Base fill
- // is only an antialiasing underlay, never a separate scoring segment.
- poly(ribbonPolygon(0,1,13),'#163a55');
- poly(ribbonPolygon(0,1,6),'#e1edf0');
- poly(ribbonPolygon(0,1),MOMENTUM_COLORS.miss);
- // Nested fills prevent subpixel cracks between adjacent segments.
- for(const [from,to,quality] of [[cue.weakStart,cue.weakEnd,'weak'],[cue.yellowStart,cue.yellowEnd,'good'],[cue.excellentStart,cue.excellentEnd,'excellent'],[cue.greenStart,cue.greenEnd,'perfect']]){
-  if(to>from)poly(ribbonPolygon(from,to),MOMENTUM_COLORS[quality]);
+ const disc=(t,color)=>{
+  const p=momentumSculptedPoint(t);ctx.beginPath();ctx.arc(p.x,p.y,half,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+ };
+ // Subtle shadow, dark housing, ivory rim, then perfectly contiguous colors.
+ if(!game.save?.reducedEffects){ctx.shadowColor='rgba(12,30,44,.28)';ctx.shadowBlur=5;ctx.shadowOffsetY=3;}
+ stroke(0,1,'#173b53',2*half+22,'round');
+ ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+ stroke(0,1,'#f1f0df',2*half+10,'round');
+ stroke(0,1,MOMENTUM_COLORS.miss,2*half,'round');
+ for(const [from,to,q] of [[cue.weakStart,cue.weakEnd,'weak'],[cue.yellowStart,cue.yellowEnd,'good'],[cue.excellentStart,cue.excellentEnd,'excellent'],[cue.greenStart,cue.greenEnd,'perfect']]){
+  if(to<=from)continue;
+  stroke(from,to,MOMENTUM_COLORS[q],2*half);
+  if(from===0)disc(0,MOMENTUM_COLORS[q]);
+  if(to===1)disc(1,MOMENTUM_COLORS[q]);
  }
- // A rigid lateral pointer whose tip is at the precise sampled cross-section.
+ // Rigid polished pointer; its pointed end indicates the sampled radial line.
  const p=momentumSculptedPoint(cue.position),nx=p.ty,ny=-p.tx;
  const at=(out,along)=>[p.x+nx*out+p.tx*along,p.y+ny*out+p.ty*along];
- const tip=p.half+7;
- poly([at(tip-7,0),at(tip+60,-25),at(tip+60,25)],'#163a55');
- poly([at(tip,0),at(tip+54,-17),at(tip+54,17)],'#fffdf1');
- ctx.restore();return true;
+ const tip=half+7;
+ const needle=(inset,color)=>{
+  ctx.beginPath();ctx.moveTo(...at(tip+inset,0));
+  ctx.quadraticCurveTo(...at(tip+30,-20+inset*.35),...at(tip+48,-24+inset));
+  ctx.quadraticCurveTo(...at(tip+55-inset,-26+inset),...at(tip+55-inset,-18+inset*.4));
+  ctx.lineTo(...at(tip+55-inset,18-inset*.4));
+  ctx.quadraticCurveTo(...at(tip+55-inset,26-inset),...at(tip+48,24-inset));
+  ctx.quadraticCurveTo(...at(tip+30,20-inset*.35),...at(tip+inset,0));
+  ctx.closePath?.();ctx.fillStyle=color;ctx.fill();
+ };
+ if(!game.save?.reducedEffects){ctx.shadowColor='rgba(13,30,45,.30)';ctx.shadowBlur=3;ctx.shadowOffsetY=2;}
+ needle(0,'#173b53');ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+ needle(5,'#fff9e9');ctx.restore();return true;
 }
 
 // Original 0.77.151 contact cue and its timing assistance, isolated from Momentum.
