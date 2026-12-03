@@ -448,7 +448,7 @@ test('red boxer has five independent original transparent poses, compatible with
   assert.ok([...a.grip,...a.tip].every(v=>v>0&&v<1));
   const source=readFileSync(new URL('../assets/approved/outfits/boxeo/'+pose+'-nobat.webp',import.meta.url));
   assert.equal(source.toString('ascii',8,12),'WEBP');
-  for(const noBat of [false,true]){const uri=bakedAssetUrl('outfit','boxeo',pose,noBat);assert.match(uri,/v=0\.77\.196$/);hashes.add(assertWebP(uri));assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('outfit','red',pose,noBat)));}
+  for(const noBat of [false,true]){const uri=bakedAssetUrl('outfit','boxeo',pose,noBat);assert.match(uri,/v=0\.77\.212$/);hashes.add(assertWebP(uri));assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('outfit','red',pose,noBat)));}
   for(const bat of BAT_CATALOG){const p=weaponPlacement(pose,0,0,560,480,'boxeo',bat.id);assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}
  }
  assert.equal(hashes.size,10);
@@ -606,4 +606,14 @@ test('gold champion rear finish matches the grounded classic anchors and replace
  const baked=readFileSync(abs(bakedAssetUrl('outfit','gold','follow',true)));
  assert.notDeepEqual(baked,old);
  assert.notEqual(assertWebP(bakedAssetUrl('outfit','gold','follow',true)),assertWebP(bakedAssetUrl('outfit','red','follow',true)));
+});
+
+
+test('boxer uses a new grounded rear-facing follow pose with leftward interchangeable bat',()=>{
+ const a=OUTFIT_WEAPON_POSES.boxeo.follow;
+ assert.ok(a.grip[0]>a.tip[0]&&a.grip[1]>a.tip[1]);
+ assert.equal(a.footY,.95);
+ const source=readFileSync(new URL('../assets/approved/outfits/boxeo/follow-nobat.webp',import.meta.url));
+ assert.equal(createHash('sha1').update('blob '+source.length+'\0').update(source).digest('hex'),'4ee48359951acf543157eb1965adb1b7aabff5e2');
+ assert.match(bakedAssetUrl('outfit','boxeo','follow',true),/v=0\.77\.212$/);
 });
