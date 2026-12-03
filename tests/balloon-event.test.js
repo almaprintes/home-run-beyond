@@ -56,3 +56,15 @@ test('original approved transparent balloon art is included and cached',()=>{
  assert.match(BATTER_ASSETS.balloon,/balloon-premium\.webp/);
  assert.ok(readFileSync(new URL('../sw.js',import.meta.url),'utf8').includes(BATTER_ASSETS.balloon));
 });
+
+test('balloon hunter increases appearance chance and the exact visible capture radius by 50 percent',()=>{
+ const sites=balloonLaunchSites(22.5);assert.ok(sites.length>0);
+ assert.equal(rollBalloonSites(sites,()=>.374,1.5).length,sites.length);
+ assert.equal(rollBalloonSites(sites,()=>.375,1.5).length,0);
+ assert.equal(rollBalloonSites(sites,()=>.374).length,0);
+ for(const site of sites){assert.equal(site.radius,22.5);const active={...site,tripRoll:.2,distanceRoll:.5,lateralRoll:.5};
+  for(const p of balloonZonePoints(site,groundAt))assert.ok(Math.abs(Math.hypot(p.x-site.x,p.z-site.z)-22.5)<1e-8);
+  for(const d of [15.01,22.49,22.51]){const x=site.x+d,z=site.z,y=groundAt(x,z).y+1.45;assert.equal(!!planBalloon({x,y,z},[active],groundAt),d<=22.5);}
+ }
+ assert.equal(balloonLaunchSites().length,18);
+});

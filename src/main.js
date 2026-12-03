@@ -1,5 +1,5 @@
-import {BaseballGame} from './game.js?v=0.77.200';
-import {installWorldStudio} from './world-studio.js?v=0.77.200';
+import {BaseballGame} from './game.js?v=0.77.201';
+import {installWorldStudio} from './world-studio.js?v=0.77.201';
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(console.warn));}
 const game=new BaseballGame();
 installWorldStudio(game);

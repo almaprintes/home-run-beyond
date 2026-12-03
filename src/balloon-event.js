@@ -1,15 +1,16 @@
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.200';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.201';
 export const BALLOON_RADIUS=15,BALLOON_HEIGHT=25,BALLOON_CHANCE=.25;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},mix=(a,b,t)=>a+(b-a)*t;
-export function rollBalloonSites(sites,random=Math.random){
- return sites.filter(()=>random()<BALLOON_CHANCE).map(s=>({...s,tripRoll:random(),distanceRoll:random(),lateralRoll:random()}));
+export function rollBalloonSites(sites,random=Math.random,factor=1){
+ const chance=clamp(BALLOON_CHANCE*factor,0,1);
+ return sites.filter(()=>random()<chance).map(s=>({...s,tripRoll:random(),distanceRoll:random(),lateralRoll:random()}));
 }
 export function balloonTravelDistance(t,r){
  r=clamp(r,0,1);return t<.60?700+300*r:t<.95?1000+500*r:1500+1000*r;
 }
 export function planBalloon(ball,sites,groundAt){
  if(!ball||ball.balloonUsed||ball.tunnelEntry||ball.waterState||!sites?.length||![ball.x,ball.y,ball.z].every(Number.isFinite))return null;
- const site=sites.find(p=>Math.hypot(p.x-ball.x,p.z-ball.z)<=BALLOON_RADIUS+1e-8);
+ const site=sites.find(p=>Math.hypot(p.x-ball.x,p.z-ball.z)<=(p.radius??BALLOON_RADIUS)+1e-8);
  if(!site)return null;
  const g=groundAt(ball.x,ball.z);if(g.type==='water'||Math.abs(ball.y-g.y-1.45)>.16)return null;
  const distance=balloonTravelDistance(site.tripRoll,site.distanceRoll);
@@ -36,5 +37,5 @@ export function balloonPose(p,time=p.elapsed){
  return {x,y,z,phase,sway:Math.sin(t*1.6)*.035,done:t>=p.total,ball:{x,y:y+3.1,z}};
 }
 export function balloonZonePoints(site,groundAt,segments=40){
- return Array.from({length:segments+1},(_,i)=>{const a=i/segments*Math.PI*2,x=site.x+Math.cos(a)*BALLOON_RADIUS,z=site.z+Math.sin(a)*BALLOON_RADIUS;return {x,y:groundAt(x,z).y+.13,z};});
+ return Array.from({length:segments+1},(_,i)=>{const a=i/segments*Math.PI*2,x=site.x+Math.cos(a)*(site.radius??BALLOON_RADIUS),z=site.z+Math.sin(a)*(site.radius??BALLOON_RADIUS);return {x,y:groundAt(x,z).y+.13,z};});
 }

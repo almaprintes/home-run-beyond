@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EQUIPMENT_PACKS,activeEquipmentPack,equipmentBonuses,cosmeticItem,packAimFactor,packBonusLabel} from '../src/cosmetic-catalog.js';
+import {EQUIPMENT_PACKS,activeEquipmentPack,equipmentBonuses,cosmeticItem,packAimFactor,packBalloonFactor,packBonusLabel} from '../src/cosmetic-catalog.js';
 import {initialSave,equipPack,calculateShot,coinRewardBreakdown,settleShot,GULL_REWARD} from '../src/logic.js';
 import {BaseballGame} from '../src/game.js';
 const equip=id=>{const p=EQUIPMENT_PACKS.find(x=>x.id===id),s=initialSave();s.owned.push(p.bat);s.ownedOutfits.push(p.outfit);s.ownedBalls.push(p.ball);assert.equal(equipPack(s,id),true);return s;};
 const base=(s,d=1000)=>coinRewardBreakdown(d,s.levels,equipmentBonuses(s).coins).total;
 test('six new sets use existing cosmetic IDs and unique complete loadouts',()=>{
- assert.equal(EQUIPMENT_PACKS.length,11);
- assert.equal(new Set(EQUIPMENT_PACKS.map(p=>p.id)).size,11);
- assert.equal(new Set(EQUIPMENT_PACKS.map(p=>[p.bat,p.outfit,p.ball].join('/'))).size,11);
+ assert.equal(EQUIPMENT_PACKS.length,12);
+ assert.equal(new Set(EQUIPMENT_PACKS.map(p=>p.id)).size,12);
+ assert.equal(new Set(EQUIPMENT_PACKS.map(p=>[p.bat,p.outfit,p.ball].join('/'))).size,12);
  for(const p of EQUIPMENT_PACKS){
   assert.ok(cosmeticItem('bat',p.bat));assert.ok(cosmeticItem('outfit',p.outfit));assert.ok(cosmeticItem('ball',p.ball));
   assert.ok(packBonusLabel(p).startsWith('+'));
@@ -47,4 +47,11 @@ test('gold only rewards a new personal record, fire only rewards actual water co
  const wet=settleShot(f,1000,{waterHit:true});assert.equal(wet.packBonusCoins,Math.floor(fb*.25));
  assert.equal(wet.coins,fb+wet.packBonusCoins);
  f.equipped='classic';assert.equal(settleShot(f,1000,{waterHit:true}).packBonusCoins,undefined);
+});
+
+test('balloon hunter grants the capture factor only with three owned equipped pieces',()=>{
+ const s=equip('balloon-hunter');assert.equal(packBalloonFactor(s),1.5);
+ const b=base(s);assert.equal(settleShot(s,1000).coins,b);
+ s.equipped='classic';assert.equal(packBalloonFactor(s),1);
+ s.equipped='paraguas';s.ownedBalls=['classic'];assert.equal(packBalloonFactor(s),1);
 });
