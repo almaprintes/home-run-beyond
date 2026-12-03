@@ -1,6 +1,6 @@
 import {TUNNEL_REWARD,sanitizeTunnels} from './tunnel-challenge.js?v=0.77.102';
-import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.181';
-import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.181';
+import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.182';
+import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.182';
 export const SAVE_KEY='hrb-v1-progress';
 export const MAX_LEVEL=10000;
 export const MULTIPLIER_MAX_LEVEL=51;
@@ -110,12 +110,13 @@ export function swingPerfectHalfMs(level=1,control='momentum',power=1){
 export function perfectHalfMs(level=1,precision=0,control='momentum',power=1){
  return swingPerfectHalfMs(level,control,power)*(1+clamp(Number(precision)||0,0,.25));
 }
+export const TIMING_LIMITS=Object.freeze({excellent:132,good:280,weak:490});
 export function timingQuality(deltaMs,options={}){
- const ms=Math.abs(deltaMs)/(1+Math.max(0,Math.min(.25,options?.precision||0))),perfect=swingPerfectHalfMs(options?.swingLevel,options?.control,options?.power),excellent=132,good=280;
+ const ms=Math.abs(deltaMs)/(1+Math.max(0,Math.min(.25,options?.precision||0))),perfect=swingPerfectHalfMs(options?.swingLevel,options?.control,options?.power),excellent=TIMING_LIMITS.excellent,good=TIMING_LIMITS.good;
  if(ms<=perfect)return 'perfect';
  if(ms<=excellent)return 'excellent';
  if(ms<=good)return 'good';
- if(ms<=490)return 'weak';
+ if(ms<=TIMING_LIMITS.weak)return 'weak';
  return 'miss';
 }
 export const qualityNames={perfect:'¡PERFECTO!',excellent:'¡EXCELENTE!',good:'¡BUEN GOLPE!',weak:'GOLPE FLOJO',miss:'¡FUERA DE TIEMPO!' };
@@ -135,7 +136,7 @@ export function calculateShot(levels,timingMs,bonuses={},control='momentum'){
  const precision=Math.max(0,Math.min(.25,bonuses.precision||0));
  const swingLevel=levels.swing||1,perfect=swingPerfectHalfMs(swingLevel,control,levels.power);
  const quality=timingQuality(ms,{precision,swingLevel,control,power:levels.power}),factor=qualityFactor[quality],base=speedForSkills(levels)*(1+Math.max(0,Math.min(.10,bonuses.power||0)))*(1+clamp(Number(bonuses.packPower)||0,0,.05));
- const bounds={perfect:[0,perfect],excellent:[perfect,132],good:[132,280],weak:[280,490],miss:[490,999]};
+ const bounds={perfect:[0,perfect],excellent:[perfect,TIMING_LIMITS.excellent],good:[TIMING_LIMITS.excellent,TIMING_LIMITS.good],weak:[TIMING_LIMITS.good,TIMING_LIMITS.weak],miss:[TIMING_LIMITS.weak,999]};
  const [lo,hi]=bounds[quality],error=clamp((Math.abs(ms)/(1+precision)-lo)/(hi-lo),0,1);
  const speed=base*factor*(1-.02*error*error);
  const angle=(34+(quality==='perfect'?5:quality==='excellent'?3:0)+1.8*clamp(ms/132,-1,1))*Math.PI/180;

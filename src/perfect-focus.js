@@ -1,5 +1,5 @@
-import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs} from './logic.js?v=0.77.181';
-import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.181';
+import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs,TIMING_LIMITS} from './logic.js?v=0.77.182';
+import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.182';
 
 // Momentum: one simulation clock for the visible needle and scored contact.
 // No slow motion or reaction cue: the green zone is the actual scoring window.
@@ -29,7 +29,7 @@ export function focusCue(game){
  const position=momentumPosition(raw,duration,precision);
  const boundary=ms=>momentumPosition(ms,duration,precision),factor=1+clamp(precision||0,0,.25);
  const quality=timingQuality(raw,{precision,swingLevel,power:game.save?.levels?.power});
- return {position,greenStart:boundary(-half),greenEnd:boundary(half),center:boundary(0),yellowStart:boundary(-280*factor),yellowEnd:boundary(280*factor),excellentStart:boundary(-132*factor),excellentEnd:boundary(132*factor),quality,perfect:quality==='perfect',active:t>=0};
+ return {position,greenStart:boundary(-half),greenEnd:boundary(half),center:boundary(0),yellowStart:boundary(-TIMING_LIMITS.good*factor),yellowEnd:boundary(TIMING_LIMITS.good*factor),excellentStart:boundary(-TIMING_LIMITS.excellent*factor),excellentEnd:boundary(TIMING_LIMITS.excellent*factor),weakStart:boundary(-TIMING_LIMITS.weak*factor),weakEnd:boundary(TIMING_LIMITS.weak*factor),quality,perfect:quality==='perfect',active:t>=0};
 }
 // World coordinates beside the pitch line. The ribbon bows away from the ball
 // and returns towards the strike point; perspective comes from the active camera.
@@ -55,42 +55,10 @@ export function momentumArcPoint(path,t){
  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
  return {x:a.x+dx*f,y:a.y+dy*f,tx:dx/len,ty:dy/len};
 }
-function drawMomentumFallback(ctx,game,project,scale=1){
- const cue=focusCue(game);
- if(!cue||!ctx?.beginPath||!ctx?.moveTo||!ctx?.lineTo||!ctx?.stroke||!ctx?.fill||!ctx?.save||!ctx?.restore)return false;
- const path=momentumArcPath(project);if(!path)return false;
- const w=Math.max(9,Math.min(15,path.length*.055))*scale;
- const trace=(a,b)=>{
-  ctx.beginPath();const start=momentumArcPoint(path,a);ctx.moveTo(start.x,start.y);
-  const steps=Math.max(1,Math.ceil((b-a)*40));
-  for(let i=1;i<=steps;i++){const p=momentumArcPoint(path,a+(b-a)*i/steps);ctx.lineTo(p.x,p.y);}
- };
- const stroke=(a,b,color,width)=>{if(b-a<1e-8)return;trace(a,b);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();};
- ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
- // Outline and narrow metallic light rail, with a continuous colour ribbon.
- stroke(0,1,'rgba(8,24,33,.88)',w+7);
- stroke(0,1,'rgba(205,235,237,.82)',w+3);
- ctx.lineCap='butt';
- const stops=[[0,cue.yellowStart,'#de4953'],[cue.yellowStart,cue.excellentStart,'#ef9950'],[cue.excellentStart,cue.greenStart,'#f8d766'],[cue.greenStart,cue.greenEnd,'#4de38b'],[cue.greenEnd,cue.excellentEnd,'#f8d766'],[cue.excellentEnd,cue.yellowEnd,'#ef9950'],[cue.yellowEnd,1,'#de4953']];
- for(const [a,b,color] of stops)stroke(a,b,color,w);
- // The marker is the only full-white travelling element. It does not flash,
- // enlarge the target or obscure the ball. Arrow aligned to the local tangent.
- const p=momentumArcPoint(path,cue.position),n=[-p.ty,p.tx],l=w*.85;
- const poly=(points,fill)=>{ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath?.();ctx.fillStyle=fill;ctx.fill();};
- const vertex=(along,across)=>[p.x+p.tx*along+n[0]*across,p.y+p.ty*along+n[1]*across];
- // The arrow tip, not its center or leading glow, is the scored instant.
- poly([vertex(0,0),vertex(-l*1.9,l*.78),vertex(-l*1.45,0),vertex(-l*1.9,-l*.78)],'#102a38');
- poly([vertex(0,0),vertex(-l*1.68,l*.52),vertex(-l*1.28,0),vertex(-l*1.68,-l*.52)],'#fff9e8');
- ctx.beginPath();ctx.moveTo(p.x+n[0]*w*.6,p.y+n[1]*w*.6);ctx.lineTo(p.x-n[0]*w*.6,p.y-n[1]*w*.6);ctx.strokeStyle='#fff9e8';ctx.lineWidth=1.5;ctx.stroke();
- const center=momentumArcPoint(path,cue.center);
- ctx.lineCap='butt';ctx.beginPath();ctx.moveTo(center.x-center.ty*(w*.55),center.y+center.tx*(w*.55));ctx.lineTo(center.x+center.ty*(w*.55),center.y-center.tx*(w*.55));ctx.strokeStyle='rgba(255,255,255,.92)';ctx.lineWidth=1.2;ctx.stroke();
- ctx.restore();return true;
-}
-
 // Full silhouette extracted from the approved in-game illustration.
 // No procedural reconstruction or longitudinal stretching: one similarity
 // transform places the intact sculpture beside the pitch in screen space.
-export const MOMENTUM_ATLAS='./assets/environment/momentum-sculpted.webp?v=0.77.181';
+export const MOMENTUM_ATLAS='./assets/environment/momentum-sculpted.webp?v=0.77.182';
 export const MOMENTUM_REGIONS=Object.freeze({
  rail:[0,0,255,545],redEarly:[0,0,255,545],redLate:[0,0,255,545],
  amberEarly:[256,0,255,545],amberLate:[256,0,255,545],
@@ -101,14 +69,12 @@ export function preloadMomentumArt(){
  if(!art&&typeof Image!=='undefined'){art=new Image();art.src=MOMENTUM_ATLAS;}
  return art;
 }
+export const MOMENTUM_COLORS=Object.freeze({miss:'#697384',weak:'#e54a4a',good:'#f59b31',excellent:'#f4d43d',perfect:'#27c968'});
 export function momentumBands(cue){
- return [
-  {from:0,to:cue.yellowStart,art:'redEarly'},
-  {from:cue.yellowStart,to:cue.greenStart,art:'amberEarly'},
-  {from:cue.greenStart,to:cue.greenEnd,art:'green'},
-  {from:cue.greenEnd,to:cue.yellowEnd,art:'amberLate'},
-  {from:cue.yellowEnd,to:1,art:'redLate'}
- ];
+ const boundaries=[0,cue.weakStart,cue.yellowStart,cue.excellentStart,cue.greenStart,cue.greenEnd,cue.excellentEnd,cue.yellowEnd,cue.weakEnd,1];
+ const qualities=['miss','weak','good','excellent','perfect','excellent','good','weak','miss'];
+ return qualities.map((quality,i)=>({from:boundaries[i],to:boundaries[i+1],quality,color:MOMENTUM_COLORS[quality]}))
+  .filter(b=>b.to>b.from);
 }
 // Retain the old width helper for fallback geometry, not for the sculpted art.
 export function momentumRibbonWidth(path,scale=1){
@@ -149,42 +115,47 @@ export function momentumSpriteLayout(project){
  const co=Math.cos(angle)*scale,si=Math.sin(angle)*scale;
  return {scale,angle,a:co,b:si,c:-si,d:co,x:a.x-co*first.x+si*first.y,y:a.y-si*first.x-co*first.y};
 }
-// Clip a longitudinal strip along the measured source curve. The image is
-// unchanged underneath; only visibility of the two pigment overlays varies.
-// The masks never include the blue/white rail or the lateral trail pixels.
-function clipPigment(ctx,from,to){
- if(to-from<=1e-8)return false;
- const n=Math.max(2,Math.ceil((to-from)*64)),outer=[],inner=[];
- for(let i=0;i<=n;i++){
-  const p=momentumSculptedPoint(from+(to-from)*i/n),r=Math.max(12,p.half+16);
+// Keep the familiar sculpted outline, but replace all pre-painted pigment
+// with exact solid-colour polygons. No internal decorative seams or highlights.
+// Every boundary uses the same cross-section as its adjacent band.
+function ribbonPolygon(from,to,extra=0){
+ const steps=Math.max(2,Math.ceil((to-from)*100)),outer=[],inner=[];
+ // Include measured control vertices, so adjacent polygons share the same
+ // underlying silhouette even when a scoring boundary crosses a vertex.
+ const ts=[from,to,...SOURCE_PATH.points.map(p=>p.s/SOURCE_PATH.length).filter(t=>t>from&&t<to)];
+ for(let i=1;i<steps;i++)ts.push(from+(to-from)*i/steps);
+ ts.sort((a,b)=>a-b);
+ for(const t of ts){
+  const p=momentumSculptedPoint(t),r=Math.max(3,p.half)+extra;
   outer.push([p.x+p.ty*r,p.y-p.tx*r]);inner.push([p.x-p.ty*r,p.y+p.tx*r]);
  }
- ctx.beginPath();
- const polygon=outer.concat(inner.reverse());polygon.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
- ctx.closePath();ctx.clip();return true;
+ return outer.concat(inner.reverse());
 }
-export function drawMomentumArc(ctx,game,project,scale=1,image=preloadMomentumArt()){
- const cue=focusCue(game);if(!cue)return false;
- if(!image||!image.complete||image.naturalWidth!==768||image.naturalHeight!==624||
-    !ctx?.drawImage||!ctx?.transform||!ctx?.translate||!ctx?.rotate||!ctx?.clip||!ctx?.closePath||
-    !ctx?.beginPath||!ctx?.moveTo||!ctx?.lineTo)
-  return drawMomentumFallback(ctx,game,project,scale);
+export function drawMomentumArc(ctx,game,project,scale=1){
+ const cue=focusCue(game);if(!cue||!ctx?.save||!ctx?.restore||!ctx?.beginPath||!ctx?.moveTo||!ctx?.lineTo||!ctx?.fill)return false;
  const layout=momentumSpriteLayout(project);if(!layout)return false;
- const draw=(region)=>ctx.drawImage(image,...region,0,0,255,545);
- ctx.save();ctx.transform(layout.a,layout.b,layout.c,layout.d,layout.x,layout.y);
- // One draw for the intact, tapered red sculpture and both approved trails.
- draw(MOMENTUM_REGIONS.rail);
- // Two full-resolution transparent pigment overlays, with exact time masks.
- for(const [from,to,region] of [[cue.yellowStart,cue.yellowEnd,MOMENTUM_REGIONS.amberEarly],[cue.greenStart,cue.greenEnd,MOMENTUM_REGIONS.green]]){
-  ctx.save();if(clipPigment(ctx,from,to))draw(region);ctx.restore();
+ const point=([x,y])=>[layout.a*x+layout.c*y+layout.x,layout.b*x+layout.d*y+layout.y];
+ const poly=(points,color)=>{
+  ctx.beginPath();points.forEach((v,i)=>{const [x,y]=point(v);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+  ctx.closePath?.();ctx.fillStyle=color;ctx.fill();
+ };
+ ctx.save();
+ // Outer rail, inner light rim, then actual scoring bands. Base fill
+ // is only an antialiasing underlay, never a separate scoring segment.
+ poly(ribbonPolygon(0,1,13),'#163a55');
+ poly(ribbonPolygon(0,1,6),'#e1edf0');
+ poly(ribbonPolygon(0,1),MOMENTUM_COLORS.miss);
+ // Nested fills prevent subpixel cracks between adjacent segments.
+ for(const [from,to,quality] of [[cue.weakStart,cue.weakEnd,'weak'],[cue.yellowStart,cue.yellowEnd,'good'],[cue.excellentStart,cue.excellentEnd,'excellent'],[cue.greenStart,cue.greenEnd,'perfect']]){
+  if(to>from)poly(ribbonPolygon(from,to),MOMENTUM_COLORS[quality]);
  }
- // The separate original white/blue pointer is rotated as a rigid sprite.
- // Its left tip, rather than its center, marks the sampled instant.
+ // A rigid lateral pointer whose tip is at the precise sampled cross-section.
  const p=momentumSculptedPoint(cue.position),nx=p.ty,ny=-p.tx;
- ctx.save();ctx.translate(p.x+nx*p.half*.48,p.y+ny*p.half*.48);
- ctx.rotate(Math.atan2(-ny,-nx)-Math.PI);
- ctx.drawImage(image,...MOMENTUM_REGIONS.arrow,-2,-33,74,72);
- ctx.restore();ctx.restore();return true;
+ const at=(out,along)=>[p.x+nx*out+p.tx*along,p.y+ny*out+p.ty*along];
+ const tip=p.half+7;
+ poly([at(tip-7,0),at(tip+60,-25),at(tip+60,25)],'#163a55');
+ poly([at(tip,0),at(tip+54,-17),at(tip+54,17)],'#fffdf1');
+ ctx.restore();return true;
 }
 
 // Original 0.77.151 contact cue and its timing assistance, isolated from Momentum.

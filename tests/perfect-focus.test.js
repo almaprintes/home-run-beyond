@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {advanceFocusTime,focusWindow,focusCue,focusSlowEnabled,momentumPosition,momentumTargetOffset,momentumTimingDeltaMs,momentumWorldPoint,momentumArcPath,momentumArcPoint,drawMomentumArc,momentumBands,momentumRibbonWidth,momentumSculptedPoint,momentumSpriteLayout,MOMENTUM_ATLAS,MOMENTUM_REGIONS,FOCUS_RATE} from '../src/perfect-focus.js';
+import {advanceFocusTime,focusWindow,focusCue,focusSlowEnabled,momentumPosition,momentumTargetOffset,momentumTimingDeltaMs,momentumWorldPoint,momentumArcPath,momentumArcPoint,drawMomentumArc,momentumBands,momentumRibbonWidth,momentumSculptedPoint,momentumSpriteLayout,MOMENTUM_ATLAS,MOMENTUM_REGIONS,MOMENTUM_COLORS,FOCUS_RATE} from '../src/perfect-focus.js';
 import {pitchTimingDeltaMs,timingQuality,initialSave,calculateShot,perfectHalfMs,pitchTimingGuide} from '../src/logic.js';
 import {BaseballGame} from '../src/game.js';
 import {projectToScreen} from '../src/sprites.js';
@@ -130,10 +130,10 @@ test('world arc follows the pitch axis, has an outward curve and samples project
  const project=p=>({x:180-p[0]*20,y:600-p[2]*8});
  const path=momentumArcPath(project);assert.ok(path.length>180);
  for(let i=0;i<=100;i++){const q=momentumArcPoint(path,i/100);assert.ok([q.x,q.y,q.tx,q.ty].every(Number.isFinite));assert.ok(Math.abs(Math.hypot(q.tx,q.ty)-1)<1e-8);}
- const strokes=[],fills=[],ctx={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},stroke(){strokes.push(this.strokeStyle)},fill(){fills.push(this.fillStyle)}};
+ const fills=[],ctx={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},fill(){fills.push(this.fillStyle)}};
  const game={state:'pitching',pitchDuration:1.52,pitchElapsed:1.2,save:initialSave(),momentumPhase:1};
  assert.equal(drawMomentumArc(ctx,game,project),true);
- assert.ok(strokes.includes('#4de38b')&&strokes.includes('#f8d766')&&strokes.includes('#de4953'));assert.equal(fills.length,2);
+ for(const color of Object.values(MOMENTUM_COLORS))assert.ok(fills.includes(color));
  assert.equal(drawMomentumArc(ctx,{...game,state:'aiming'},project),false);
 });
 test('touch uses the fixed target displayed at the same instant',()=>{
@@ -146,24 +146,17 @@ test('touch uses the fixed target displayed at the same instant',()=>{
  }finally{if(old===undefined)delete globalThis.document;else globalThis.document=old}
 });
 
-test('sculpted atlas preserves the approved silhouette and draws it in four image calls',()=>{
+test('approved arc geometry is rendered with solid scoring colors and no texture seams',()=>{
  const bytes=readFileSync(new URL('../assets/environment/momentum-sculpted.webp',import.meta.url));
- assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.equal(bytes.length,36054);
  assert.equal(createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),'45cf48d7fbbdadfacc308092e53e1dfdb65a4c2c');
- const calls=[],transforms=[],clips=[],ctx={save(){},restore(){},translate(...a){transforms.push(a)},rotate(...a){transforms.push(a)},transform(...a){transforms.push(a)},drawImage(...a){calls.push(a)},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){clips.push(1)}};
- const image={complete:true,naturalWidth:768,naturalHeight:624};
- const game={state:'pitching',pitchDuration:1.52,pitchElapsed:1.2,save:initialSave(),momentumPhase:1};
+ const fills=[],ctx={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){fills.push(this.fillStyle)},drawImage(){throw Error('old texture used')}};
+ const game={state:'pitching',pitchDuration:1.52,pitchElapsed:1.2,save:initialSave()};
  const project=p=>({x:180-p[0]*20,y:600-p[2]*8});
- assert.equal(drawMomentumArc(ctx,game,project,1,image),true);
- assert.equal(calls.length,4);assert.equal(clips.length,2);
- assert.ok(calls.every(a=>a[0]===image&&a.slice(1).every(Number.isFinite)));
- assert.deepEqual(calls[0].slice(1),[0,0,255,545,0,0,255,545]);
- assert.deepEqual(calls[1].slice(1),[256,0,255,545,0,0,255,545]);
- assert.deepEqual(calls[2].slice(1),[512,0,255,545,0,0,255,545]);
- assert.deepEqual(calls[3].slice(1),[0,548,74,72,-2,-33,74,72]);
- assert.equal(drawMomentumArc(ctx,{...game,state:'aiming'},project,1,image),false);
+ assert.equal(drawMomentumArc(ctx,game,project),true);
+ assert.deepEqual(fills.slice(3,-2),['weak','good','excellent','perfect'].map(q=>MOMENTUM_COLORS[q]));
+ assert.equal(drawMomentumArc(ctx,{...game,state:'aiming'},project),false);
 });
-test('all five textured bands remain contiguous and widen only lengthwise as Swing increases',()=>{
+test('all visible scoring bands remain contiguous and widen only lengthwise as Swing increases',()=>{
  const save=initialSave(),g={state:'pitching',pitchDuration:1.52,pitchElapsed:1.2,save,momentumPhase:1};
  const path=momentumArcPath(p=>({x:180-p[0]*20,y:600-p[2]*8})),width=momentumRibbonWidth(path);
  let last=0;
@@ -172,7 +165,7 @@ test('all five textured bands remain contiguous and widen only lengthwise as Swi
   assert.equal(bands[0].from,0);assert.equal(bands.at(-1).to,1);
   for(let i=1;i<bands.length;i++)assert.equal(bands[i-1].to,bands[i].from);
   assert.ok(bands.every(b=>b.to>=b.from));
-  assert.ok(bands[2].to-bands[2].from>=last-1e-10);last=bands[2].to-bands[2].from;
+  const green=bands.find(b=>b.quality==='perfect');assert.ok(green.to-green.from>=last-1e-10);last=green.to-green.from;
   assert.equal(momentumRibbonWidth(path),width);
  }
 });
@@ -228,13 +221,26 @@ test('sculpted artwork and travelling pointer stay within mobile screen margins'
  }
 });
 
- test('sculpted pigment clipping is identical in windup, contact and late pitch; only pointer transform moves',()=>{
+test('all band polygons are fixed throughout the pitch and only pointer vertices move',()=>{
  const game={state:'pitching',pitchDuration:1.52,pitchElapsed:0,save:initialSave(),momentumPhase:2};
- const image={complete:true,naturalWidth:768,naturalHeight:624},project=p=>({x:180-p[0]*20,y:600-p[2]*8});
- const render=t=>{game.pitchElapsed=t;const masks=[],transforms=[],pointer=[];let poly=[];
- const ctx={save(){},restore(){},translate(...a){pointer.push(a)},rotate(...a){pointer.push(a)},transform(...a){transforms.push(a)},drawImage(){},beginPath(){poly=[]},moveTo(...a){poly.push(a)},lineTo(...a){poly.push(a)},closePath(){},clip(){masks.push(poly.slice())}};
- assert.equal(drawMomentumArc(ctx,game,project,1,image),true);return {masks,transforms,pointer};};
+ const project=p=>({x:180-p[0]*20,y:600-p[2]*8});
+ const render=t=>{game.pitchElapsed=t;const fills=[];let poly=[];
+ const ctx={save(){},restore(){},beginPath(){poly=[]},moveTo(...a){poly.push(a)},lineTo(...a){poly.push(a)},closePath(){},fill(){fills.push({color:this.fillStyle,poly:poly.slice()})}};
+ assert.equal(drawMomentumArc(ctx,game,project),true);return fills;};
  const a=render(-.4),b=render(.7),c=render(1.4);
- assert.deepEqual(a.masks,b.masks);assert.deepEqual(b.masks,c.masks);assert.deepEqual(a.transforms,c.transforms);
- assert.notDeepEqual(a.pointer,b.pointer);assert.notDeepEqual(b.pointer,c.pointer);
- });
+ assert.deepEqual(a.slice(0,-2),b.slice(0,-2));assert.deepEqual(b.slice(0,-2),c.slice(0,-2));
+ assert.notDeepEqual(a.slice(-2),b.slice(-2));assert.notDeepEqual(b.slice(-2),c.slice(-2));
+});
+test('every visible color represents the actual scored hit at all reachable instants',()=>{
+ for(const power of [1,50,333,1000])for(const swing of [1,37,100,1000])for(const precision of [0,.25]){
+  const save=initialSave();save.levels.power=power;save.levels.swing=swing;
+  if(precision){save.ownedOutfits.push('robot');save.equippedOutfit='robot';}
+  const game={state:'pitching',pitchDuration:1.52,pitchElapsed:0,save};
+  for(let ms=1;ms<1641;ms+=2){
+   game.pitchElapsed=ms/1000;const cue=focusCue(game),bands=momentumBands(cue);
+   const band=bands.find(b=>cue.position>b.from+1e-10&&cue.position<b.to-1e-10);
+   if(band)assert.equal(band.quality,cue.quality);
+   assert.equal(cue.quality,calculateShot(save.levels,momentumTimingDeltaMs(game),{precision}).quality);
+  }
+ }
+});
