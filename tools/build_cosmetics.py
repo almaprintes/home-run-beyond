@@ -745,6 +745,21 @@ def modern_classic_green(image):
                 px[x,y]=tuple(round(v+(n-v)*mask) for v,n in zip((r,g,b),target))+(a,)
     return out
 
+def modern_classic_purple(image):
+    """Violet variant of the approved red classic, with original skin and alpha."""
+    out=image.convert("RGBA");px=out.load()
+    clamp=lambda v:max(0,min(1,v))
+    for y in range(out.height):
+        for x in range(out.width):
+            r,g,b,a=px[x,y]
+            if not a:continue
+            chroma=r-max(g,b)
+            mask=clamp((chroma-16)/20)*clamp((r/(g+1)-1.30)/.35)*clamp((b+18-g)/13)
+            if mask:
+                target=(min(255,.62*r+.40*g),min(255,.38*r+.52*g),min(255,.92*r+.38*b))
+                px[x,y]=tuple(round(v+(n-v)*mask) for v,n in zip((r,g,b),target))+(a,)
+    return out
+
 def main():
     from normalize_merengue import normalize_merengue
     normalize_merengue(ROOT)
@@ -768,7 +783,7 @@ def main():
         for item in outfits:
             for nobat in (False,True):
                 path=OUT/"outfits"/item["id"]/(pose+("-nobat" if nobat else "")+".webp")
-                approved=ROOT/"assets"/"approved"/"outfits"/("red" if item["id"] in ("blue","green") else "futbol_rojo" if item["id"] in ("futbol_verde","futbol_azulgrana") else item["id"])
+                approved=ROOT/"assets"/"approved"/"outfits"/("red" if item["id"] in ("blue","green","purple") else "futbol_rojo" if item["id"] in ("futbol_verde","futbol_azulgrana") else item["id"])
                 if approved.is_dir():
                     # Approved complete character, never recolor or mask its body.
                     anchors=json.loads((approved/"anchors.json").read_text(encoding="utf-8"))
@@ -776,6 +791,7 @@ def main():
                     baked=opaque_core(Image.open(source).convert("RGBA"))
                     if item["id"]=="blue":baked=modern_classic_blue(baked)
                     if item["id"]=="green":baked=modern_classic_green(baked)
+                    if item["id"]=="purple":baked=modern_classic_purple(baked)
                     if item["id"]=="futbol_verde":baked=betis_uniform(baked,pose)
                     if item["id"]=="futbol_azulgrana":baked=blaugrana_uniform(baked,pose)
                     if not nobat:
