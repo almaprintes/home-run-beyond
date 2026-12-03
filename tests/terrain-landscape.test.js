@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {drawTerrain,terrainBaseColor,terrainPatchMaterial,riverBanks,riverAt,groundAt,RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER} from '../src/world.js';
+import {forestMixAt,woodlandTreeProfile,drawTerrain,terrainBaseColor,terrainPatchMaterial,riverBanks,riverAt,groundAt,RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER} from '../src/world.js';
 import {WORLD_CENTER_X,WORLD_WIDTH,BIOMES,biomeColorAt,biomeTransitionAt} from '../src/biomes.js';
 function snapshot(z=700,y=60,x=0){
  const fields=[],meshes=[],stats={detail:0};
@@ -52,4 +52,16 @@ test('colores de bioma deterministicos; mezcla progresiva en cada transición',(
   assert.equal(biomeTransitionAt(edge).t,.5);
  }
  for(let i=-4;i<=4;i++)assert.ok(['grass','paving','dirt'].includes(terrainPatchMaterial(4,i)));
+});
+
+test('mixed woodland enters smoothly and varies pine height, density and silhouette',()=>{
+ assert.equal(forestMixAt(4950),0);assert.equal(forestMixAt(5200),.5);assert.equal(forestMixAt(5450),1);
+ assert.ok(forestMixAt(5201)>forestMixAt(5200));
+ const profiles=z=>Array.from({length:200},(_,i)=>woodlandTreeProfile(i*3-300,z,i+100));
+ const early=profiles(4950),middle=profiles(5200),late=profiles(5500);
+ assert.ok(early.filter(p=>p.pine).length<middle.filter(p=>p.pine).length);
+ assert.ok(middle.filter(p=>p.pine).length<late.filter(p=>p.pine).length);
+ assert.ok(new Set(late.map(p=>p.height)).size>100);
+ assert.ok(new Set(late.map(p=>p.density)).size>100);
+ for(const z of [5050,5200,5500,7000]){const a=snapshot(z,60),b=snapshot(z,60);assert.equal(a.detail,b.detail);assert.ok(a.detail<6000);}
 });

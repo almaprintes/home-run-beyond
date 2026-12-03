@@ -1,13 +1,13 @@
-import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.193';
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralLaneBounds,ruralLaneSurface,RURAL_TAPER_START,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.193';
+import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.194';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralLaneBounds,ruralLaneSurface,RURAL_TAPER_START,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.194';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.193';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.193';
-import {lerp} from './engine.js?v=0.77.193';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.194';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.194';
+import {lerp} from './engine.js?v=0.77.194';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.193';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.194';
 // Mundo entero dibujado con primitivas low-poly, sin ningún asset externo.
 const PI=Math.PI,SHOULDER_CLEARANCE=8;
 export const rand=(a,b=0)=>{let n=Math.sin(a*127.1+b*311.7+26.63)*43758.5453;return n-Math.floor(n)};
@@ -16,16 +16,39 @@ const roofs=['#f19a6b','#e4c688','#8db3c6','#df6b68','#efb851','#7fb3b5','#dcb0c
 const walls=['#e8cfac','#f2dab2','#bdcdd5','#dfb9a9','#d6d8c4','#b7cdda','#f1b591'];
 const treeColors=['#4e9c6c','#72bd77','#398f77','#57ab86','#9abf61'];
 function line(r,ax,az,bx,bz,y,width,col){let dx=bx-ax,dz=bz-az;r.box((ax+bx)/2,y,(az+bz)/2,width,.06,Math.hypot(dx,dz),col,Math.atan2(dx,dz))}
+// A mixed woodland belt introduces conifers before the biome boundary.
+export function forestMixAt(z){
+ const t=Math.max(0,Math.min(1,(z-4950)/500));
+ return t*t*(3-2*t);
+}
+export function woodlandTreeProfile(x,z,seed){
+ const mix=forestMixAt(z),inForest=z>=4950&&z<8435;
+ const patch=.5+.5*Math.sin(x*.021+Math.sin(z*.012)*1.8)*Math.cos(z*.016+x*.009);
+ const pine=inForest?rand(seed,81)<.30+.68*mix:biomeAt(z).id==='pines'||rand(seed,81)<.30;
+ const density=inForest?.72+.09*mix+.22*(patch-.5)*(Math.min(1,Math.max(0,(z-4950)/130))):.72;
+ const height=inForest?12+mix*(pine?2:0)+Math.min(1,(z-4950)/150)*(rand(seed,83)-.3)*(pine?15:7):12;
+ return {pine,density,height,patch,mix};
+}
 // Three deterministic silhouettes; close trees have extra foliage, distant ones stay cheap.
 export function drawLandscapeTree(r,x,z,h=7,seed=1,detail=false){
- const base=worldHeight(x,z),pine=biomeAt(z).id==='pines'||rand(seed,81)<.30,variant=rand(seed,82);
+ const base=worldHeight(x,z),profile=woodlandTreeProfile(x,z,seed),pine=profile.pine,variant=rand(seed,82);
  const c=choose(seed,treeColors),shade=choose(seed+9,['#3d7950','#548c50','#6b9b52']),light=choose(seed+12,['#83ad64','#94b86c','#6fa65c']);
  r.setMaterial?.('wood');r.pole(x,base+h*.25,z,Math.max(.32,h*.052),h*.5,'#815a42');
  r.setMaterial?.('grass');
  if(pine){
-  r.cone(x,base+h*.57,z,h*.29,h*.57,shade);
-  r.cone(x,base+h*.83,z,h*.24,h*.51,c);
-  if(detail)r.cone(x,base+h*.99,z,h*.14,h*.35,light);
+  if(z>=4950&&z<8435){
+   const width=h*(.22+variant*.12),lean=(rand(seed,84)-.5)*h*.075;
+   const dark=choose(seed+19,['#345e43','#3d694b','#426b49','#4a7050']);
+   const mid=choose(seed+29,['#487b50','#527d4d','#3f7459','#5c8250']);
+   const tip=choose(seed+39,['#739258','#648b5a','#568361']);
+   r.cone(x,base+h*.52,z,width,h*.49,dark);
+   r.cone(x+lean*.45,base+h*.73,z,width*.77,h*.48,mid);
+   if(detail)r.cone(x+lean,base+h*.94,z,width*.43,h*.34,tip);
+  }else{
+   r.cone(x,base+h*.57,z,h*.29,h*.57,shade);
+   r.cone(x,base+h*.83,z,h*.24,h*.51,c);
+   if(detail)r.cone(x,base+h*.99,z,h*.14,h*.35,light);
+  }
  }else{
   const w=h*(variant<.5?.66:.51);
   r.add('ball',x,base+h*.68,z,w,h*.66,w*.86,shade);
@@ -40,7 +63,7 @@ export function drawLandscapeTree(r,x,z,h=7,seed=1,detail=false){
 }
 function tree(r,x,z,h=7,seed=1){drawLandscapeTree(r,x,z,h,seed,false);}
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.193';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.194';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -1367,7 +1390,10 @@ function drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree,time=0,viewX=0){
     for(let q=0;q<3;q++){const tx=x+(rand(n,q+20)-.5)*100,tz=z+(rand(n,q+30)-.5)*28;
      if(Math.abs(tx-WORLD_CENTER_X)<worldHalfWidthAt(tz)-12&&!riverAt(tz,tx)&&!ROAD_CENTERS.some(c=>Math.abs(tz-c)<22)&&!wetAreaAt(tx,tz)&&!ruralLaneAt(tx,tz))drawTree(tx,tz,6+rand(n,q+40)*8,n+q);}
    }
-   if(['hills','valley','pines'].includes(biome.id)){if(rand(n,7)>.28)drawTree(x,z,biome.id==='pines'?19:12,n);}
+   if(['hills','valley','pines'].includes(biome.id)){
+     const p=woodlandTreeProfile(x,z,n);
+     if(rand(n,7)>1-p.density)drawTree(x,z,z>=4950&&z<8435?p.height:biome.id==='pines'?19:12,n);
+    }
    else if(biome.id==='desert'){
     r.setMaterial?.('dirt');r.cone(x,h+3,z,11,6,'#d8b47c');
     if(rand(n,4)>.5){r.pole(x+12,h+3,z,1.1,6,'#65936e');r.ball(x+12,h+7,z,2,'#65936e')}
