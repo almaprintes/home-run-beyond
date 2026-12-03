@@ -84,8 +84,8 @@ test('steep, slow and already-skipped contacts cannot trigger a new skip',()=>{
  }
 });
 
-test('golf ball sinks immediately even at a glancing impact, with no skip or pause',()=>{
- for(const [vy,vz] of [[-12,18],[-2.5,36],[-.8,8]])for(const dt of [1/60,1/120,1/240]){
+test('golf ball sinks immediately on ordinary steep or slow impacts, without a pause',()=>{
+ for(const [vy,vz] of [[-12,18],[-.8,8]])for(const dt of [1/60,1/120,1/240]){
   const g=flight('golf'),b=g.ball;Object.assign(b,{y:1.46,vy,vz});
   g.enterDeepWater(groundAt(b.x,b.z),dt,Math.hypot(vy,vz));
   assert.equal(b.waterState.mode,'sink');assert.equal(b.waterState.fastSink,true);
@@ -97,5 +97,34 @@ test('golf ball sinks immediately even at a glancing impact, with no skip or pau
   }
   assert.equal(g.state,'rest');assert.equal(b.waterState.submerged,true);
   assert.equal(b.vx,0);assert.equal(b.vz,0);
+ }
+});
+
+test('fast shallow golf impact makes one low skip, then penetrates while advancing',()=>{
+ for(const dt of [1/60,1/120,1/240]){
+  const g=flight('golf'),b=g.ball;Object.assign(b,{y:1.46,vy:-2.5,vz:36});
+  g.simulateStep(dt);
+  assert.equal(b.waterSkipped,true);assert.equal(b.bounces,1);
+  assert.ok(b.vz>15&&b.vz<36);assert.ok(b.vy>0&&b.vy<=2.2);
+  assert.ok(!b.waterState);
+  for(let i=0;i<Math.ceil(2/dt)&&!b.waterState;i++)g.simulateStep(dt);
+  assert.equal(b.waterState.mode,'sink');assert.equal(b.bounces,1);
+  assert.ok(b.vz>1,'retains forward momentum entering the water');
+  const z=b.z,y=b.y;
+  g.advanceWaterBall(dt);assert.ok(b.z>z&&b.y<y);
+  for(let i=0;i<Math.ceil(.5/dt)&&g.state==='flight';i++)g.simulateStep(dt);
+  assert.equal(g.state,'rest');assert.equal(b.waterState.submerged,true);
+ }
+});
+test('golf penetrates obliquely without a skip while retaining forward movement',()=>{
+ for(const dt of [1/60,1/120,1/240]){
+  const g=flight('golf'),b=g.ball;Object.assign(b,{y:1.46,vy:-7,vz:36});
+  g.simulateStep(dt);assert.equal(b.waterState.mode,'sink');assert.equal(b.bounces,0);
+  assert.ok(b.vz>8&&b.vz<36);
+  const z=b.z,y=b.y;g.advanceWaterBall(dt);
+  assert.ok(b.z>z&&b.y<y);
+  for(let i=0;i<Math.ceil(.5/dt)&&g.state==='flight';i++)g.simulateStep(dt);
+  assert.equal(g.state,'rest');assert.equal(b.waterState.submerged,true);
+  assert.ok(b.z-z>1);
  }
 });
