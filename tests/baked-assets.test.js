@@ -413,3 +413,17 @@ test('urban plumber has ten independent registered WebP poses and uses the exist
  const hashes=new Set();for(const pose of OUTFIT_POSES){for(const noBat of [false,true]){const uri=bakedAssetUrl('outfit','fontanero',pose,noBat);assert.match(uri,/v=0\.77\.125$/);hashes.add(assertWebP(uri));assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('outfit','red',pose,noBat)));}assert.deepEqual(weaponPlacement(pose,100,200,300,400,'fontanero','llave'),weaponPlacement(pose,100,200,300,400,'red','llave'));}
  assert.equal(hashes.size,10);assert.ok(equippedAssetPaths('fontanero','llave','classic').includes(bakedAssetUrl('bat','llave')));
 });
+
+ test('approved golfer uses its five original transparent poses and aligned interchangeable bats',()=>{
+ const anchors=JSON.parse(readFileSync(new URL('../assets/approved/outfits/golfista/anchors.json',import.meta.url),'utf8'));
+ assert.deepEqual(OUTFIT_WEAPON_POSES.golfista,anchors);
+ for(const pose of OUTFIT_POSES){
+  const a=anchors[pose];assert.equal(a.footY,.95);
+  assert.ok([...a.grip,...a.tip].every(v=>v>0&&v<1));
+  const withBat=bakedAssetUrl('outfit','golfista',pose),without=bakedAssetUrl('outfit','golfista',pose,true);
+  assert.match(withBat,/v=0\.77\.187$/);assert.match(without,/v=0\.77\.187$/);
+  assert.notEqual(assertWebP(withBat),assertWebP(without));
+  assert.notEqual(assertWebP(without),assertWebP(bakedAssetUrl('outfit','red',pose,true)));
+  const p=weaponPlacement(pose,0,0,560,480,'golfista','classic');assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);
+ }
+});
