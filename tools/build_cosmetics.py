@@ -713,6 +713,8 @@ def wimbledon_uniform(image,pose):
     return out
 
 def main():
+    from normalize_merengue import normalize_merengue
+    normalize_merengue(ROOT)
     verify_blaugrana_palette()
     outfits=catalog("outfit");bats=catalog("bat");balls=catalog("ball")
     if (len(outfits),len(bats),len(balls))!=(34,36,35):

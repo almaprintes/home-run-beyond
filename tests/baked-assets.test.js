@@ -307,12 +307,16 @@ test('Fútbol Merengue has five approved independent sprites, interchangeable ba
  for(const pose of OUTFIT_POSES){
   const a=anchors[pose],source=readFileSync(new URL('../assets/approved/outfits/futbol_blanco/'+pose+'-nobat.webp',import.meta.url));
   assert.equal(source.toString('ascii',8,12),'WEBP');
-  assert.equal(a.footY,365/384);
-  assert.equal(batterOriginY(700,384,a)+365,700);
-  const grip=weaponPlacement(pose,0,335,480,384,'futbol_blanco');
-  assert.equal(grip.y,335+a.grip[1]*384);
+  assert.ok(a.footY>0.8&&a.footY<1);
+  const norm=JSON.parse(readFileSync(new URL('../assets/approved/outfits/futbol_blanco/scale-normalized.json',import.meta.url),'utf8'));
+  const [w,h]=norm.frames[pose].size,origin=batterOriginY(700,h,a);
+  assert.ok(Math.abs(origin+h*a.footY-700)<1e-8);
+  const grip=weaponPlacement(pose,0,origin,w,h,'futbol_blanco');
+  assert.equal(grip.y,origin+a.grip[1]*h);
+  assert.ok([...a.grip,...a.tip].every(v=>v>0&&v<1));
+  assert.ok(norm.after>norm.before);
   for(const noBat of [false,true]){
-   const url=bakedAssetUrl('outfit',item.id,pose,noBat);assert.match(url,/v=0\.77\.48$/);
+   const url=bakedAssetUrl('outfit',item.id,pose,noBat);assert.match(url,/v=0\.77\.204$/);
    assert.notEqual(assertWebP(url),assertWebP(bakedAssetUrl('outfit','futbol_rojo',pose,noBat)));
   }
  }
