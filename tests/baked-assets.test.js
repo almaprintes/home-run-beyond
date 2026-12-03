@@ -485,3 +485,11 @@ test('gold champion uses five independent original poses and preserves its rarit
  }
  assert.equal(hashes.size,10);
 });
+
+test('XL lollipop uses original approved artwork and preserves its price and launch bonus',()=>{
+ const item=BAT_CATALOG.find(x=>x.id==='piruleta');assert.equal(item.price,5900);assert.equal(item.bonus,7);
+ const uri=bakedAssetUrl('bat','piruleta');assert.match(uri,/v=0\.77\.202$/);
+ const original=readFileSync(new URL('../assets/approved/bats/piruleta.webp',import.meta.url));
+ const baked=readFileSync(abs(uri));assert.equal(original.toString('ascii',8,12),'WEBP');assert.deepEqual(baked,original);
+ assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('bat','classic')));
+});
