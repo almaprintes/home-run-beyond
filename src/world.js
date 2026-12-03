@@ -1,13 +1,13 @@
-import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.214';
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralLaneBounds,ruralLaneSurface,RURAL_TAPER_START,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,PINE_GROUND_END,PINE_GROUND_START,PINE_GROUND_BANDS,pineGroundHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.214';
+import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.215';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralLaneBounds,ruralLaneSurface,RURAL_TAPER_START,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,PINE_GROUND_END,PINE_GROUND_START,PINE_GROUND_BANDS,pineGroundHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.215';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.214';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.214';
-import {lerp} from './engine.js?v=0.77.214';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.215';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.215';
+import {lerp} from './engine.js?v=0.77.215';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.214';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.215';
 // Mundo entero dibujado con primitivas low-poly, sin ningún asset externo.
 const PI=Math.PI,SHOULDER_CLEARANCE=8;
 export const rand=(a,b=0)=>{let n=Math.sin(a*127.1+b*311.7+26.63)*43758.5453;return n-Math.floor(n)};
@@ -63,7 +63,7 @@ export function drawLandscapeTree(r,x,z,h=7,seed=1,detail=false){
 }
 function tree(r,x,z,h=7,seed=1){drawLandscapeTree(r,x,z,h,seed,false);}
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.214';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.215';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -1133,6 +1133,54 @@ for(const p of drySites){
   drySolids.push(Object.freeze({x,z,y:base+h/2,w,h,d,ry,kind:rock?'far-dry-rock':crate?'far-dry-crate':'far-dry-hay',material:rock?'concrete':'wood',color:rock?['#8d8a77','#9a9884','#777e72'][i]:crate?'#997044':'#d6b35c'}));
  }
 }
+// Real hay bales, using the existing solid model, scattered in irregular
+// farm clusters. Fixed positions keep physics independent of the camera.
+const hayFields=[],hayByBand=new Map();
+export function ruralHaySites(){return hayFields.slice();}
+function hayFits(p,group){
+ const radius=Math.hypot(p.w,p.d)/2,x=p.x,z=p.z;
+ if(z-radius<2000||z+radius>5150||Math.abs(x-WORLD_CENTER_X)+radius>worldHalfWidthAt(z-radius)-12||
+    ruralRoadOverlaps(x-radius,x+radius,z-radius,z+radius,7)||
+    ruralBranchOverlaps(x-radius,x+radius,z-radius,z+radius,7)||
+    ROAD_CENTERS.some(c=>Math.abs(c-z)<14+radius+7)||
+    ruralLandmarks.some(q=>ruralOverlaps(q,x,z,2*radius,2*radius,8))||
+    drySites.some(q=>ruralOverlaps(q,x,z,2*radius,2*radius,5))||
+    [...hayFields,...group].some(q=>Math.hypot(q.x-x,q.z-z)<Math.hypot(q.w,q.d)/2+radius+.65))return false;
+ const heights=[];
+ for(const dx of [-radius,0,radius])for(const dz of [-radius,0,radius]){
+  if(groundAt(x+dx,z+dz).type!=='grass'||valleyCreekAt(x+dx,z+dz)||
+     valleyCreekAt(x+dx,z+dz-4)||valleyCreekAt(x+dx,z+dz+4))return false;
+  heights.push(worldHeight(x+dx,z+dz));
+ }
+ if(Math.max(...heights)-Math.min(...heights)>.8)return false;
+ // Keep the existing procedural rocks and buildings, too.
+ for(let j=Math.floor((z-35)/40);j<=Math.floor((z+35)/40);j++)for(let k=0;k<farPropCount(j);k++){
+  const q=farPropSite(j,k);
+  if(Math.abs(q.x-x)<radius+11&&(Math.abs(q.z-z)<radius+9||Math.abs(q.z+14-z)<radius+7))return false;
+ }
+ return true;
+}
+for(let n=0;n<18;n++){
+ const targetZ=2040+n*170+rand(n,708)*45,side=n%2===0?-1:1;
+ const count=3+Math.floor(rand(n,709)*4);
+ let placed=false;
+ for(const dz of [0,20,-20,40,-40,60,-60]){
+  if(placed)break;
+  for(const dx of [0,24,-24,48,-48,72,-72]){
+   const cx=WORLD_CENTER_X+side*(135+rand(n,710)*85+dx),cz=targetZ+dz,group=[];
+   for(let k=0;k<count;k++){
+    const seed=n*101+k*37,angle=k*2.399+rand(n,711)*6.28,spread=k===0?0:6+Math.sqrt(k)*4;
+    const x=cx+Math.cos(angle)*spread,z=cz+Math.sin(angle)*spread;
+    const scale=.86+rand(seed,712)*.32,w=4*scale,h=2.8*scale,d=3*scale,ry=(rand(seed,713)-.5)*1.25;
+    const p={x,z,w,h,d,ry,y:worldHeight(x,z)+h/2,kind:'far-dry-hay',material:'wood',color:'#d6b35c'};
+    if(hayFits(p,group))group.push(Object.freeze(p));
+   }
+   if(group.length<3)continue;
+   for(const p of group){hayFields.push(p);const j=Math.floor(p.z/40);if(!hayByBand.has(j))hayByBand.set(j,[]);hayByBand.get(j).push(p);}
+   placed=true;break;
+  }
+ }
+}
 export function drawDryDecor(r,viewZ,viewX,detail){
  r.setLayer?.('opaque');r.setMaterial?.('plain');
  for(const p of drySites){
@@ -1169,7 +1217,7 @@ export function drawDryDecor(r,viewZ,viewX,detail){
  r.setMaterial?.('plain');
 }
 function ruralClearForTree(x,z){
- return !ruralBranchOverlaps(x,x,z,z,5)&&!dryDecorAt(x,z)&&!ruralLandmarks.some(p=>ruralOverlaps(p,x,z,0,0,p.kind==='far-rural-mill'?24:12));
+ return !ruralBranchOverlaps(x,x,z,z,5)&&!dryDecorAt(x,z)&&!(hayByBand.get(Math.floor(z/40))||[]).some(p=>Math.hypot(p.x-x,p.z-z)<7)&&!ruralLandmarks.some(p=>ruralOverlaps(p,x,z,0,0,p.kind==='far-rural-mill'?24:12));
 }
 const PORT_CONTAINER_COLORS=Object.freeze(['#297eb1','#cf4939','#e4b43c','#398e76','#8097a4','#dc8238']);
 function containerTint(color,factor){
@@ -1251,6 +1299,7 @@ export function farSolidProps(j){
  for(const z of [4140,4520])if(Math.floor(z/40)===j){const b=valleyCreekBounds(z);out.push({x:(b[0]+b[1])/2,y:1.1,z,w:56,h:2.2,d:11,ry:0,material:'concrete',color:'#9b9589',kind:'far-bridge'});}
  for(const p of ruralLandmarks)if(Math.floor(p.z/40)===j)out.push(p);
  for(const p of drySolids)if(Math.floor(p.z/40)===j)out.push(p);
+ out.push(...(hayByBand.get(j)||[]));
  for(let k=0;k<farPropCount(j);k++){
   const {x,z,n,h,biome}=farPropSite(j,k);let p=null;
   if(['hills','valley','pines'].includes(biome.id)&&rand(n,5)>.70)p={x,y:worldHeight(x,z+14)+2,z:z+14,w:8,h:4,d:8,color:'#8d987e',ry:0,material:'concrete',kind:'far-rock'};
