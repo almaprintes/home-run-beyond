@@ -1,13 +1,13 @@
-import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.175';
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.175';
+import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.176';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.176';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.175';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.175';
-import {lerp} from './engine.js?v=0.77.175';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.176';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.176';
+import {lerp} from './engine.js?v=0.77.176';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.175';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.176';
 // Mundo entero dibujado con primitivas low-poly, sin ningún asset externo.
 const PI=Math.PI,SHOULDER_CLEARANCE=8;
 export const rand=(a,b=0)=>{let n=Math.sin(a*127.1+b*311.7+26.63)*43758.5453;return n-Math.floor(n)};
@@ -40,7 +40,7 @@ export function drawLandscapeTree(r,x,z,h=7,seed=1,detail=false){
 }
 function tree(r,x,z,h=7,seed=1){drawLandscapeTree(r,x,z,h,seed,false);}
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.175';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.176';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -1306,7 +1306,7 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
       // The mesh owns this entire stretch. Flat bands cannot overlap it.
       pieces=pieces.flatMap(p=>subtractRect(p,{...bandRect,z0:RURAL_START,z1:RURAL_END}));
       for(const p of pieces){const mz=(p.z0+p.z1)/2;
-       r.field(WORLD_CENTER_X,baseHeight(WORLD_CENTER_X,mz)-.18,mz,2*worldHalfWidthAt(p.z1),p.z1-p.z0,terrainBaseColor(mz),0,groundVisualMaterial(mz));
+       r.field(WORLD_CENTER_X,baseHeight(WORLD_CENTER_X,mz)-.18,mz,2*worldHalfWidthAt(p.z1),p.z1-p.z0,mz<150?stadiumGroundColor(mz):terrainBaseColor(mz),0,groundVisualMaterial(mz));
       }
      }
     }
@@ -1383,8 +1383,41 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
  // Una vista al horizonte no tiene por qué cargar el mundo completo.
 }
 function sky(r,camZ,camX,camY){if(camY>240) return;for(let i=0;i<11;i++){const z=camZ-230+((i*107+700)%900),x=camX+((i*193)%800)-400,y=100+(i%4)*22;const a=12+(i%3)*8;r.ball(x,y,z,a,'#f5faff');r.ball(x+10,y+3,z-3,a*.72,'#ffffff');r.ball(x-12,y-2,z+2,a*.85,'#e7f6ff')}}
-function stadium(r){r.field(0,-.02,38,285,290,'#448e60');for(let i=0;i<11;i++){const z=-40+i*24;r.field(0,.15,z,285,11,i%2?'#559e70':'#4c9368')}
- r.field(0,.13,18,54,54,'#b77e52',PI/4,'dirt');r.field(0,.16,18,43,43,'#c58b5e',PI/4,'dirt');r.field(0,.19,18,29,29,'#64a46a',PI/4,'grass');
+// Miniature stadium: visual geometry only. Existing fence/container colliders
+// and pitch dimensions are unchanged. Keep all accents on existing surfaces.
+function stadiumGroundColor(z){
+ const t=Math.max(0,Math.min(1,(150-z)/35));
+ return mixColors(terrainBaseColor(z),'#79ad3e',t);
+}
+function stadiumMiniTree(r,x,z,h,seed,detail){
+ const base=worldHeight(x,z),turn=rand(seed,24)*.22-.11;
+ const colors=['#28652d','#398b32','#55a23a','#77bd43'];
+ r.setMaterial?.('plain');
+ r.add('ball',x,base+.022,z,h*.65,.045,h*.56,'#4e7e34');
+ r.box(x,base+h*.19,z,h*.13,h*.38,h*.13,'#805332',turn);
+ const tiers=detail?4:3;
+ for(let k=0;k<tiers;k++){
+  const t=k/(tiers-1),w=h*(.55-.40*t),y=base+h*(.38+.53*t);
+  r.box(x,y,z,w,h*(detail?.23:.31),w,colors[Math.min(3,Math.round(t*3))],turn);
+ }
+}
+export function drawStadium(r,cam=[0,20,0]){
+ const near=(x,z)=>Math.hypot(x-cam[0],z-cam[2])<235&&cam[1]<170;
+ // Exact original footprint and elevations, with a warmer miniature palette.
+ r.field(0,-.02,38,285,290,'#448e60');
+ r.field(0,-.01,21.5,285,257,'#75ae40');
+ for(let i=0;i<11;i++){
+  const z=-40+i*24;
+  r.field(0,.15,z,285,11,z+5.5<=150?(i%2?'#8ec34e':'#82b847'):(i%2?'#559e70':'#4c9368'));
+ }
+ // Low-frequency lawn bands, not dense tiles that shimmer on phones.
+ // The existing stripe planes remain above these accents.
+ for(let z=-100;z<150;z+=24){
+  const end=Math.min(150,z+24);
+  for(const side of [-1,1])r.field(side*111,.012,(z+end)/2,58,end-z,(Math.floor((z+100)/24)%2)?'#83b547':'#78ad40');
+ }
+
+ r.field(0,.13,18,54,54,'#be8145',PI/4,'dirt');r.field(0,.16,18,43,43,'#e1ac68',PI/4,'dirt');r.field(0,.19,18,29,29,'#83ba48',PI/4,'grass');
  line(r,0,0,29,25,.21,.35,'#f5f0d6');line(r,0,0,-29,25,.21,.35,'#f5f0d6');line(r,29,25,0,50,.21,.28,'#f5f0d6');line(r,-29,25,0,50,.21,.28,'#f5f0d6');
  for(const [x,z] of [[0,0],[29,25],[-29,25],[0,50]])r.box(x,.26,z,2,.11,2,'#f9faf4',PI/4);
  r.setMaterial?.('dirt');r.pole(0,.6,21,4,1.1,'#be865a');r.setMaterial?.('plain');r.field(0,.75,21,2.2,1,'#f6f3e8');
@@ -1399,14 +1432,61 @@ function stadium(r){r.field(0,-.02,38,285,290,'#448e60');for(let i=0;i<11;i++){c
  for(const container of stadiumContainers())for(const part of stadiumContainerParts()){
   r.setMaterial?.('plain');
   r.box(container.x,part.y,container.z,part.w,part.h,part.d,part.color,container.yaw);
+  if(part.kind==='stadium-container-body'&&near(container.x,container.z)){
+   // Thin painted ribs, inside the existing collider to within paint thickness.
+   const co=Math.cos(container.yaw),si=Math.sin(container.yaw);
+   for(const side of [-1,1])for(let k=-2;k<=2;k++){
+    const u=k*2.35,v=side*(part.d/2+.012);
+    r.box(container.x+co*u+si*v,part.y,container.z-si*u+co*v,.19,part.h*.87,.036,'#6b96a3',container.yaw);
+   }
+  }
  }
  r.setLayer?.('opaque');r.setMaterial?.('plain');
- // Tribunas detrás del home plate.
- for(let k=0;k<7;k++){for(let s of [-1,1]){r.box(s*(18+k*8),4+k*.9,-32-k*5,7,7+k*1.8,15,'#31566d',s*-.28);r.box(s*(18+k*8),8.1+k*1.8,-34-k*5,8,.7,16,k%2?'#edb662':'#e9e6d3',s*-.28)}}
+ // Stepped red-and-ivory miniature grandstands on their existing footprint.
+ for(let k=0;k<7;k++)for(const side of [-1,1]){
+  const x=side*(18+k*8),z=-32-k*5,y=4+k*.9,h=7+k*1.8,yaw=side*-.28;
+  const co=Math.cos(yaw),si=Math.sin(yaw),top=8.1+k*1.8;
+  const local=(u,v)=>[x+co*u+si*v,z-si*u+co*v];
+  const box=(u,yy,v,w,hh,d,color)=>{const [xx,zz]=local(u,v);r.box(xx,yy,zz,w,hh,d,color,yaw);};
+  r.field(x,.025,z,9,17,'#557e34',yaw);
+  // Four real ascending terraces, facing the diamond (+Z). Their
+  // footprint stays within the former body; no new obstacle is added.
+  const bottom=y-h/2,crest=top+.35,plinth=h*.30;
+  box(0,bottom+plinth/2,0,7,plinth,15,'#d7d4c3');
+  const rows=near(x,z)?4:2;
+  for(let j=0;j<rows;j++){
+   const depth=15/rows,center=7.5-depth*(j+.5);
+   const upper=bottom+plinth+(crest-bottom-plinth)*(j+1)/rows;
+   const bodyHeight=upper-bottom-plinth;
+   const masonry=bodyHeight-.36;
+   box(0,bottom+plinth+masonry/2,center,7,masonry,depth,'#e7e1d3');
+   if(rows===4){
+    for(const u of [-1.70,1.70])box(u,upper-.18,center,2.56,.36,depth-.24,j%2?'#dc343c':'#bd2330');
+   }else box(0,upper-.18,center,6.1,.36,depth-.24,j%2?'#dc343c':'#bd2330');
+   if(rows===4){
+    // Pale nosing and a darker inset aisle give the rows visible relief.
+    for(const u of [-1.70,1.70])box(u,upper-.065,center+depth/2-.14,2.56,.16,.20,'#ffb3a0');
+    for(const u of [-3.23,3.23])box(u,upper-.20,center,.46,.40,depth,'#f8f2e7');
+    box(0,upper-.18,center,.68,.36,depth-.30,'#a5aaa2');
+   }
+  }
+ }
  // Marcador y focos.
- r.pole(-87,17,108,1.3,35,'#d5e2e4');r.box(-87,30,108,33,18,2.8,'#11324c');r.box(-87,29,106.45,28,11,.2,'#1f665c');r.box(-89,34,106,14,2,.2,'#ffc15a');
- for(const [x,z] of [[-116,32],[116,32],[-75,-65],[75,-65]]){r.pole(x,18,z,1.35,36,'#a2b8b9');r.box(x,36,z,13,4,3,'#d9e9de');for(let d=-1;d<=1;d++)r.ball(x+d*4,36,z-1.8,2.4,'#fff5c3')}
- for(let i=-7;i<8;i++){if(i===0)continue;tree(r,i*35,150+Math.abs(i)*7,7+rand(i)*5,i)}
+ r.pole(-87,17,108,1.3,35,'#e7e6d8');r.box(-87,30,108,33,18,2.8,'#e9e3d3');
+ r.box(-87,30,106.48,30.5,15.5,.20,'#253d42');
+ r.box(-87,29,106.32,28,11,.20,'#17493b');r.box(-89,34,106.16,14,2,.16,'#ffcb64');
+ if(near(-87,108)){
+  for(let i=0;i<5;i++)r.box(-97+i*5,28,106.15,3.5,4,.12,'#9cc96c');
+  r.box(-87,24,106.10,23,.32,.12,'#f5e7aa');
+ }
+ for(const [x,z] of [[-116,32],[116,32],[-75,-65],[75,-65]]){
+  r.pole(x,18,z,1.35,36,'#d5ddda');r.box(x,36,z,13,4,3,'#eae6d8');
+  r.box(x,36,z-1.51,12.2,3.5,.12,'#5b6d6c');
+  for(let d=-1;d<=1;d++)r.box(x+d*4,36,z-1.64,3.3,2.75,.15,'#fff6d0');
+ }
+ // Stadium-owned perimeter trees transition into the existing neighborhood.
+ for(let i=-7;i<8;i++){if(i===0)continue;const x=i*35,z=150+Math.abs(i)*7;stadiumMiniTree(r,x,z,7+rand(i)*5,i,near(x,z));}
+ r.setMaterial?.('plain');r.setLayer?.('opaque');
 }
 // Personalized articulated pitcher: shaved head, salt-and-pepper beard and blue sports sunglasses.
 export function drawPitcher(r,pose=pitcherPose()){
@@ -1735,7 +1815,7 @@ export function drawWorld(r,cam,game){
  if(game.state==='squirrel'&&game.ball?.squirrelPlan&&!game.sprites?.images?.squirrel)drawTunnelSquirrel(r,tunnelSquirrelPose(game.ball.squirrelPlan));
  if(!game.worldStudio&&!game.save?.reducedEffects)game.impactFX?.drawGlassShards?.(r,cam);
  // Tráfico volumétrico: misma matriz, misma profundidad, 4 ruedas por coche.
- if(game.state!=='menu')drawProceduralTraffic(r,visibleRoadTraffic(z,game.clock||0,410),cam);if(z<460&&(game.worldStudio||cam[1]<340)){stadium(r);if(!game.worldStudio){if(game.state==='flight'&&game.launchView)drawActors(r,(game.pitchElapsed||0)/(game.pitchDuration||1.52),game.swing||0,game.batColor,!!game.spriteReady,true,game.ballStyleColor||'#fffefa',pitcherPose(game),!!(game.sprites?.images?.pitcher&&game.sprites?.ctx));
+ if(game.state!=='menu')drawProceduralTraffic(r,visibleRoadTraffic(z,game.clock||0,410),cam);if(z<460&&(game.worldStudio||cam[1]<340)){drawStadium(r,cam);if(!game.worldStudio){if(game.state==='flight'&&game.launchView)drawActors(r,(game.pitchElapsed||0)/(game.pitchDuration||1.52),game.swing||0,game.batColor,!!game.spriteReady,true,game.ballStyleColor||'#fffefa',pitcherPose(game),!!(game.sprites?.images?.pitcher&&game.sprites?.ctx));
  else if(game.state!=='flight'&&game.state!=='landing'&&game.state!=='orbit'&&game.state!=='squirrel'&&game.state!=='balloon'&&!(game.state==='rest'&&game.ball))drawActors(r,(game.pitchElapsed||0)/(game.pitchDuration||1.52),game.swing||0,game.batColor,!!game.spriteReady,
   !!(game.sprites?.ballLoaded&&game.sprites?.ctx),game.ballStyleColor||'#fffefa',pitcherPose(game),!!(game.sprites?.images?.pitcher&&game.sprites?.ctx));
  else if(!(game.sprites?.images?.pitcher&&game.sprites?.ctx))drawPitcher(r,pitcherPose(game));}
