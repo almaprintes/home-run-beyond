@@ -24,7 +24,7 @@ const el=id=>document.getElementById(id);
 // independiente de los FPS, sin alterar el vuelo ni la pérdida al rebotar.
 // Preserve flat-ground balance; progressively reduce viscous drag on steep terrain.
 export const STEEP_GRADE=.25;
-const steepBlend=grade=>clamp((grade-.20)/.30,0,1);
+const steepBlend=grade=>clamp((grade-STEEP_GRADE)/.25,0,1);
 export function groundRollRetention(type,dt,grade=0){
  const friction=type==='road'?1.05:type==='paving'?1.25:2.05;
  const scale=naturalGround(type)?1-.70*steepBlend(grade):1;
@@ -47,7 +47,7 @@ export function terrainRollAcceleration(x,z,ground=groundAt(x,z),normal=null,pro
  const s=terrainSlopeAt(x,z,ground),grade=Math.hypot(s.x,s.z);
  if(grade<STEEP_GRADE&&grade<=slopeThreshold(ground.type)/profile.weight+ballSlopeBarrier(profile,spin,speed))return {x:0,z:0};
  // Tangential gravity, including the inertia of a rolling solid sphere.
- const gravityBlend=clamp((grade-.15)/.15,0,1),weight=profile.weight+(1-profile.weight)*gravityBlend;
+ const gravityBlend=clamp((grade-STEEP_GRADE)/.10,0,1),weight=profile.weight+(1-profile.weight)*gravityBlend;
  const factor=-(5/7)*9.81*weight/(1+grade*grade);
  let ax=s.x*factor,az=s.z*factor;
  const side=Math.sign(x-WORLD_CENTER_X);

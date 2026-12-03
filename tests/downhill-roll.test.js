@@ -118,6 +118,10 @@ test('light beach ball stops creeping on moderate slopes',()=>{
   if(len<.1)continue;
   const p={x,y:g.y+1.45,z};
   if(surfaceBelowBall(p).y!==g.y||traceFarSolidCollision(p,{x:x+a.x/len*4,y:p.y,z:z+a.z/len*4}))continue;
+  // Require a continuous moderate slope, not a sample that immediately becomes steep.
+  let moderate=true;
+  for(let d=0;d<=4;d+=.25){const xx=x+a.x/len*d,zz=z+a.z/len*d,f=groundAt(xx,zz),s=terrainSlopeAt(xx,zz,f);if(f.type!=='grass'||Math.hypot(s.x,s.z)>=STEEP_GRADE){moderate=false;break;}}
+  if(!moderate)continue;
   sites.push({x,z,a,len});
  }
  assert.ok(sites.length>=1,'real hillside samples');
