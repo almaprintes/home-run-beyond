@@ -1,8 +1,8 @@
-import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.177';
-import {riverValleyMeshes} from './river-valley.js?v=0.77.177';
+import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.178';
+import {riverValleyMeshes} from './river-valley.js?v=0.77.178';
 import {championFigureMesh} from './champion-figure.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.177';
+import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.178';
 import {pitcherPose} from './pitcher.js?v=0.77.88';
 // Motor 3D propio WebGL2: sin modelos, texturas, fuentes externas ni dependencias.
 const VERT=`#version 300 es
@@ -344,7 +344,7 @@ export class Renderer{
    const img=new Image();
    img.onload=()=>{originals.set(layer,img);remaining--;uploadMaterials();};
    img.onerror=()=>{remaining--;uploadMaterials();};
-   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.177';
+   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.178';
   }
   atlas.src='./assets/materials-atlas-v2.png?v=0.77.0';
  }

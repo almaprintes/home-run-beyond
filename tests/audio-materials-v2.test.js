@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GameAudio,synthImpulse,soundProfile,contactProfile} from '../src/audio.js';
 import {readFileSync} from 'node:fs';
-import {buildingAt,buildingBoxes,drawWorld,drawTerrain,farSolidProps,portContainerUnits,traceFarSolidCollision,urbanFacadeMaterial,buildingFacade} from '../src/world.js';
+import {buildingAt,buildingBoxes,drawWorld,drawTerrain,farSolidProps,portContainerUnits,traceFarSolidCollision,urbanFacadeMaterial,buildingFacade,neighborhoodStyle} from '../src/world.js';
 
 test('samples de impactos poseen ataques, decaimiento y perfiles acústicos diferentes',()=>{
  const names=['swing','concrete','brick','metal','roof','rubber','grass','dirt','asphalt','water','puddle','swamp'];
@@ -49,7 +49,7 @@ test('mundo sin z-fighting de césped superpuesto y con las nuevas superficies',
  assert.match(world,/r\.field\(WORLD_CENTER_X,baseHeight\(WORLD_CENTER_X,mz\)-\.18,mz,2\*worldHalfWidthAt\(p\.z1\),p\.z1-p\.z0,/);
  assert.doesNotMatch(world,/r\.field\(0,h-\.22,mid,300,199/);
  assert.match(world,/r\.field\(0,\.15,z,285,11/);
- assert.match(world,/setMaterial\?\.\(urbanFacadeMaterial\(b\)\)/);
+ assert.match(world,/setMaterial\?\.\(style\?'plain':urbanFacadeMaterial\(b\)\)/);
  // Check actual renderer output for every roof volume, including the new stepped buildings.
  let material;const calls=[];
  const r={begin(){},setLayer(){},setMaterial(m){material=m},box(...a){calls.push({material,a})},field(){},ball(){},pole(){},cone(){},add(){}};
@@ -58,7 +58,7 @@ test('mundo sin z-fighting de césped superpuesto y con las nuevas superficies',
  const finishes=new Set();
  for(let j=0;j<=24;j++)for(let i=-4;i<=4;i++){
   const b=buildingAt(i,j);if(!b)continue;
-  const expected=urbanFacadeMaterial(b);
+  const style=neighborhoodStyle(b),expected=style?'plain':urbanFacadeMaterial(b);
   const candidates=[buildingFacade(b).walls[0],buildingBoxes(b)[0]];
   assert.ok(candidates.some(p=>{
    const [a,c,d]=p.min,[e,g,h]=p.max,dims=[(a+e)/2,(c+g)/2,(d+h)/2,e-a,g-c,h-d];
@@ -66,17 +66,17 @@ test('mundo sin z-fighting de césped superpuesto y con las nuevas superficies',
   }),'missing facade '+b.i+':'+b.j+' '+expected);
   finishes.add(expected);
  }
- assert.equal(finishes.size,2);
+ assert.deepEqual([...finishes].sort(),['brick','plain','plaster']);
  let count=0;const seen=new Set();
  for(let j=0;j<=24;j++)for(let i=-4;i<=4;i++){
   const b=buildingAt(i,j);if(!b)continue;
   for(const p of buildingBoxes(b).filter(p=>p.kind==='roof')){
-   const [a,c,d]=p.min,[e,g,h]=p.max,expected=p.material==='rubber'?'rubber':'roof';
+   const [a,c,d]=p.min,[e,g,h]=p.max,expected=p.material==='rubber'?'rubber':neighborhoodStyle(b)?'plain':'roof';
    assert.ok(calls.some(q=>q.material===expected&&Math.abs(q.a[0]-(a+e)/2)<1e-6&&Math.abs(q.a[1]-(c+g)/2)<1e-6&&Math.abs(q.a[2]-(d+h)/2)<1e-6&&Math.abs(q.a[3]-(e-a))<1e-6&&Math.abs(q.a[4]-(g-c))<1e-6&&Math.abs(q.a[5]-(h-d))<1e-6),b.i+':'+b.j+' '+expected);
    count++;seen.add(expected);
   }
  }
- assert.ok(count>92);assert.equal(seen.size,2);
+ assert.ok(count>92);assert.deepEqual([...seen].sort(),['plain','roof','rubber']);
  // Port obstacles now select their material from the shared solid geometry.
  // Check actual metal draw calls rather than requiring a literal setMaterial('metal').
  calls.length=0;
