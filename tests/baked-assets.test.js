@@ -367,7 +367,7 @@ test('dock fisherman has all five bespoke oilskin poses and independent bat vers
  const item=OUTFIT_CATALOG.find(x=>x.id==='pescador');assert.equal(item.price,7900);assert.equal(item.bonus,15);
  const hashes=new Set();
  for(const pose of OUTFIT_POSES){
-  const uri=bakedAssetUrl('outfit','pescador',pose);assert.match(uri,/v=0\.77\.111$/);
+  const uri=bakedAssetUrl('outfit','pescador',pose);assert.match(uri,/v=0\.77\.188$/);
   const a=assertWebP(uri),b=assertWebP(bakedAssetUrl('outfit','pescador',pose,true));
   assert.notEqual(a,b);assert.notEqual(a,assertWebP(bakedAssetUrl('outfit','red',pose)));hashes.add(a);hashes.add(b);
  }
@@ -426,4 +426,10 @@ test('urban plumber has ten independent registered WebP poses and uses the exist
   assert.notEqual(assertWebP(without),assertWebP(bakedAssetUrl('outfit','red',pose,true)));
   const p=weaponPlacement(pose,0,0,560,480,'golfista','classic');assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);
  }
+});
+
+test('approved dock fisherman has aligned five-pose artwork and weapon registration',()=>{
+ const anchors=JSON.parse(readFileSync(new URL('../assets/approved/outfits/pescador/anchors.json',import.meta.url),'utf8'));
+ assert.deepEqual(OUTFIT_WEAPON_POSES.pescador,anchors);
+ for(const pose of OUTFIT_POSES){const a=anchors[pose];assert.equal(a.footY,.95);assert.ok([...a.grip,...a.tip].every(v=>v>0&&v<1));assert.notEqual(assertWebP(bakedAssetUrl('outfit','pescador',pose)),assertWebP(bakedAssetUrl('outfit','pescador',pose,true)));const p=weaponPlacement(pose,0,0,560,480,'pescador','classic');assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}
 });
