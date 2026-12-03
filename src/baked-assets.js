@@ -2,7 +2,7 @@
 // Generated from the five original poses by tools/build_cosmetics.py.
 export const OUTFIT_POSES=Object.freeze(['ready','watch','loaded','contact','follow']);
 export const CRICKET_POSES=Object.freeze([...OUTFIT_POSES.slice(0,4),'sweep','follow']);
-export const BAKED_ASSET_COUNT=413;
+export const BAKED_ASSET_COUNT=414;
 export const BASEBALL_SKIN_IDS=new Set(['classic','sky','sun','mint','lilac','negra','dorada','rosa']);
 export function ballRenderMode(item){return item?.design==='baseball'?'baseball':'special'}
 export function bakedAssetUrl(category,id,pose='ready',withoutBat=false){
@@ -33,7 +33,7 @@ export function equippedAssetPaths(outfitId,batId,ballId){
 // Sólo metadatos de dibujo: sin capas de ropa ni generadores de rectángulos.
 export const ILLUSTRATED_BALLS=new Set([
  'rainbow','sun','moon','earth','mars','saturn','billiard','tennis','golf',
- 'beach','watermelon','orange','eyeball','meteor','disco','bomb','pumpkin',
+ 'beach','bouncy','watermelon','orange','eyeball','meteor','disco','bomb','pumpkin',
  'snow','bowling','dice','donut','candy','crystal','soccer'
 ]);
 export const WEAPON_POSES=Object.freeze({

@@ -1,5 +1,5 @@
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.215';
-import {groundAt,buildingCore} from './world.js?v=0.77.215';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.216';
+import {groundAt,buildingCore} from './world.js?v=0.77.216';
 export const MAX_GLASS_SHARDS=84;
 
 // FX pequeños, ligados a la posición real del choque; sin texturas adicionales.
@@ -109,6 +109,10 @@ export class ImpactEffects{
     kind:style.kind,color:i%3===0?style.secondary:style.color,size:deep?1.2+2.8*u:.7+1.5*u,
     material
    });
+  }
+  if(ballId==='saltarina'&&strength>=4&&!deep){
+   const neon=['#ff28bd','#eaff18','#52ff39','#17e6ff'];
+   for(let i=0;i<8;i++){const a=i*Math.PI/4+seed*.71;this.particles.push({x,y,z,vx:Math.cos(a)*spread*.6,vy:4+spread*.65,vz:Math.sin(a)*spread*.6,age:0,life:.27+i%3*.045,gravity:8,kind:'spark',color:neon[i%4],size:1.6,material:'saltarina'});}
   }
   // Límite estricto: efectos de muchos rebotes no penalizan el iPhone.
   if(this.particles.length>90)this.particles.splice(0,this.particles.length-90);

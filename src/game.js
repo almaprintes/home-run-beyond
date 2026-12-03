@@ -1,22 +1,22 @@
-import {BALLOON_RADIUS,rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.215';
-import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.215';
+import {BALLOON_RADIUS,rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.216';
+import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.216';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
-import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.215';
-import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBalloonFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.215';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.215';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.215';
-import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.215';
-import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.215';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.215';
+import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.216';
+import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBalloonFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.216';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.216';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.216';
+import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.216';
+import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.216';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.216';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
-import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.215';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.215';
-import {bakedAssetUrl} from './baked-assets.js?v=0.77.215';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.215';
+import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.216';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.216';
+import {bakedAssetUrl} from './baked-assets.js?v=0.77.216';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.216';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
-import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.215';
+import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.216';
 import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.88';
 import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.88';
 const el=id=>document.getElementById(id);
@@ -58,6 +58,26 @@ export function terrainBounceVelocity(velocity,normal,restitution,retention){
   z:(velocity.z-dot*normal.z)*retention-dot*restitution*normal.z,
   impact:-dot
  };
+}
+// High-risk rubber ball: preserve impact energy, never create it.
+export function bouncyImpactCoefficients(material,bounces=0){
+ const soft=['grass','dirt','sand','snow','rubber','wood'].includes(material);
+ const decay=Math.min(.18,Math.max(0,bounces-8)*.003);
+ return {restitution:(soft?(material==='sand'||material==='snow'?.72:.87):.95)-decay,retention:(soft?.86:.95)-decay*.5};
+}
+export function bouncyGroundBounce(velocity,normal,material,ball){
+ const {restitution,retention}=bouncyImpactCoefficients(material,ball.bounces||0);
+ const v=terrainBounceVelocity(velocity,normal,restitution,retention);
+ // Only a genuine, energetic impact can produce a wild directional change.
+ // Rotate around the contact normal, preserving speed and separating velocity.
+ const dot=v.x*normal.x+v.y*normal.y+v.z*normal.z;
+ const t={x:v.x-dot*normal.x,y:v.y-dot*normal.y,z:v.z-dot*normal.z};
+ if(v.impact<4||Math.hypot(t.x,t.y,t.z)<5)return v;
+ const seed=Math.sin(Math.floor(ball.x*4)*12.9898+Math.floor(ball.z*4)*78.233+(ball.bounces||0)*37.719)*43758.5453;
+ const u=seed-Math.floor(seed),angle=u<.20?(u<.10?-1:1)*(Math.PI*(.73+.24*(u% .10)/.10)):(u-.60)*1.5;
+ const c=Math.cos(angle),s=Math.sin(angle);
+ const cross={x:normal.y*t.z-normal.z*t.y,y:normal.z*t.x-normal.x*t.z,z:normal.x*t.y-normal.y*t.x};
+ return {x:t.x*c+cross.x*s+dot*normal.x,y:t.y*c+cross.y*s+dot*normal.y,z:t.z*c+cross.z*s+dot*normal.z,impact:v.impact};
 }
 export function terrainRollAcceleration(x,z,ground=groundAt(x,z),normal=null,profile=ballShapeProfile(),spin=null,speed=0){
  const s=terrainSlopeAt(x,z,ground),grade=Math.hypot(s.x,s.z);
@@ -794,13 +814,14 @@ export class BaseballGame{
   if(!this.save?.reducedEffects)this.impactFX?.spawn({x:point.x,y:point.y,z:point.z,material,strength,normal,ballId:this.save?.equippedBall});
   if(this.audio?.impact)this.audio.impact(material==='ice'?'road':material,strength);
   else this.audio?.land?.();
+  if(this.save?.equippedBall==='saltarina'&&strength>=4&&!['water','swamp','puddle'].includes(material))this.audio?.bouncyImpact?.(strength);
   if(!this.save?.reducedEffects)this.shake=Math.max(this.shake||0,Math.min(.13,.025+strength*.00085));
  }
  simulateStep(dt,trafficStart=this.clock||0,trafficEnd=trafficStart+dt){
   const b=this.ball;
   if(!b||this.state!=='flight')return;
   const radius=1.45,prev={x:b.x,y:b.y,z:b.z};
-  const item=cosmeticItem('ball',this.save?.equippedBall),profile=ballShapeProfile(item);
+  const item=cosmeticItem('ball',this.save?.equippedBall),profile=ballShapeProfile(item),bouncy=item?.id==='saltarina';
   if(b.shapeRest){
    // The pose and energy path are unchanged; shorten only the final visible tip.
    const settleRate=b.shapeRest.hardLanding?1:Math.max(1.7,b.shapeRest.duration/MAX_FINAL_TILT_SECONDS);
@@ -902,8 +923,9 @@ export class BaseballGame{
    const wallTop=wallRolling&&n.y>.995;
    const slabRolling=roofRolling||interiorRolling;
    // Rubber roofs remain softer than rigid roofs, but are not adhesive.
-   const restitution=roofTop?(mat==='rubber'?.58:.80):interiorTop?.55:sideHit?.26:mat==='rubber'?.16:mat==='solid'?.80:.71;
-   const tangentRetention=slabRolling?1:interiorTop?.78:roofTop?(mat==='rubber'?.86:.92):sideHit?.64:mat==='rubber'?.48:mat==='solid'?.92:.86;
+   const special=bouncy&&inward>1.5&&!slabRolling&&!wallRolling?bouncyImpactCoefficients(mat,b.bounces):null;
+   const restitution=special?.restitution??(roofTop?(mat==='rubber'?.58:.80):interiorTop?.55:sideHit?.26:mat==='rubber'?.16:mat==='solid'?.80:.71);
+   const tangentRetention=special?.retention??(slabRolling?1:interiorTop?.78:roofTop?(mat==='rubber'?.86:.92):sideHit?.64:mat==='rubber'?.48:mat==='solid'?.92:.86);
    b.x=hit.point.x+n.x*.075;
    b.y=hit.point.y+n.y*.075;
    b.z=hit.point.z+n.z*.075;
@@ -955,7 +977,7 @@ export class BaseballGame{
     n.y>.5?(mat==='rubber'?'TEJADO DE GOMA':'REBOTE EN TEJADO'):
     hit.kind==='vent'?'CASETA DE AZOTEA':'CHOQUE CON FACHADA';
    if(!slabRolling&&!wallRolling&&inward>(roofTop?.9:1)){
-    if(roofTop)b.bounceVisual=1;
+    if(roofTop||bouncy)b.bounceVisual=1;
     if(!sideHit&&hit.kind!=='fountain-stone'&&hit.kind!=='champion-statue'&&!hit.kind?.startsWith('far-')&&hit.kind!=='interior-floor'&&!hit.kind?.startsWith('stadium-fence-')&&n.y>.5)(b.encounters??={}).roof=true;
     b.impactAge=0;b.impactMaterial=mat;
     b.bounces++;
@@ -1022,7 +1044,8 @@ export class BaseballGame{
     const normal=terrainContactNormal(slope);
     const restitution=type==='road'?.78:type==='paving'?.74:.39;
     const retention=type==='road'?.92:type==='paving'?.89:.70;
-    const bounce=terrainBounceVelocity({x:b.vx,y:b.vy,z:b.vz},normal,restitution,retention);
+    const velocity={x:b.vx,y:b.vy,z:b.vz};
+    const bounce=bouncy&&!iceContact?bouncyGroundBounce(velocity,normal,type,b):terrainBounceVelocity(velocity,normal,restitution,retention);
     // Continuous rolling contacts are not new impacts.
     const normalImpact=followingSlope&&!hit?0:bounce.impact;
     if(normalImpact>.9){

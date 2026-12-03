@@ -7,7 +7,7 @@ export function ballSpriteDiameter(projectedRadiusPx,screenWidth=390){
  return Math.max(16,Math.min(46,value*scale));
 }
 // Visual compliance only. Solid objects and unclassified future skins are rigid.
-const BALL_COMPLIANCE=Object.freeze({playa:1,sol:1,futbol:.55,tenis:.4,ojo:.45,donut:.35,nieve:.25});
+const BALL_COMPLIANCE=Object.freeze({playa:1,saltarina:1,sol:1,futbol:.55,tenis:.4,ojo:.45,donut:.35,nieve:.25});
 export function ballBounceCompression(id,bounce,state='flight'){
  if(state==='rest'||state==='orbit'||!Number.isFinite(bounce))return 0;
  return Math.max(0,Math.min(1,bounce))*(Object.hasOwn(BALL_COMPLIANCE,id)?BALL_COMPLIANCE[id]:0);

@@ -369,6 +369,15 @@ export class GameAudio{
    ['concrete','brick','solid','roof'].includes(kind)?'facade':null;
   if(!realKind||!this.playRecorded(realKind,volume))this.sound(kind,volume);
  }
+ bouncyImpact(strength){
+  if(!this.enabled||!this.ctx||!Number.isFinite(strength))return;
+  const now=this.ctx.currentTime;
+  if(now-(this.lastBouncyAt??-10)<.12)return;
+  this.lastBouncyAt=now;
+  const volume=.035+.055*Math.min(1,strength/35);
+  this.tone(470,.16,'sine',volume,0,-290);
+  this.tone(740,.085,'triangle',volume*.36,0,-430);
+ }
  land(){this.sound('grass',.045)}
  record(){[440,554,659,880].forEach((n,i)=>this.tone(n,.29,'sine',.09,i*.12))}
 }

@@ -4,7 +4,7 @@ const sphere=(weight=1)=>Object.freeze({renderMode:'sphere',shape:'sphere',weigh
 const volume=(shape,weight,pin)=>Object.freeze({renderMode:'volume',shape,weight,pin});
 export const BALL_SHAPE_PROFILES=Object.freeze({
  baseball:sphere(),rainbow:sphere(.95),sun:sphere(1.05),moon:sphere(1.25),earth:sphere(1.3),mars:sphere(1.2),
- billiard:sphere(1.45),tennis:sphere(.65),golf:sphere(.9),beach:sphere(.22),watermelon:sphere(1.3),
+ billiard:sphere(1.45),tennis:sphere(.65),golf:sphere(.9),beach:sphere(.22),bouncy:sphere(.88),watermelon:sphere(1.3),
  orange:sphere(1.05),eyeball:sphere(.9),disco:sphere(1.18),bowling:sphere(1.65),candy:sphere(1.05),soccer:sphere(.7),
  pumpkin:volume('lobed',1.18,.075),snow:volume('lumpy',.72,.085),skull:volume('irregular',1.08,.12),
  nut:volume('hexnut',1.65,.24),puck:volume('disc',1.4,.15),donut:volume('torus',.78,.13),dice:volume('cube',1.2,.22),

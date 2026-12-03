@@ -308,7 +308,24 @@ def draw_ball(item):
     details=Image.new("RGBA",(DIAM,DIAM))
     d=Painter(details)
 
-    if mode=="rainbow":
+    if mode=="bouncy":
+        palette=[(255,28,185),(255,144,15),(234,255,24),(85,255,36),(16,224,255),(126,58,250)]
+        p=body.load()
+        for yy in range(19*SCALE,141*SCALE+1):
+            for xx in range(19*SCALE,141*SCALE+1):
+                u=(xx/SCALE-80)/61;v=-(yy/SCALE-80)/61
+                rr=u*u+v*v
+                if rr>1:continue
+                z=math.sqrt(1-rr)
+                wave=max(0,min(5.999,(v+.22*math.sin(u*5+z*3)+.15*math.sin(z*7-u*3)+1.4)/2.8*6))
+                i=int(wave);f=wave-i;t=f*f*(3-2*f)
+                a=palette[i];b=palette[min(i+1,5)]
+                spot=math.sin(u*22+z*8)*math.sin(v*24-z*9)
+                ink=.55 if spot>.88 else 1
+                light=.67+.33*max(0,-.4*u+.55*v+.73*z)
+                gloss=95*max(0,-.30*u+.42*v+.856*z)**28
+                p[xx,yy]=tuple(min(255,round((a[c]+(b[c]-a[c])*t)*ink*light+gloss)) for c in range(3))+(255,)
+    elif mode=="rainbow":
         # Curved bands mapped onto a sphere, rather than a flat pie chart.
         palette=[(235,55,88),(255,144,43),(251,224,73),(60,196,108),(53,160,235),(133,78,230),(219,71,184)]
         p=body.load()

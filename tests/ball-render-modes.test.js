@@ -5,12 +5,12 @@ import {BALL_CATALOG} from '../src/cosmetic-catalog.js';
 import {BAKED_ASSET_COUNT,OUTFIT_POSES,BASEBALL_SKIN_IDS,ballRenderMode,bakedAssetUrl,equippedAssetPaths} from '../src/baked-assets.js';
 import {BatterSprites,shadeRollingSurface,shadeBeachSphere,shadeOrangeSphere,shadeRainbowSphere,shadeBilliardSphere,shadeTennisSphere} from '../src/sprites.js';
 
-test('ocho pelotas con las costuras originales, 27 especiales sin costuras ajenas',()=>{
+test('ocho pelotas con las costuras originales, 28 especiales sin costuras ajenas',()=>{
  const baseball=BALL_CATALOG.filter(item=>ballRenderMode(item)==='baseball');
  const themed=BALL_CATALOG.filter(item=>ballRenderMode(item)==='special');
- assert.equal(baseball.length,8);assert.equal(themed.length,27);
+ assert.equal(baseball.length,8);assert.equal(themed.length,28);
  assert.deepEqual(new Set(baseball.map(i=>i.id)),BASEBALL_SKIN_IDS);
- assert.equal(BAKED_ASSET_COUNT,413);
+ assert.equal(BAKED_ASSET_COUNT,414);
  for(const item of BALL_CATALOG){
   const paths=equippedAssetPaths('red','classic',item.id);
   assert.deepEqual(paths,[...OUTFIT_POSES.map(pose=>bakedAssetUrl('outfit','red',pose)),bakedAssetUrl('ball',item.id)]);

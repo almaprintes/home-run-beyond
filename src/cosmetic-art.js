@@ -5,7 +5,7 @@ import {makeCosmeticCanvas} from './cosmetic-render.js?v=0.77.88';
 
 export const ILLUSTRATED_BALLS=new Set([
  'rainbow','sun','moon','earth','mars','saturn','billiard','tennis','golf',
- 'beach','watermelon','orange','eyeball','meteor','disco','bomb','pumpkin',
+ 'beach','bouncy','watermelon','orange','eyeball','meteor','disco','bomb','pumpkin',
  'snow','bowling','dice','donut','candy','crystal','soccer'
 ]);
 export const WEAPON_POSES=Object.freeze({
@@ -102,6 +102,10 @@ export function paintThemedBall(ctx,item,size=120){
   case 'golf':
    for(let i=0;i<65;i++){const x=(seeded(i*2)-.5)*100,y=(seeded(i*2+1)-.5)*100;
     if(x*x+y*y<2100)circle(ctx,x,y,2.1+seeded(i+100)*2,'#9cabb855','#ffffffa8',.5)}
+   break;
+  case 'bouncy':
+   for(let i=0;i<6;i++)stripe(ctx,-52,-52+i*18,104,19,['#ff28bd','#ff8c18','#eaff18','#68ff21','#17e6ff','#834dff'][i]);
+   for(let i=0;i<23;i++){const x=(seeded(i+71)-.5)*95,y=(seeded(i+151)-.5)*95;if(x*x+y*y<1900)circle(ctx,x,y,1.8+seeded(i+241)*1.3,'#30214d99');}
    break;
   case 'beach':
    for(let i=0;i<8;i++){const angle=i*TAU/8;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,53,angle,angle+TAU/8);ctx.closePath();ctx.fillStyle=['#f2dd72','#e15b5e','#5bb7cb','#f1f5e8'][i%4];ctx.fill()}
