@@ -433,3 +433,19 @@ test('approved dock fisherman has aligned five-pose artwork and weapon registrat
  assert.deepEqual(OUTFIT_WEAPON_POSES.pescador,anchors);
  for(const pose of OUTFIT_POSES){const a=anchors[pose];assert.equal(a.footY,.95);assert.ok([...a.grip,...a.tip].every(v=>v>0&&v<1));assert.notEqual(assertWebP(bakedAssetUrl('outfit','pescador',pose)),assertWebP(bakedAssetUrl('outfit','pescador',pose,true)));const p=weaponPlacement(pose,0,0,560,480,'pescador','classic');assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}
 });
+
+test('red boxer has five independent original transparent poses, compatible with every bat',()=>{
+ const anchors=JSON.parse(readFileSync(new URL('../assets/approved/outfits/boxeo/anchors.json',import.meta.url),'utf8'));
+ assert.deepEqual(OUTFIT_WEAPON_POSES.boxeo,anchors);
+ const item=OUTFIT_CATALOG.find(x=>x.id==='boxeo');assert.equal(item.price,5200);assert.equal(item.bonus,15);
+ const hashes=new Set();
+ for(const pose of OUTFIT_POSES){
+  const a=anchors[pose];assert.equal(a.footY,.95);
+  assert.ok([...a.grip,...a.tip].every(v=>v>0&&v<1));
+  const source=readFileSync(new URL('../assets/approved/outfits/boxeo/'+pose+'-nobat.webp',import.meta.url));
+  assert.equal(source.toString('ascii',8,12),'WEBP');
+  for(const noBat of [false,true]){const uri=bakedAssetUrl('outfit','boxeo',pose,noBat);assert.match(uri,/v=0\.77\.196$/);hashes.add(assertWebP(uri));assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('outfit','red',pose,noBat)));}
+  for(const bat of BAT_CATALOG){const p=weaponPlacement(pose,0,0,560,480,'boxeo',bat.id);assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}
+ }
+ assert.equal(hashes.size,10);
+});
