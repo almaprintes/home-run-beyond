@@ -1,8 +1,8 @@
-import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.194';
-import {riverValleyMeshes} from './river-valley.js?v=0.77.194';
+import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.195';
+import {riverValleyMeshes} from './river-valley.js?v=0.77.195';
 import {championFigureMesh} from './champion-figure.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.194';
+import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.195';
 import {pitcherPose} from './pitcher.js?v=0.77.88';
 // Motor 3D propio WebGL2: sin modelos, texturas, fuentes externas ni dependencias.
 const VERT=`#version 300 es
@@ -129,8 +129,8 @@ void main(){
    // Forest-floor litter is a broad, world-space colour layer, not new geometry.
    // Restrict it to upward-facing grass in the valley–pine transition.
    float forest=smoothstep(4950.,5450.,vWorld.z)*(1.-smoothstep(8250.,8500.,vWorld.z));
-   float patch=sin(vWorld.x*.023+sin(vWorld.z*.015)*1.9)*cos(vWorld.z*.019+vWorld.x*.012);
-   float litter=smoothstep(-.32,.67,patch+.22*macro)*forest*smoothstep(.72,.96,n.y);
+   float forestPatch=sin(vWorld.x*.023+sin(vWorld.z*.015)*1.9)*cos(vWorld.z*.019+vWorld.x*.012);
+   float litter=smoothstep(-.32,.67,forestPatch+.22*macro)*forest*smoothstep(.72,.96,n.y);
    base=mix(base,vec3(.39,.34,.23)*modulation,litter*.42);
   }else if(vMaterial==2||vMaterial==3||vMaterial==4||vMaterial==5||vMaterial==6||vMaterial==8||vMaterial==9||vMaterial==11){
    // Keep the object's paint and biome palette: use luminance for surface relief.
@@ -388,7 +388,7 @@ export class Renderer{
    const img=new Image();
    img.onload=()=>{originals.set(layer,img);remaining--;uploadMaterials();};
    img.onerror=()=>{remaining--;uploadMaterials();};
-   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.194';
+   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.195';
   }
   atlas.src='./assets/materials-atlas-v2.png?v=0.77.0';
  }
