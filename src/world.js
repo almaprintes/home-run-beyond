@@ -1,13 +1,13 @@
-import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.183';
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.183';
+import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.184';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.184';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.183';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.183';
-import {lerp} from './engine.js?v=0.77.183';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.184';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.184';
+import {lerp} from './engine.js?v=0.77.184';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.183';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.184';
 // Mundo entero dibujado con primitivas low-poly, sin ningún asset externo.
 const PI=Math.PI,SHOULDER_CLEARANCE=8;
 export const rand=(a,b=0)=>{let n=Math.sin(a*127.1+b*311.7+26.63)*43758.5453;return n-Math.floor(n)};
@@ -40,7 +40,7 @@ export function drawLandscapeTree(r,x,z,h=7,seed=1,detail=false){
 }
 function tree(r,x,z,h=7,seed=1){drawLandscapeTree(r,x,z,h,seed,false);}
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.183';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.184';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -1290,8 +1290,11 @@ function drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree,time=0,viewX=0){
     continue;
    }
    r.setLayer?.('solid');r.setMaterial?.(p.material);
-   r.box(p.x,p.y,p.z,p.w,p.h,p.d,p.color,p.ry);
    const top=p.y+p.h/2,front=p.z-p.d/2-.08;
+   // The flat roof occupies the top 40 cm of the original collider rather
+   // than covering a second coplanar top face (depth-buffer z-fighting).
+   if(p.kind==='far-building')r.box(p.x,p.y-.20,p.z,p.w,p.h-.40,p.d,p.color,p.ry);
+   else r.box(p.x,p.y,p.z,p.w,p.h,p.d,p.color,p.ry);
    if(p.kind==='far-dry-hay'||p.kind==='far-dry-crate'){
     // All details stay on or inside the actual collider.
     const hay=p.kind==='far-dry-hay',co=Math.cos(p.ry),si=Math.sin(p.ry);
@@ -1328,9 +1331,12 @@ function drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree,time=0,viewX=0){
     r.setMaterial?.('metal');r.cone(p.x,top+2,p.z,p.w*.7,4,'#92988d');
     for(let k=1;k<5;k++)r.box(p.x,p.y-p.h/2+k*p.h/5,front,p.w,.24,.15,'#777d73');
    }else if(p.kind.startsWith('far-rural-')){
-    const barn=p.kind==='far-rural-barn',roof=barn?'#713b30':p.z>=3600?'#5e6057':'#a34c36',slope=.40,half=p.w*.28;
+    const barn=p.kind==='far-rural-barn',roof=barn?'#713b30':p.z>=3600?'#5e6057':'#a34c36';
+    // Single continuous gable, no intersecting roof panels or duplicated ridge.
+    // The existing body is still the physical collider.
+    const rise=p.w*.24+.50;
     r.setMaterial?.('roof');
-    for(const s of [-1,1])r.box(p.x+s*half,top+half*Math.tan(slope),p.z,p.w*.62,1.1,p.d+2,roof,0,0,-s*slope);
+    r.add('ruralGableRoof',p.x,top+rise/2-.12,p.z,p.w*1.13+.43,rise,p.d+2,roof,0,0,0,'roof');
     r.setMaterial?.('wood');
     r.box(p.x,p.y-p.h/2+(barn?3.8:2.3),front,barn?9:3,barn?7.6:4.6,.22,'#684d38');
     if(barn){
@@ -1344,7 +1350,11 @@ function drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree,time=0,viewX=0){
    }else if(p.kind==='far-bridge'){
     for(let k=0;k<8;k++)r.box(p.x-p.w/2+3.5+k*7,top+.035,p.z,6.8,.07,p.d,'#b2aa9b');
    }else if(p.kind==='far-building'){
-    r.box(p.x,p.y+p.h/2-.2,p.z,p.w+.3,.4,p.d+.3,'#a65f4b');r.box(p.x,p.y,p.z-p.d/2-.02,2.4,2.1,.04,'#54798b');
+    r.setMaterial?.('roof');
+    r.box(p.x,top-.20,p.z,p.w+.3,.40,p.d+.3,'#a65f4b',p.ry);
+    // Keep the window in front of the wall, not coplanar with it.
+    r.setMaterial?.('plain');
+    r.box(p.x,p.y,p.z-p.d/2-.045,2.4,2.1,.04,'#54798b');
    }
    r.setLayer?.('opaque');r.setMaterial?.('plain');
   }

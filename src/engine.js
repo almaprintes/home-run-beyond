@@ -1,8 +1,8 @@
-import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.183';
-import {riverValleyMeshes} from './river-valley.js?v=0.77.183';
+import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.184';
+import {riverValleyMeshes} from './river-valley.js?v=0.77.184';
 import {championFigureMesh} from './champion-figure.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.183';
+import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.184';
 import {pitcherPose} from './pitcher.js?v=0.77.88';
 // Motor 3D propio WebGL2: sin modelos, texturas, fuentes externas ni dependencias.
 const VERT=`#version 300 es
@@ -132,6 +132,13 @@ function meshFromTriangles(tris){let arr=[];for(const [a,b,c] of tris){const ab=
 function windowShard(){const a=[-.5,-.5,0],b=[.5,-.5,0],c=[-.12,.5,0];return meshFromTriangles([[a,b,c],[a,c,b]])}
 function glassShard(){const a=[-.48,0,-.37],b=[.5,0,-.16],c=[-.13,0,.53];return meshFromTriangles([[a,c,b],[a,b,c]])}
 function cube(){let T=[],v=[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,.5,-.5],[-.5,.5,-.5],[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]];for(const [a,b,c,d] of [[4,5,6,7],[1,0,3,2],[0,4,7,3],[5,1,2,6],[3,7,6,2],[0,1,5,4]]){T.push([v[a],v[b],v[c]],[v[a],v[c],v[d]])}return meshFromTriangles(T)}
+// A closed ridge with shared vertices and no duplicate surfaces. The bottom
+// is deliberately open: the building wall owns that hidden horizontal face.
+export function ruralGableRoofMesh(){
+ const a=[-.5,-.5,-.5],b=[.5,-.5,-.5],c=[0,.5,-.5],
+       d=[-.5,-.5,.5],e=[.5,-.5,.5],f=[0,.5,.5];
+ return meshFromTriangles([[a,d,f],[a,f,c],[b,c,f],[b,f,e],[a,c,b],[d,e,f]]);
+}
 function prism(sides=10,topRadius=0.5,bottomRadius=0.5){const T=[];for(let i=0;i<sides;i++){let a=i*2*Math.PI/sides,b=(i+1)*2*Math.PI/sides,ca=Math.cos(a),cb=Math.cos(b),sa=Math.sin(a),sb=Math.sin(b);let p0=[ca*bottomRadius,-.5,sa*bottomRadius],p1=[cb*bottomRadius,-.5,sb*bottomRadius],p2=[cb*topRadius,.5,sb*topRadius],p3=[ca*topRadius,.5,sa*topRadius];if(topRadius>0)T.push([p0,p2,p1],[p0,p3,p2]);else T.push([p0,p3,p1]);T.push([[0,-.5,0],p1,p0]);if(topRadius>0)T.push([[0,.5,0],p3,p2]);}return meshFromTriangles(T)}
 // Open, beveled stone basin: a continuous 16-sided lathe with an inner cup.
 function fountainBowl(){
@@ -282,7 +289,7 @@ export function sortGlassInstances(data,view){
 }
 export class Renderer{
  constructor(canvas){this.canvas=canvas;let gl=canvas.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance',depth:true,stencil:false,desynchronized:true});if(!gl)throw Error('Este dispositivo no admite WebGL2');this.gl=gl;this.program=makeProgram(gl);this.uniforms={};for(let n of ['uViewProj','uCamPos','uFogDistance','uFogColor','uOpacity','uTextureReady','uMaterialArray','uChampionTexture','uChampionReady'])this.uniforms[n]=gl.getUniformLocation(this.program,n);
- this.meshes={};for(const [name,geom] of Object.entries({...riverValleyMeshes(),...ruralRoadMeshes(),...highlandMeshes(),box:cube(),monumentRing:prism(32),championFigure:championFigureMesh(),fountainBowl:fountainBowl(),glassShard:glassShard(),windowShard:windowShard(),ball:sphere(),baseball:sphere(14,24),pole:prism(10),cone:prism(9,0,.5),hex:prism(6),field:plane(),carTire:wheelTire(),carRim:wheelAlloy(),carArch:wheelArch(),...Object.fromEntries(Object.keys(CAR_CABINS).flatMap(kind=>[['carBody_'+kind,carShell(kind)],['carGlass_'+kind,carCabin(kind,'glass')],['carRoof_'+kind,carCabin(kind,'roof')]]))})){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const vbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,geom,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);const instances=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,instances);gl.bufferData(gl.ARRAY_BUFFER,80*256,gl.DYNAMIC_DRAW);for(let i=0;i<4;i++){gl.enableVertexAttribArray(2+i);gl.vertexAttribPointer(2+i,4,gl.FLOAT,false,80,i*16);gl.vertexAttribDivisor(2+i,1)}gl.enableVertexAttribArray(6);gl.vertexAttribPointer(6,3,gl.FLOAT,false,80,64);gl.vertexAttribDivisor(6,1);gl.enableVertexAttribArray(7);gl.vertexAttribPointer(7,1,gl.FLOAT,false,80,76);gl.vertexAttribDivisor(7,1);this.meshes[name]={vao,instances,count:geom.length/6,arr:[],ghost:[],solid:[],glass:[],overlay:[]};}
+ this.meshes={};for(const [name,geom] of Object.entries({...riverValleyMeshes(),...ruralRoadMeshes(),...highlandMeshes(),box:cube(),ruralGableRoof:ruralGableRoofMesh(),monumentRing:prism(32),championFigure:championFigureMesh(),fountainBowl:fountainBowl(),glassShard:glassShard(),windowShard:windowShard(),ball:sphere(),baseball:sphere(14,24),pole:prism(10),cone:prism(9,0,.5),hex:prism(6),field:plane(),carTire:wheelTire(),carRim:wheelAlloy(),carArch:wheelArch(),...Object.fromEntries(Object.keys(CAR_CABINS).flatMap(kind=>[['carBody_'+kind,carShell(kind)],['carGlass_'+kind,carCabin(kind,'glass')],['carRoof_'+kind,carCabin(kind,'roof')]]))})){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const vbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,geom,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);const instances=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,instances);gl.bufferData(gl.ARRAY_BUFFER,80*256,gl.DYNAMIC_DRAW);for(let i=0;i<4;i++){gl.enableVertexAttribArray(2+i);gl.vertexAttribPointer(2+i,4,gl.FLOAT,false,80,i*16);gl.vertexAttribDivisor(2+i,1)}gl.enableVertexAttribArray(6);gl.vertexAttribPointer(6,3,gl.FLOAT,false,80,64);gl.vertexAttribDivisor(6,1);gl.enableVertexAttribArray(7);gl.vertexAttribPointer(7,1,gl.FLOAT,false,80,76);gl.vertexAttribDivisor(7,1);this.meshes[name]={vao,instances,count:geom.length/6,arr:[],ghost:[],solid:[],glass:[],overlay:[]};}
  gl.bindVertexArray(null);this.layer='opaque';this.materialId=0;
  this.materialTexture=null;this.textureReady=false;this.anisotropy=1;
  this.championTexture=null;
@@ -344,7 +351,7 @@ export class Renderer{
    const img=new Image();
    img.onload=()=>{originals.set(layer,img);remaining--;uploadMaterials();};
    img.onerror=()=>{remaining--;uploadMaterials();};
-   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.183';
+   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.184';
   }
   atlas.src='./assets/materials-atlas-v2.png?v=0.77.0';
  }
@@ -383,7 +390,7 @@ export class Renderer{
   }
   gl.uniform1i?.(this.uniforms.uChampionTexture,1);gl.uniform1f(this.uniforms.uChampionReady,this.championTexture?1:0);
   gl.activeTexture?.(gl.TEXTURE1);gl.bindTexture?.(gl.TEXTURE_2D,this.championTexture);gl.activeTexture?.(gl.TEXTURE0);
-  const order=['field',...RURAL_BANDS.map(b=>b.name),...HIGHLAND_BANDS.map(b=>b.name),'valleyCreek','ruralRiver','ruralAsphalt','riverValley','riverShore','riverWater','box','monumentRing','championFigure','fountainBowl','glassShard','windowShard','hex','cone','ball','baseball','pole','carBody_hatch','carBody_sedan','carBody_suv','carBody_pickup','carGlass_hatch','carGlass_sedan','carGlass_suv','carGlass_pickup','carRoof_hatch','carRoof_sedan','carRoof_suv','carRoof_pickup','carTire','carRim','carArch'];
+  const order=['field',...RURAL_BANDS.map(b=>b.name),...HIGHLAND_BANDS.map(b=>b.name),'valleyCreek','ruralRiver','ruralAsphalt','riverValley','riverShore','riverWater','box','ruralGableRoof','monumentRing','championFigure','fountainBowl','glassShard','windowShard','hex','cone','ball','baseball','pole','carBody_hatch','carBody_sedan','carBody_suv','carBody_pickup','carGlass_hatch','carGlass_sedan','carGlass_suv','carGlass_pickup','carRoof_hatch','carRoof_sedan','carRoof_suv','carRoof_pickup','carTire','carRim','carArch'];
   const draw=(layer)=>{
    for(const name of order){
     const m=this.meshes[name],data=m[layer];
