@@ -519,5 +519,20 @@ test('classic red uses five modern approved poses with grounded soles and indepe
   for(const bat of BAT_CATALOG){const p=weaponPlacement(pose,0,0,560,480,'red',bat.id);assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}
  }
  assert.equal(hashes.size,10);
- for(const id of ['blue','green','purple','retro'])assert.match(bakedAssetUrl('outfit',id),/v=0\.77\.0$/);
+ for(const id of ['green','purple','retro'])assert.match(bakedAssetUrl('outfit',id),/v=0\.77\.0$/);
+});
+
+test('classic blue shares the modern red anatomy but has its own uniform and cache revision',()=>{
+ const item=OUTFIT_CATALOG.find(x=>x.id==='blue');assert.equal(item.price,350);
+ assert.deepEqual(OUTFIT_WEAPON_POSES.blue,OUTFIT_WEAPON_POSES.red);
+ const hashes=new Set();
+ for(const pose of OUTFIT_POSES){
+  for(const noBat of [false,true]){
+   const uri=bakedAssetUrl('outfit','blue',pose,noBat);assert.match(uri,/v=0\.77\.206$/);
+   const hash=assertWebP(uri);hashes.add(hash);
+   assert.notEqual(hash,assertWebP(bakedAssetUrl('outfit','red',pose,noBat)));
+  }
+  for(const bat of BAT_CATALOG)assert.deepEqual(weaponPlacement(pose,0,0,560,480,'blue',bat.id),weaponPlacement(pose,0,0,560,480,'red',bat.id));
+ }
+ assert.equal(hashes.size,10);
 });
