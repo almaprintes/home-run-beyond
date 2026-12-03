@@ -1,13 +1,13 @@
-import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.185';
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralLaneBounds,ruralLaneSurface,RURAL_TAPER_START,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.185';
+import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.186';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralLaneBounds,ruralLaneSurface,RURAL_TAPER_START,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.186';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.185';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.185';
-import {lerp} from './engine.js?v=0.77.185';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.186';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.186';
+import {lerp} from './engine.js?v=0.77.186';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.185';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.186';
 // Mundo entero dibujado con primitivas low-poly, sin ningún asset externo.
 const PI=Math.PI,SHOULDER_CLEARANCE=8;
 export const rand=(a,b=0)=>{let n=Math.sin(a*127.1+b*311.7+26.63)*43758.5453;return n-Math.floor(n)};
@@ -40,7 +40,7 @@ export function drawLandscapeTree(r,x,z,h=7,seed=1,detail=false){
 }
 function tree(r,x,z,h=7,seed=1){drawLandscapeTree(r,x,z,h,seed,false);}
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.185';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.186';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -1387,9 +1387,9 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
  };
  const coverage=terrainCoverage(viewZ,viewY);
  if(viewZ+coverage.ahead>=RURAL_START&&viewZ-coverage.behind<=RURAL_END){
-  r.add('ruralAsphalt',0,0,0,1,1,1,'#364f5c',0,0,0,'asphalt');
-  r.add('ruralGravel',0,0,0,1,1,1,'#a69b83',0,0,0,'dirt');
-  r.add('ruralDirt',0,0,0,1,1,1,'#b39467',0,0,0,'dirt');
+  // The three geometric spans share one continuous world-space material.
+  for(const name of ['ruralAsphalt','ruralGravel','ruralDirt'])
+   r.add(name,0,0,0,1,1,1,'#364f5c',0,0,0,'wornRoad');
   if(viewZ-coverage.behind<=BRANCH_END_B)r.add('ruralRiver',0,0,0,1,1,1,'#3d9ab4',0,0,0,'water');
   for(const band of RURAL_BANDS)if(band.z1>=viewZ-coverage.behind&&band.z0<=viewZ+coverage.ahead)
    r.add(band.name,0,0,0,1,1,1,terrainBaseColor((band.z0+band.z1)/2),0,0,0,'grass');
@@ -1483,17 +1483,20 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
   if(urbanClear(z+12,4,2)&&!pavedGroundAt(x+15,z+12))drawTree(x+15,z+12,5+rand(n+7)*6,n+32);
  }
  else city(r,b.x,b.z,i,j,lod,buildingObscuresBall(cam,focusBall,b),brokenWindows,focusBall,cam);}}}
- // Low roadside hedges soften both narrowing approaches and their tips.
- // These are scenery only; avoid existing farm buildings and the actual path.
+ // Sparse irregular clumps, never a row of equally spaced spheres.
  if(Math.abs(viewZ-RURAL_END)<coverage.detail+140){
   r.setMaterial?.('plain');
-  for(let lane=0;lane<2;lane++)for(const side of [-1,1])for(let k=0;k<8;k++){
-   const z=RURAL_TAPER_START+15+k*11,edges=ruralLaneBounds(z,lane);
-   const x=edges[side<0?0:1]+side*(5+rand(lane*41+k,side)*3);
-   if(ruralLaneAt(x,z)||!ruralClearForTree(x,z)||ruralBranchAt(x,z))continue;
-   const y=worldHeight(x,z),size=3.0+rand(k+lane*19,side)*2.1;
-   r.add('ball',x,y+size*.36,z,size,size*.78,size*.92,choose(k+lane*31+side,['#5d883e','#739a49','#487a3b']));
-   if(Math.hypot(x-viewX,z-viewZ)<180)r.add('ball',x+side*.65,y+size*.55,z-.6,size*.66,size*.54,size*.66,'#83a853');
+  for(let lane=0;lane<2;lane++)for(const side of [-1,1])for(let group=0;group<2;group++){
+   const seed=lane*101+side*23+group*47;
+   const z0=RURAL_TAPER_START+32+group*49+rand(seed,81)*14;
+   for(let k=0;k<3;k++){
+    const z=z0+(rand(seed,k+12)-.5)*17,edges=ruralLaneBounds(z,lane);
+    const x=edges[side<0?0:1]+side*(8+rand(seed,k+26)*13);
+    if(ruralLaneAt(x,z)||!ruralClearForTree(x,z)||ruralBranchAt(x,z))continue;
+    const y=worldHeight(x,z),size=1.6+rand(seed,k+42)*2.8;
+    r.add('ball',x,y+size*.22,z,size*1.35,size*.54,size*.88,choose(seed+k,['#52793e','#72964d','#608746']));
+    r.add('ball',x+side*size*.24,y+size*.33,z-.5,size*.72,size*.48,size*.67,'#82a45b');
+   }
   }
   r.setMaterial?.('plain');
  }

@@ -28,7 +28,7 @@ test('atlas de 12 materiales en mosaico 4×3 con capas independientes',()=>{
  assert.equal(png.readUInt32BE(16),768);
  assert.equal(png.readUInt32BE(20),576);
  assert.ok(png.length>30000&&png.length<500000,'atlas demasiado grande');
- assert.deepEqual(Object.values(MATERIAL_IDS),Array.from({length:15},(_,i)=>i));
+ assert.deepEqual(Object.values(MATERIAL_IDS),Array.from({length:16},(_,i)=>i));
 });
 
 test('el motor añade un identificador de material a cada instancia',()=>{
@@ -178,4 +178,13 @@ test('urban facade finish is deterministic, varied and independent of physical g
   const finish=urbanFacadeMaterial(b);assert.ok(['brick','plaster'].includes(finish));assert.equal(urbanFacadeMaterial({...b}),finish);finishes.add(finish);families.add(b.family);
  }
  assert.equal(finishes.size,2);assert.ok(families.size>=3);
+});
+
+test('rural road weathering is continuous and samples independent material mip chains',()=>{
+ const code=readFileSync(new URL('../src/engine.js',import.meta.url),'utf8');
+ assert.equal(MATERIAL_IDS.wornRoad,15);
+ assert.match(code,/if\(vMaterial==15\)/);
+ assert.match(code,/smoothstep\(3110\.,3180\./);
+ assert.match(code,/smoothstep\(3170\.,3207\./);
+ assert.match(code,/base=mix\(mix\(asphalt,earth,dirtMix\),grass,grassMix\)/);
 });

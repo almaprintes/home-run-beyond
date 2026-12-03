@@ -62,6 +62,7 @@ test('rural road endings taper continuously into dirt, with shared mesh and phys
  }
  const adds=[],r={setLayer(){},setMaterial(){},box(){},field(){},pole(){},ball(){},cone(){},add(...a){adds.push(a)}};
  drawTerrain(r,3180,0,60);
- assert.equal(adds.filter(a=>a[0]==='ruralGravel'&&a[11]==='dirt').length,1);
- assert.equal(adds.filter(a=>a[0]==='ruralDirt'&&a[11]==='dirt').length,1);
+ assert.equal(adds.filter(a=>a[0]==='ruralAsphalt'&&a[11]==='wornRoad').length,1);
+ assert.equal(adds.filter(a=>a[0]==='ruralGravel'&&a[11]==='wornRoad').length,1);
+ assert.equal(adds.filter(a=>a[0]==='ruralDirt'&&a[11]==='wornRoad').length,1);
 });

@@ -1,8 +1,8 @@
-import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.185';
-import {riverValleyMeshes} from './river-valley.js?v=0.77.185';
+import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.186';
+import {riverValleyMeshes} from './river-valley.js?v=0.77.186';
 import {championFigureMesh} from './champion-figure.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.185';
+import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.186';
 import {pitcherPose} from './pitcher.js?v=0.77.88';
 // Motor 3D propio WebGL2: sin modelos, texturas, fuentes externas ni dependencias.
 const VERT=`#version 300 es
@@ -42,7 +42,37 @@ void main(){
  vec3 base=vCol;
  float alpha=uOpacity;
  // Glass is analytic, not a thirteenth atlas layer: one instance per pane.
- if(vMaterial==14){
+ if(vMaterial==15){
+  // Continuous weathering in world coordinates, shared by every road mesh.
+  // Broad irregular fronts, not three transverse bands of solid color.
+  vec2 p=vWorld.xz;
+  float z=p.y,t=z-1850.;
+  float wear=smoothstep(3100.,3210.,z);
+  float irregular=(sin(p.x*.27+z*.13)*5.+sin(p.x*.11-z*.21)*3.+sin(p.x*.61+z*.47)*1.5)*wear;
+  float lane=step(0.,p.x);
+  float middle=mix(-145.,145.,lane)+sin(t*.008+lane*2.)*32.+sin(t*.003+lane)*18.;
+  float taper=clamp((3210.-z)/100.,0.,1.);
+  float halfWidth=max(.08,(32.+9.*sin(t*.011+lane))*.5*taper*(2.-taper));
+  float edge=clamp(abs(p.x-middle)/halfWidth,0.,1.);
+  float encroach=smoothstep(.35,1.,edge)*wear;
+  float dirtMix=smoothstep(3110.,3180.,z+irregular+encroach*18.);
+  float grassMix=max(smoothstep(3170.,3207.,z+irregular+encroach*12.),smoothstep(.48,1.,edge)*smoothstep(3112.,3195.,z));
+  // Stable mip-filtered textures, without high-frequency stipple or overlays.
+  vec3 asphalt=vCol,earth=vec3(.62,.49,.32),grass=vec3(.451,.616,.420);
+  if(uTextureReady>.5){
+   vec2 a=p/9.,b=p/12.,g=p/14.;
+   vec3 weights=vec3(.2126,.7152,.0722);
+   float la=dot(textureGrad(uMaterialArray,vec3(a,2.),dFdx(a),dFdy(a)).rgb,weights);
+   float lb=dot(textureGrad(uMaterialArray,vec3(b,7.),dFdx(b),dFdy(b)).rgb,weights);
+   float lg=dot(textureGrad(uMaterialArray,vec3(g,0.),dFdx(g),dFdy(g)).rgb,weights);
+   float fade=1.-.68*smoothstep(185.,650.,vFog);
+   asphalt*=1.+(la-.41)*1.25*fade;
+   earth*=1.+(lb-.45)*.80*fade;
+   float macro=sin(p.x*.061+sin(z*.027)*1.7)*sin(z*.048+p.x*.018);
+   grass*=1.+(lg-.53)*.92*.73*fade+.075*macro;
+  }
+  base=mix(mix(asphalt,earth,dirtMix),grass,grassMix);
+ }else if(vMaterial==14){
   vec3 n=normalize(vNormal);
   vec2 uv=vec2(.5-vLocal.x/5.72,(vLocal.y-2.23)/14.);
   vec3 bronze=vec3(.54,.34,.18);
@@ -113,6 +143,7 @@ void main(){
   // La niebla se mezcla solo parcialmente sobre materiales terrestres.
   f=.34*smoothstep(uFogDistance*.95,uFogDistance*6.,vFog);
  }
+ if(vMaterial==15)f=mix(f,.34*smoothstep(uFogDistance*.95,uFogDistance*6.,vFog),smoothstep(3100.,3210.,vWorld.z));
  fragColor=vec4(mix(col,uFogColor,f),alpha);
 }
 `;
@@ -276,7 +307,7 @@ function matrix(x,y,z,sx,sy,sz,ry=0,rx=0,rz=0){
  const a20=-syy*cz+cy*sxx*szz,a21=syy*szz+cy*sxx*cz,a22=cy*cx;
  return [a00*sx,a10*sx,a20*sx,0,a01*sy,a11*sy,a21*sy,0,a02*sz,a12*sz,a22*sz,0,x,y,z,1]
 }
-export const MATERIAL_IDS=Object.freeze({plain:0,grass:1,brick:2,asphalt:3,roof:4,wood:5,concrete:6,water:7,dirt:8,plaster:9,metal:10,paving:11,rubber:12,glass:13,champion:14});
+export const MATERIAL_IDS=Object.freeze({plain:0,grass:1,brick:2,asphalt:3,roof:4,wood:5,concrete:6,water:7,dirt:8,plaster:9,metal:10,paving:11,rubber:12,glass:13,champion:14,wornRoad:15});
 export const GLASS_OPACITY=.75;
 // Instanced panes blend from far to near in camera depth, not world order.
 export function sortGlassInstances(data,view){
@@ -351,7 +382,7 @@ export class Renderer{
    const img=new Image();
    img.onload=()=>{originals.set(layer,img);remaining--;uploadMaterials();};
    img.onerror=()=>{remaining--;uploadMaterials();};
-   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.185';
+   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.186';
   }
   atlas.src='./assets/materials-atlas-v2.png?v=0.77.0';
  }
