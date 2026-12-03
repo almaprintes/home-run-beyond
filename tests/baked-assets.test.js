@@ -493,3 +493,11 @@ test('XL lollipop uses original approved artwork and preserves its price and lau
  const baked=readFileSync(abs(uri));assert.equal(original.toString('ascii',8,12),'WEBP');assert.deepEqual(baked,original);
  assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('bat','classic')));
 });
+
+test('volcanic bat uses original approved lava artwork and preserves catalogue stats',()=>{
+ const item=BAT_CATALOG.find(x=>x.id==='fuego');assert.equal(item.price,4200);assert.equal(item.bonus,7);
+ const uri=bakedAssetUrl('bat','fuego');assert.match(uri,/v=0\.77\.203$/);
+ const original=readFileSync(new URL('../assets/approved/bats/fuego.webp',import.meta.url));
+ const baked=readFileSync(abs(uri));assert.equal(original.toString('ascii',8,12),'WEBP');assert.deepEqual(baked,original);
+ assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('bat','classic')));
+});
