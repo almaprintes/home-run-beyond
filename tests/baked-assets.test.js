@@ -459,3 +459,13 @@ test('caveman bone uses original approved artwork, keeping its price and launch 
  assert.equal(original.toString('ascii',8,12),'WEBP');assert.deepEqual(baked,original);
  assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('bat','classic')));
 });
+
+test('astral wand uses original approved artwork and retains its catalogue bonus',()=>{
+ const item=BAT_CATALOG.find(x=>x.id==='varita');
+ assert.equal(item.price,9200);assert.equal(item.bonus,7);
+ const uri=bakedAssetUrl('bat','varita');assert.match(uri,/v=0\.77\.199$/);
+ const original=readFileSync(new URL('../assets/approved/bats/varita.webp',import.meta.url));
+ const baked=readFileSync(abs(uri));
+ assert.equal(original.toString('ascii',8,12),'WEBP');assert.deepEqual(baked,original);
+ assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('bat','classic')));
+});
