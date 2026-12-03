@@ -1,22 +1,22 @@
-import {rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.189';
-import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.189';
+import {rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.190';
+import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.190';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
-import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.189';
-import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.189';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.189';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.189';
-import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.189';
-import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.189';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.189';
+import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.190';
+import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.190';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.190';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.190';
+import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.190';
+import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.190';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.190';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
-import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.189';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.189';
-import {bakedAssetUrl} from './baked-assets.js?v=0.77.189';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.189';
+import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.190';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.190';
+import {bakedAssetUrl} from './baked-assets.js?v=0.77.190';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.190';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
-import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.189';
+import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.190';
 import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.88';
 import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.88';
 const el=id=>document.getElementById(id);
@@ -42,6 +42,21 @@ export function terrainSlopeAt(x,z,ground=groundAt(x,z)){
   return left&&right?(b.y-a.y)/(2*e):left?(ground.y-a.y)/e:right?(b.y-ground.y)/e:0;
  };
  return {x:derivative(groundAt(x-e,z),groundAt(x+e,z)),z:derivative(groundAt(x,z-e),groundAt(x,z+e))};
+}
+// Resolve the incoming velocity into normal and tangential components.
+export function terrainContactNormal(slope){
+ const d=Math.hypot(slope.x,1,slope.z);
+ return {x:-slope.x/d,y:1/d,z:-slope.z/d};
+}
+export function terrainBounceVelocity(velocity,normal,restitution,retention){
+ const dot=velocity.x*normal.x+velocity.y*normal.y+velocity.z*normal.z;
+ if(dot>=0)return {...velocity,impact:0};
+ return {
+  x:(velocity.x-dot*normal.x)*retention-dot*restitution*normal.x,
+  y:(velocity.y-dot*normal.y)*retention-dot*restitution*normal.y,
+  z:(velocity.z-dot*normal.z)*retention-dot*restitution*normal.z,
+  impact:-dot
+ };
 }
 export function terrainRollAcceleration(x,z,ground=groundAt(x,z),normal=null,profile=ballShapeProfile(),spin=null,speed=0){
  const s=terrainSlopeAt(x,z,ground),grade=Math.hypot(s.x,s.z);
@@ -991,22 +1006,26 @@ export class BaseballGame{
     b.wetTime=(b.wetTime||0)+dt;
     touching=true;
    }else{
-    const normalImpact=Math.abs(Math.min(0,b.vy));
+    const slope=!iceContact&&naturalGround(type)?terrainSlopeAt(b.x,b.z,ground):{x:0,z:0};
+    const normal=terrainContactNormal(slope);
+    const restitution=type==='road'?.78:type==='paving'?.74:.39;
+    const retention=type==='road'?.92:type==='paving'?.89:.70;
+    const bounce=terrainBounceVelocity({x:b.vx,y:b.vy,z:b.vz},normal,restitution,retention);
+    // Continuous rolling contacts are not new impacts.
+    const normalImpact=followingSlope&&!hit?0:bounce.impact;
     if(normalImpact>.9){
      if(type==='road'&&!iceContact)(b.encounters??={}).road=true;
-     b.vy=normalImpact*(type==='road'?.78:type==='paving'?.74:.39);
-     const retention=type==='road'?.92:type==='paving'?.89:.70;
-      b.vz*=retention;b.vx*=retention;
+     b.vx=bounce.x;b.vy=bounce.y;b.vz=bounce.z;
      b.impactAge=0;b.impactMaterial=type;
      b.bounces++;
      // Compresión visual breve, independiente de la física acelerada.
      b.bounceVisual=1;
-     onSpinImpact(b,{x:0,y:1,z:0},type);
-     this.emitCollision(iceContact?'ice':type,{x:b.x,y:iceContact?ground.y+.08:b.y,z:b.z},normalImpact,{x:0,y:1,z:0});
+     onSpinImpact(b,normal,type);
+     this.emitCollision(iceContact?'ice':type,{x:b.x,y:iceContact?ground.y+.08:b.y,z:b.z},normalImpact,normal);
     }else{
      b.vy=0;
      const speed=Math.hypot(b.vx,b.vz);
-     const slope=!iceContact&&naturalGround(type)?terrainSlopeAt(b.x,b.z,ground):{x:0,z:0},grade=Math.hypot(slope.x,slope.z);
+     const grade=Math.hypot(slope.x,slope.z);
      const drag=groundRollRetention(type,dt,grade)*Math.exp(-(!iceContact&&profile.pin&&speed<.8?profile.pin*5*(1-speed/.8)*(1-steepBlend(grade)):0)*dt);
      b.vz*=drag;b.vx*=drag;
      rollingAcceleration=terrainRollAcceleration(b.x,b.z,ground,hit?.normal,profile,b.spin,speed);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {BaseballGame,terrainSlopeAt,terrainRollAcceleration,slowSlopeResistance,groundRollRetention,STEEP_GRADE} from '../src/game.js';
+import {BaseballGame,terrainSlopeAt,terrainRollAcceleration,slowSlopeResistance,groundRollRetention,STEEP_GRADE,terrainContactNormal,terrainBounceVelocity} from '../src/game.js';
 import {groundAt,riverBanks,surfaceBelowBall,traceFarSolidCollision} from '../src/world.js';
 import {forwardDistance,BALL_STYLES} from '../src/logic.js';
 import {ballShapeProfile} from '../src/ball-shapes.js';
@@ -219,5 +219,29 @@ test('all catalog balls descend an unobstructed steep river slope instead of sta
   assert.ok((g.ball.x-x)*dx+(g.ball.z-z)*dz>.45,item.id+' descends');
   assert.ok(groundAt(g.ball.x,g.ball.z).y<groundAt(x,z).y,item.id+' loses height');
   assert.equal(g.ball.slowSlopeTime,0);
+ }
+});
+
+test('slope bounce resolves the actual surface normal, preserving flat-ground behavior and dissipating energy',()=>{
+ const incoming={x:4,y:-12,z:7};
+ const flat=terrainBounceVelocity(incoming,terrainContactNormal({x:0,z:0}),.39,.7);
+ assert.deepEqual(flat,{x:4*.7,y:12*.39,z:7*.7,impact:12});
+ for(const slope of [{x:.5,z:0},{x:-.5,z:0},{x:0,z:.5},{x:0,z:-.5},{x:.3,z:-.4}]){
+  const n=terrainContactNormal(slope),v={x:0,y:-20,z:0},r=terrainBounceVelocity(v,n,.39,.7);
+  assert.ok(r.x*slope.x+r.z*slope.z<0,'vertical impact deflects downhill');
+  assert.ok(r.x*n.x+r.y*n.y+r.z*n.z>0,'outward normal component');
+  assert.ok(Math.hypot(r.x,r.y,r.z)<20,'no invented kinetic energy');
+  const separating={x:n.x*4,y:n.y*4,z:n.z*4};
+  assert.deepEqual(terrainBounceVelocity(separating,n,.39,.7),{...separating,impact:0});
+ }
+});
+test('a real hillside deflects a falling ball downhill at the first contact',()=>{
+ const {x,z}=hill(),floor=groundAt(x,z),slope=terrainSlopeAt(x,z,floor);
+ for(const dt of [1/60,1/120,1/240]){
+  const g=game(x,z);g.ball.y+=.02;g.ball.vy=-15;
+  g.simulateStep(dt);
+  assert.equal(g.ball.bounces,1);
+  assert.ok(g.ball.vx*slope.x+g.ball.vz*slope.z<0,'first impact redirected downhill');
+  assert.ok(g.ball.vy>0);
  }
 });
