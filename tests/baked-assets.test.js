@@ -519,7 +519,6 @@ test('classic red uses five modern approved poses with grounded soles and indepe
   for(const bat of BAT_CATALOG){const p=weaponPlacement(pose,0,0,560,480,'red',bat.id);assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}
  }
  assert.equal(hashes.size,10);
- for(const id of ['retro'])assert.match(bakedAssetUrl('outfit',id),/v=0\.77\.0$/);
 });
 
 test('classic blue shares the modern red anatomy but has its own uniform and cache revision',()=>{
@@ -563,6 +562,21 @@ test('classic purple shares the modern anatomy, keeps its price and has distinct
    for(const id of ['red','blue','green'])assert.notEqual(hash,assertWebP(bakedAssetUrl('outfit',id,pose,noBat)));
   }
   for(const bat of BAT_CATALOG)assert.deepEqual(weaponPlacement(pose,0,0,560,480,'purple',bat.id),weaponPlacement(pose,0,0,560,480,'red',bat.id));
+ }
+ assert.equal(hashes.size,10);
+});
+
+test('retro baseball has five independent modern approved poses and interchangeable bats',()=>{
+ const anchors=JSON.parse(readFileSync(new URL('../assets/approved/outfits/retro/anchors.json',import.meta.url),'utf8'));
+ assert.deepEqual(OUTFIT_WEAPON_POSES.retro,anchors);
+ assert.equal(OUTFIT_CATALOG.find(x=>x.id==='retro').price,3500);
+ const hashes=new Set();
+ for(const pose of OUTFIT_POSES){
+  const a=anchors[pose];assert.equal(a.footY,.95);
+  assert.ok([...a.grip,...a.tip].every(v=>v>0&&v<1));
+  assert.equal(batterOriginY(700,480,a)+456,700);
+  for(const noBat of [false,true]){const uri=bakedAssetUrl('outfit','retro',pose,noBat);assert.match(uri,/v=0\.77\.209$/);const hash=assertWebP(uri);hashes.add(hash);for(const id of ['red','blue','green','purple'])assert.notEqual(hash,assertWebP(bakedAssetUrl('outfit',id,pose,noBat)));}
+  for(const bat of BAT_CATALOG){const p=weaponPlacement(pose,0,0,560,480,'retro',bat.id);assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}
  }
  assert.equal(hashes.size,10);
 });
