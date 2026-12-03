@@ -101,3 +101,21 @@ test('sprites aprobados persisten durante apuntado, sin dibujar la flecha antigu
  assert.match(css,/@keyframes flight-quality-out\{0%,60%\{opacity:1\}100%\{opacity:0\}\}/);
  assert.match(css,/\.encounter-pop\{top:calc\(99px \+ env\(safe-area-inset-top\)\)/);
  });
+
+test('persistent biome banner tracks actual world position, including backwards crossings and final orbit',async()=>{
+ const {BaseballGame}=await import('../src/game.js');
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),css=readFileSync(new URL('../style.css',import.meta.url),'utf8');
+ assert.match(html,/id="biome-banner"/);assert.match(html,/id="biome-name"/);
+ assert.match(css,/\.biome-banner\{[^}]*background:rgba\(8,27,42,\.58\)/);
+ const previous=globalThis.document,banner={hidden:true},name={textContent:'ESTADIO'};
+ globalThis.document={getElementById:id=>id==='biome-banner'?banner:id==='biome-name'?name:null};
+ try{
+  const g=Object.create(BaseballGame.prototype);
+  g.state='menu';g.updateBiomeIndicator();assert.equal(banner.hidden,true);
+  g.state='pitching';g.updateBiomeIndicator();assert.equal(banner.hidden,false);assert.equal(name.textContent,'ESTADIO');
+  g.state='flight';g.ball={z:2000.1,maxZ:5300};g.distance=5300;g.updateBiomeIndicator();assert.equal(name.textContent,'COLINAS VERDES');
+  g.ball.z=1999.9;g.updateBiomeIndicator();assert.equal(name.textContent,'RÍO Y PUERTO');
+  for(const state of ['balloon','squirrel','orbit','rest']){g.state=state;g.ball.z=5201;g.updateBiomeIndicator();assert.equal(name.textContent,'PINAR');assert.equal(banner.hidden,false);}
+  g.state='menu';g.updateBiomeIndicator();assert.equal(banner.hidden,true);
+ }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
+});

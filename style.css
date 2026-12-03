@@ -401,7 +401,7 @@
 .run-info .record-badge{position:absolute;right:0;top:100%;font-size:9px;padding:3px 6px}
 .run-info .impact{position:absolute;right:0;top:100%;font-size:12px;line-height:1.2;min-height:0;letter-spacing:.25px;animation:flight-quality-out .8s linear both;pointer-events:none}
 @keyframes flight-quality-out{0%,60%{opacity:1}100%{opacity:0}}
-#app:has(#run-info:not([hidden])) .region{top:calc(74px + env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left));right:auto;transform:none;max-width:48%;overflow:hidden;text-overflow:ellipsis;font-size:10px;letter-spacing:.55px;text-shadow:0 2px 5px #07182fbb}
+#app:has(#run-info:not([hidden])) .region{display:none}
 .encounter-pop{top:calc(99px + env(safe-area-inset-top));gap:8px;padding:6px 12px;border-radius:12px}
 .encounter-pop .encounter-icon{font-size:24px}
 .encounter-pop .encounter-title{font-size:10px}
@@ -460,3 +460,11 @@
 /* Individual purchases inside equipment packs; no horizontal overflow on phones. */
 .pack-piece{min-width:0;justify-content:flex-start;gap:5px}.pack-piece small{overflow-wrap:anywhere;flex:1;display:grid;place-items:center;min-height:24px}.pack-piece-buy.shop-buy{width:100%;min-width:0;min-height:36px;padding:7px 3px;font-size:clamp(10px,2.9vw,13px);white-space:nowrap;letter-spacing:0}.pack-piece-buy:disabled{opacity:.55}.pack-piece-status{display:grid;place-items:center;min-height:36px;font-size:9px;font-weight:900;color:#8aebbe;letter-spacing:.2px}
 
+
+/* Persistent current-biome sign; no backdrop blur or per-frame animation. */
+.biome-banner{top:calc(64px + env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left));max-width:calc(49% - 18px);display:flex;align-items:center;gap:6px;min-height:28px;padding:6px 10px;border:1px solid rgba(255,255,255,.30);border-radius:8px;background:rgba(8,27,42,.58);color:#f4fbff;font-size:clamp(10px,2.8vw,13px);line-height:1.15;font-weight:900;letter-spacing:.35px;text-shadow:0 1px 3px #031727;box-shadow:0 2px 7px #03172733;pointer-events:none}
+.biome-banner #biome-name{min-width:0;white-space:normal;overflow-wrap:normal}
+.biome-marker{flex:0 0 7px;width:7px;height:7px;background:#a6e5c1;border-radius:50%;box-shadow:0 0 5px #a6e5c166}
+#app:has(#hud[hidden]) .biome-banner{top:calc(14px + env(safe-area-inset-top))}
+#app:has(#biome-banner:not([hidden])) .region{top:calc(101px + env(safe-area-inset-top))}
+@media(max-width:355px){.biome-banner{left:max(12px,env(safe-area-inset-left));max-width:calc(49% - 12px);padding:5px 7px;gap:4px;letter-spacing:0}}
