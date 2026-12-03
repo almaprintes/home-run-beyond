@@ -474,7 +474,7 @@ test('astral wand uses original approved artwork and retains its catalogue bonus
  assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('bat','classic')));
 });
 
-test('gold champion uses five independent original poses and preserves its rarity bonus',()=>{
+test('gold champion uses a grounded rear finish and preserves its rarity bonus',()=>{
  const anchors=JSON.parse(readFileSync(new URL('../assets/approved/outfits/gold/anchors.json',import.meta.url),'utf8'));
  assert.deepEqual(OUTFIT_WEAPON_POSES.gold,anchors);
  const item=OUTFIT_CATALOG.find(x=>x.id==='gold');assert.equal(item.price,2400);assert.equal(item.bonus,10);
@@ -484,7 +484,7 @@ test('gold champion uses five independent original poses and preserves its rarit
   assert.ok([...a.grip,...a.tip].every(v=>v>0&&v<1));
   const source=readFileSync(new URL('../assets/approved/outfits/gold/'+pose+'-nobat.webp',import.meta.url));
   assert.equal(source.toString('ascii',8,12),'WEBP');
-  for(const noBat of [false,true]){const uri=bakedAssetUrl('outfit','gold',pose,noBat);assert.match(uri,/v=0\.77\.200$/);hashes.add(assertWebP(uri));assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('outfit','red',pose,noBat)));}
+  for(const noBat of [false,true]){const uri=bakedAssetUrl('outfit','gold',pose,noBat);assert.match(uri,/v=0\.77\.211$/);hashes.add(assertWebP(uri));assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('outfit','red',pose,noBat)));}
   for(const bat of BAT_CATALOG){const p=weaponPlacement(pose,0,0,560,480,'gold',bat.id);assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}
  }
  assert.equal(hashes.size,10);
@@ -594,4 +594,16 @@ test('classic and vintage finish use a new rear-facing source with leftward bat 
   const source=readFileSync(new URL('../assets/approved/outfits/'+id+'/follow-nobat.webp',import.meta.url));
   assert.equal(createHash('sha1').update('blob '+source.length+'\0').update(source).digest('hex'),expected);
  }
+});
+
+
+test('gold champion rear finish matches the grounded classic anchors and replaces the old frame',()=>{
+ const a=OUTFIT_WEAPON_POSES.gold.follow;
+ assert.deepEqual(a,OUTFIT_WEAPON_POSES.red.follow);
+ assert.ok(a.grip[0]>a.tip[0]&&a.grip[1]>a.tip[1]);
+ assert.equal(a.footY,.95);
+ const old=readFileSync(new URL('../assets/approved/outfits/gold/follow-nobat.webp',import.meta.url));
+ const baked=readFileSync(abs(bakedAssetUrl('outfit','gold','follow',true)));
+ assert.notDeepEqual(baked,old);
+ assert.notEqual(assertWebP(bakedAssetUrl('outfit','gold','follow',true)),assertWebP(bakedAssetUrl('outfit','red','follow',true)));
 });

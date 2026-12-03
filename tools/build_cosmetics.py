@@ -760,6 +760,53 @@ def modern_classic_purple(image):
                 px[x,y]=tuple(round(v+(n-v)*mask) for v,n in zip((r,g,b),target))+(a,)
     return out
 
+
+def champion_rear_finish(red, reference):
+    """Build the champion's grounded rear finish from the approved new body.
+    Preserve the original silhouette and skin; use the champion's gold/black
+    materials and transplant the original back insignia, only at bake time."""
+    if red.size != (560,480) or reference.size != red.size:
+        raise ValueError("Unexpected champion finish source size")
+    out=red.convert("RGBA")
+    px=out.load()
+    clamp=lambda v:max(0.,min(1.,v))
+    for y in range(out.height):
+        for x in range(out.width):
+            r,g,b,a=px[x,y]
+            if not a:continue
+            chroma=r-max(g,b)
+            redmask=clamp((chroma-16)/20)*clamp((r/(g+1)-1.30)/.35)*clamp((b+18-g)/13)
+            lum=.32*r+.50*g+.18*b
+            cream=clamp((g-75)/45)*clamp((b+26-g)/19)*clamp((g*1.35-r+12)/35)
+            color=(r,g,b)
+            if y<181 and x>210:
+                goldmask=max(redmask,cream)
+                target=champion_gold(.12+.76*clamp((max(r,g,b)-45)/210))
+                color=mix(color,target,goldmask)
+            elif 190<=y<294:
+                sleeve=clamp((251-x)/14) if y<253 else 0
+                goldmask=max(cream,redmask*sleeve,redmask if y>=275 else 0)
+                color=mix(color,champion_gold(.18+.66*clamp(lum/180)),goldmask)
+                blackmask=redmask*(1-sleeve) if y<275 else 0
+                color=mix(color,(round(17+lum*.19),round(17+lum*.18),round(19+lum*.18)),blackmask)
+            elif 294<=y<370:
+                color=mix(color,(round(12+lum*.20),round(12+lum*.19),round(14+lum*.19)),cream)
+                color=mix(color,champion_gold(.20+.65*clamp(lum/180)),redmask)
+            elif y>=370:
+                color=mix(color,champion_gold(.18+.66*clamp(lum/180)),max(redmask,cream))
+            px[x,y]=(*color,a)
+    emblem=reference.crop((270,205,320,251)).convert("RGBA")
+    ep=emblem.load()
+    for y in range(emblem.height):
+        for x in range(emblem.width):
+            r,g,b,a=ep[x,y]
+            mask=clamp((r-b-35)/36)*clamp((g-b-18)/28)*clamp((r-g+8)/20)
+            ep[x,y]=(r,g,b,round(a*mask))
+    emblem=emblem.resize((44,40),Image.Resampling.LANCZOS)
+    out.alpha_composite(emblem,(253,211))
+    out.putalpha(red.getchannel("A"))
+    return out
+
 def main():
     from normalize_merengue import normalize_merengue
     normalize_merengue(ROOT)
@@ -789,6 +836,9 @@ def main():
                     anchors=json.loads((approved/"anchors.json").read_text(encoding="utf-8"))
                     source=approved/(pose+"-nobat.webp")
                     baked=opaque_core(Image.open(source).convert("RGBA"))
+                    if item["id"]=="gold" and pose=="follow":
+                        new_body=Image.open(ROOT/"assets"/"approved"/"outfits"/"red"/"follow-nobat.webp").convert("RGBA")
+                        baked=opaque_core(champion_rear_finish(new_body,baked))
                     if item["id"]=="blue":baked=modern_classic_blue(baked)
                     if item["id"]=="green":baked=modern_classic_green(baked)
                     if item["id"]=="purple":baked=modern_classic_purple(baked)
