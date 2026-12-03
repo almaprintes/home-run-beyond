@@ -515,7 +515,7 @@ test('classic red uses five modern approved poses with grounded soles and indepe
   const a=anchors[pose];assert.equal(a.footY,.95);
   assert.ok([...a.grip,...a.tip].every(v=>v>0&&v<1));
   assert.equal(batterOriginY(700,480,a)+456,700);
-  for(const noBat of [false,true]){const uri=bakedAssetUrl('outfit','red',pose,noBat);assert.match(uri,/v=0\.77\.205$/);hashes.add(assertWebP(uri));}
+  for(const noBat of [false,true]){const uri=bakedAssetUrl('outfit','red',pose,noBat);assert.match(uri,/v=0\.77\.210$/);hashes.add(assertWebP(uri));}
   for(const bat of BAT_CATALOG){const p=weaponPlacement(pose,0,0,560,480,'red',bat.id);assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}
  }
  assert.equal(hashes.size,10);
@@ -527,7 +527,7 @@ test('classic blue shares the modern red anatomy but has its own uniform and cac
  const hashes=new Set();
  for(const pose of OUTFIT_POSES){
   for(const noBat of [false,true]){
-   const uri=bakedAssetUrl('outfit','blue',pose,noBat);assert.match(uri,/v=0\.77\.206$/);
+   const uri=bakedAssetUrl('outfit','blue',pose,noBat);assert.match(uri,/v=0\.77\.210$/);
    const hash=assertWebP(uri);hashes.add(hash);
    assert.notEqual(hash,assertWebP(bakedAssetUrl('outfit','red',pose,noBat)));
   }
@@ -542,7 +542,7 @@ test('classic green shares the modern anatomy, keeps its price and has distinct 
  const hashes=new Set();
  for(const pose of OUTFIT_POSES){
   for(const noBat of [false,true]){
-   const uri=bakedAssetUrl('outfit','green',pose,noBat);assert.match(uri,/v=0\.77\.207$/);
+   const uri=bakedAssetUrl('outfit','green',pose,noBat);assert.match(uri,/v=0\.77\.210$/);
    const hash=assertWebP(uri);hashes.add(hash);
    for(const id of ['red','blue'])assert.notEqual(hash,assertWebP(bakedAssetUrl('outfit',id,pose,noBat)));
   }
@@ -557,7 +557,7 @@ test('classic purple shares the modern anatomy, keeps its price and has distinct
  const hashes=new Set();
  for(const pose of OUTFIT_POSES){
   for(const noBat of [false,true]){
-   const uri=bakedAssetUrl('outfit','purple',pose,noBat);assert.match(uri,/v=0\.77\.208$/);
+   const uri=bakedAssetUrl('outfit','purple',pose,noBat);assert.match(uri,/v=0\.77\.210$/);
    const hash=assertWebP(uri);hashes.add(hash);
    for(const id of ['red','blue','green'])assert.notEqual(hash,assertWebP(bakedAssetUrl('outfit',id,pose,noBat)));
   }
@@ -579,4 +579,19 @@ test('retro baseball has five independent modern approved poses and interchangea
   for(const bat of BAT_CATALOG){const p=weaponPlacement(pose,0,0,560,480,'retro',bat.id);assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}
  }
  assert.equal(hashes.size,10);
+});
+
+test('classic and vintage finish use a new rear-facing source with leftward bat and grounded feet',()=>{
+ const ids=['red','blue','green','purple','retro'];
+ for(const id of ids){
+  const a=OUTFIT_WEAPON_POSES[id].follow;
+  assert.ok(a.grip[0]>a.tip[0]);assert.ok(a.grip[1]>a.tip[1]);
+  assert.equal(a.footY,.95);
+  assert.ok(a.grip[0]<.35&&a.grip[1]>.37);
+  for(const pose of OUTFIT_POSES)assert.match(bakedAssetUrl('outfit',id,pose),/v=0\.77\.210$/);
+ }
+ for(const [id,expected] of [['red','63fd138ee12f7b13aded2513f8abb7198a2bfb7a'],['retro','1e836e874c5cf04ad5e9d74fd499e9fc6e3a7cac']]){
+  const source=readFileSync(new URL('../assets/approved/outfits/'+id+'/follow-nobat.webp',import.meta.url));
+  assert.equal(createHash('sha1').update('blob '+source.length+'\0').update(source).digest('hex'),expected);
+ }
 });
