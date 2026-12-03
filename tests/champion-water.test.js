@@ -83,3 +83,19 @@ test('steep, slow and already-skipped contacts cannot trigger a new skip',()=>{
   assert.equal(g.ball.bounces,0);
  }
 });
+
+test('golf ball sinks immediately even at a glancing impact, with no skip or pause',()=>{
+ for(const [vy,vz] of [[-12,18],[-2.5,36],[-.8,8]])for(const dt of [1/60,1/120,1/240]){
+  const g=flight('golf'),b=g.ball;Object.assign(b,{y:1.46,vy,vz});
+  g.enterDeepWater(groundAt(b.x,b.z),dt,Math.hypot(vy,vz));
+  assert.equal(b.waterState.mode,'sink');assert.equal(b.waterState.fastSink,true);
+  assert.equal(b.waterState.sinkDuration,.25);assert.equal(b.bounces,0);assert.ok(!b.waterSkipped);
+  assert.ok(g.impactFX.particles.some(p=>p.kind==='splash'));
+  const entry=b.y;g.advanceWaterBall(dt);assert.ok(b.y<entry);
+  for(let i=0;i<Math.ceil(.30/dt)&&g.state==='flight';i++){
+   const prev=b.y;g.advanceWaterBall(dt);assert.ok(b.y<=prev);
+  }
+  assert.equal(g.state,'rest');assert.equal(b.waterState.submerged,true);
+  assert.equal(b.vx,0);assert.equal(b.vz,0);
+ }
+});
