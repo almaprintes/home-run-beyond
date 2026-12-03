@@ -469,3 +469,19 @@ test('astral wand uses original approved artwork and retains its catalogue bonus
  assert.equal(original.toString('ascii',8,12),'WEBP');assert.deepEqual(baked,original);
  assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('bat','classic')));
 });
+
+test('gold champion uses five independent original poses and preserves its rarity bonus',()=>{
+ const anchors=JSON.parse(readFileSync(new URL('../assets/approved/outfits/gold/anchors.json',import.meta.url),'utf8'));
+ assert.deepEqual(OUTFIT_WEAPON_POSES.gold,anchors);
+ const item=OUTFIT_CATALOG.find(x=>x.id==='gold');assert.equal(item.price,2400);assert.equal(item.bonus,10);
+ const hashes=new Set();
+ for(const pose of OUTFIT_POSES){
+  const a=anchors[pose];assert.equal(a.footY,.95);
+  assert.ok([...a.grip,...a.tip].every(v=>v>0&&v<1));
+  const source=readFileSync(new URL('../assets/approved/outfits/gold/'+pose+'-nobat.webp',import.meta.url));
+  assert.equal(source.toString('ascii',8,12),'WEBP');
+  for(const noBat of [false,true]){const uri=bakedAssetUrl('outfit','gold',pose,noBat);assert.match(uri,/v=0\.77\.200$/);hashes.add(assertWebP(uri));assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('outfit','red',pose,noBat)));}
+  for(const bat of BAT_CATALOG){const p=weaponPlacement(pose,0,0,560,480,'gold',bat.id);assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}
+ }
+ assert.equal(hashes.size,10);
+});
