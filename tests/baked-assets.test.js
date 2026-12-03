@@ -449,3 +449,13 @@ test('red boxer has five independent original transparent poses, compatible with
  }
  assert.equal(hashes.size,10);
 });
+
+test('caveman bone uses original approved artwork, keeping its price and launch bonus',()=>{
+ const item=BAT_CATALOG.find(x=>x.id==='hueso');
+ assert.equal(item.price,8200);assert.equal(item.bonus,7);
+ const uri=bakedAssetUrl('bat','hueso');assert.match(uri,/v=0\.77\.198$/);
+ const original=readFileSync(new URL('../assets/approved/bats/hueso.webp',import.meta.url));
+ const baked=readFileSync(abs(uri));
+ assert.equal(original.toString('ascii',8,12),'WEBP');assert.deepEqual(baked,original);
+ assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('bat','classic')));
+});
