@@ -16,7 +16,8 @@ function parse(rows,category){
   const rarity=p>=12000?'LEYENDA':p>=4200?'ÉPICO':p>=1500?'RARO':p>=500?'POCO COMÚN':'COMÚN';
   const urban=category==='ball'&&id==='tuerca';
   const bonus=urban?8:RARITY_BONUSES[rarity][category];
-  const label=urban?'monedas por impactos urbanos':category==='bat'?'velocidad de salida':category==='outfit'?'amplitud del punto dulce':'monedas por batazo';
+  const astronautPower=category==='outfit'&&id==='astronauta';
+  const label=urban?'monedas por impactos urbanos':astronautPower?'fuerza de bateo (velocidad de salida)':category==='bat'?'velocidad de salida':category==='outfit'?'amplitud del punto dulce':'monedas por batazo';
   return Object.freeze({id,name,price:p,design,color,accent,emoji,rarity,bonus,
    description:bonus?'+'+bonus+'% '+label:'Sin bonificación · equipamiento básico'});
  });
@@ -146,7 +147,9 @@ export function cosmeticItem(category,id){
 export function equipmentBonuses(save){
  const active=(category,owned,id)=>Array.isArray(owned)&&owned.includes(id)?(cosmeticItem(category,id)?.bonus||0)/100:0;
  const pack=activeEquipmentPack(save);
- const bonuses={power:active('bat',save?.owned,save?.equipped),precision:active('outfit',save?.ownedOutfits,save?.equippedOutfit),coins:save?.equippedBall==='tuerca'?0:active('ball',save?.ownedBalls,save?.equippedBall)};
+ const outfitBonus=active('outfit',save?.ownedOutfits,save?.equippedOutfit),astronaut=save?.equippedOutfit==='astronauta';
+ const bonuses={power:active('bat',save?.owned,save?.equipped),precision:astronaut?0:outfitBonus,coins:save?.equippedBall==='tuerca'?0:active('ball',save?.ownedBalls,save?.equippedBall)};
+ if(astronaut&&outfitBonus>0)bonuses.outfitPower=outfitBonus;
  if(pack?.scope==='precision')bonuses.precision+=pack.bonus;
  if(pack?.scope==='power')bonuses.packPower=pack.bonus;
  return bonuses;

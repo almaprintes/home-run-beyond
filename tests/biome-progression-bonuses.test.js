@@ -83,3 +83,24 @@ test('fontanero is discovered in city, has outfit precision, and can wield the w
  assert.equal(discoveryRegion('outfit','fontanero').id,'city');s.best=1499;s.discoveryFlags=['district'];unlockEligible(s);assert.equal(isDiscovered(s,'outfit','fontanero'),true);
  s.ownedOutfits.push('fontanero');s.equippedOutfit='fontanero';s.owned.push('llave');s.equipped='llave';assert.deepEqual(equipmentBonuses(s),{power:.07,precision:.15,coins:0});
 });
+
+test('orbital astronaut trades sweet spot bonus for 25 percent launch power, only when owned and equipped',()=>{
+ const s=initialSave(),item=OUTFIT_CATALOG.find(x=>x.id==='astronauta');
+ assert.equal(item.price,13000);assert.equal(item.bonus,25);assert.equal(item.description,'+25% fuerza de bateo (velocidad de salida)');
+ const baseline=equipmentBonuses(s);s.ownedOutfits.push('astronauta');
+ assert.deepEqual(equipmentBonuses(s),baseline);
+ s.equippedOutfit='astronauta';const bonus=equipmentBonuses(s);
+ assert.deepEqual(bonus,{power:0,precision:0,coins:0,outfitPower:.25});
+ for(const power of [1,60,100])for(const control of ['classic','momentum']){
+  const levels={...s.levels,power};
+  const a=calculateShot(levels,0,baseline,control),b=calculateShot(levels,0,bonus,control);
+  assert.ok(Math.abs(b.initialSpeed/a.initialSpeed-1.25)<1e-10);
+  assert.equal(a.quality,b.quality);
+  assert.ok(Math.abs(Math.hypot(b.vx,b.vy,b.vz)/Math.hypot(a.vx,a.vy,a.vz)-1.25)<1e-10);
+ }
+ s.owned.push('nova');s.equipped='nova';const stacked=equipmentBonuses(s);
+ assert.equal(stacked.power,.04);assert.equal(stacked.outfitPower,.25);
+ assert.ok(Math.abs(calculateShot(s.levels,0,stacked).initialSpeed/calculateShot(s.levels,0,baseline).initialSpeed-1.25*1.04)<1e-10);
+ s.ownedOutfits=['red'];assert.equal(equipmentBonuses(s).outfitPower,undefined);
+ assert.equal(equipmentBonuses(s).precision,0);
+});

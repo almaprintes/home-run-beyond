@@ -1,6 +1,6 @@
 import {TUNNEL_REWARD,sanitizeTunnels} from './tunnel-challenge.js?v=0.77.102';
-import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.196';
-import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.196';
+import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.197';
+import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.197';
 export const SAVE_KEY='hrb-v1-progress';
 export const MAX_LEVEL=10000;
 export const MULTIPLIER_MAX_LEVEL=51;
@@ -135,7 +135,7 @@ export function calculateShot(levels,timingMs,bonuses={},control='momentum'){
  const ms=Number.isFinite(timingMs)?timingMs:999;
  const precision=Math.max(0,Math.min(.25,bonuses.precision||0));
  const swingLevel=levels.swing||1,perfect=swingPerfectHalfMs(swingLevel,control,levels.power);
- const quality=timingQuality(ms,{precision,swingLevel,control,power:levels.power}),factor=qualityFactor[quality],base=speedForSkills(levels)*(1+Math.max(0,Math.min(.10,bonuses.power||0)))*(1+clamp(Number(bonuses.packPower)||0,0,.05));
+ const quality=timingQuality(ms,{precision,swingLevel,control,power:levels.power}),factor=qualityFactor[quality],base=speedForSkills(levels)*(1+Math.max(0,Math.min(.10,bonuses.power||0)))*(1+clamp(Number(bonuses.outfitPower)||0,0,.25))*(1+clamp(Number(bonuses.packPower)||0,0,.05));
  const bounds={perfect:[0,perfect],excellent:[perfect,TIMING_LIMITS.excellent],good:[TIMING_LIMITS.excellent,TIMING_LIMITS.good],weak:[TIMING_LIMITS.good,TIMING_LIMITS.weak],miss:[TIMING_LIMITS.weak,999]};
  const [lo,hi]=bounds[quality],error=clamp((Math.abs(ms)/(1+precision)-lo)/(hi-lo),0,1);
  const speed=base*factor*(1-.02*error*error);
