@@ -505,3 +505,19 @@ test('volcanic bat uses original approved lava artwork and preserves catalogue s
  const baked=readFileSync(abs(uri));assert.equal(original.toString('ascii',8,12),'WEBP');assert.deepEqual(baked,original);
  assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('bat','classic')));
 });
+
+test('classic red uses five modern approved poses with grounded soles and independent bat anchors',()=>{
+ const anchors=JSON.parse(readFileSync(new URL('../assets/approved/outfits/red/anchors.json',import.meta.url),'utf8'));
+ assert.deepEqual(OUTFIT_WEAPON_POSES.red,anchors);
+ assert.equal(OUTFIT_CATALOG.find(x=>x.id==='red').price,0);
+ const hashes=new Set();
+ for(const pose of OUTFIT_POSES){
+  const a=anchors[pose];assert.equal(a.footY,.95);
+  assert.ok([...a.grip,...a.tip].every(v=>v>0&&v<1));
+  assert.equal(batterOriginY(700,480,a)+456,700);
+  for(const noBat of [false,true]){const uri=bakedAssetUrl('outfit','red',pose,noBat);assert.match(uri,/v=0\.77\.205$/);hashes.add(assertWebP(uri));}
+  for(const bat of BAT_CATALOG){const p=weaponPlacement(pose,0,0,560,480,'red',bat.id);assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}
+ }
+ assert.equal(hashes.size,10);
+ for(const id of ['blue','green','purple','retro'])assert.match(bakedAssetUrl('outfit',id),/v=0\.77\.0$/);
+});
