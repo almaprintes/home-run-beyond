@@ -1,13 +1,13 @@
-import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.176';
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.176';
+import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.177';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.177';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.176';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.176';
-import {lerp} from './engine.js?v=0.77.176';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.177';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.177';
+import {lerp} from './engine.js?v=0.77.177';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.176';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.177';
 // Mundo entero dibujado con primitivas low-poly, sin ningún asset externo.
 const PI=Math.PI,SHOULDER_CLEARANCE=8;
 export const rand=(a,b=0)=>{let n=Math.sin(a*127.1+b*311.7+26.63)*43758.5453;return n-Math.floor(n)};
@@ -40,7 +40,7 @@ export function drawLandscapeTree(r,x,z,h=7,seed=1,detail=false){
 }
 function tree(r,x,z,h=7,seed=1){drawLandscapeTree(r,x,z,h,seed,false);}
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.176';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.177';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -665,12 +665,51 @@ export function urbanFacadeMaterial(b){
  const chance={house:.38,residential:.52,office:.12,tower:.16,commercial:.24,warehouse:.68,terraced:.60,courtyard:.38}[b.family]??.40;
  return rand(b.i*17,b.j*13)<chance?'brick':'plaster';
 }
+// The neighborhood keeps its exact physical layout and glazing apertures.
+export function neighborhoodStyle(b){
+ if(!b||b.z<150||b.z>=500)return null;
+ const n=b.i*89+b.j*791;
+ const walls=['#f5e6ca','#e9d8b8','#f4e8d8','#e7c7aa','#f1dcb7','#d6e5df'];
+ const roofs=['#c53c32','#3179b9','#d8902b','#a84b37','#267d91'];
+ const trim=['#fff2dc','#fff5e4','#f4ecda'];
+ return {wall:choose(n+48,walls),roof:b.roofMaterial==='rubber'?'#41515a':choose(n+81,roofs),trim:choose(n+62,trim)};
+}
+export function neighborhoodGroundColor(color,material,z){
+ if(z<150||z>=500)return color;
+ const blend=Math.min(1,(500-z)/45);
+ const target=material==='grass'? '#82b447':material==='paving'?'#c5c1b1':material==='dirt'?'#c4a06b':color;
+ return mixColors(color,target,blend*.80);
+}
+// Window accents are paint-thin and wholly outside the physical opening.
+// They do not cover the glass or create false obstacles.
+export function drawNeighborhoodFrame(r,w,style){
+ const along=w.axis==='z'?0:2,normal=w.axis==='z'?2:0;
+ const lo=w.min[along],hi=w.max[along],bottom=w.min[1],top=w.max[1];
+ const plane=(w.min[normal]+w.max[normal])/2+w.side*.245;
+ const ry=w.axis==='z'?0:-Math.PI/2;
+ const pos=(u,y)=>w.axis==='z'?[u,y,plane]:[plane,y,u];
+ const width=hi-lo,height=top-bottom,t=.24;
+ r.setMaterial?.('plain');
+ for(const y of [bottom-t/2,top+t/2])r.box(...pos((lo+hi)/2,y),width+2*t,t,.11,style.trim,ry);
+ for(const u of [lo-t/2,hi+t/2])r.box(...pos(u,(bottom+top)/2),t,height,.11,style.trim,ry);
+}
+function drawNeighborhoodRoof(r,p,style,detail){
+ // Paint and panel highlights sit on existing roof slab; no new roof volume.
+ if(p.kind!=='roof'||!detail)return;
+ const [a,c,d]=p.min,[e,g,h]=p.max,w=e-a,depth=h-d;
+ if(w<4||depth<4)return;
+ r.setMaterial?.('plain');
+ const dark=mixColors(style.roof,'#263d46',.25),light=mixColors(style.roof,'#ffffff',.24);
+ r.field((a+e)/2,g+.018,(d+h)/2,w*.90,depth*.90,dark,0,'plain');
+ r.field((a+e)/2,g+.035,(d+h)/2,w*.84,depth*.84,style.roof,0,'plain');
+ for(let k=1;k<=3;k++)r.field(a+w*k/4,g+.05,(d+h)/2,.16,depth*.82,light,0,'plain');
+}
 function city(r,x,z,idx,row,lod,ghost=false,brokenWindows=null,focusBall=null,cam=null){
  const b=buildingAt(idx,row);if(!b)return;
  if(ghost)r.setLayer?.('ghost');
  const core=buildingCore(b);x=core.x;z=core.z;
- const paint=b.color;const y=b.h*.5;const col=paint;
- r.setMaterial?.(urbanFacadeMaterial(b));
+ const style=neighborhoodStyle(b),paint=style?.wall||b.color;const y=b.h*.5;const col=paint;
+ r.setMaterial?.(style?'plain':urbanFacadeMaterial(b));
  const f=buildingFacade(b),nearBall=focusBall&&Math.hypot(focusBall.x-x,focusBall.z-z)<75;
  const damaged=f.windows.some(w=>brokenWindows?.has(w.id));
  const nearCamera=cam&&Math.hypot(cam[0]-x,Math.max(0,cam[1]-b.h),cam[2]-z)<=GLASS_INTERIOR_DISTANCE;
@@ -678,7 +717,21 @@ function city(r,x,z,idx,row,lod,ghost=false,brokenWindows=null,focusBall=null,ca
  const drawPart=(p,color)=>{const [a,c,d]=p.min,[e,g,h]=p.max;r.box((a+e)/2,(c+g)/2,(d+h)/2,e-a,g-c,h-d,color)};
  if(detailed){for(const p of f.walls)drawPart(p,col);r.setMaterial?.('concrete');for(const p of f.floors)drawPart(p,'#8d8c81')}
  else r.box(x,y,z,core.w,b.h,core.d,col);
- for(const p of f.roof){r.setMaterial?.(p.kind==='roof'?(p.material==='rubber'?'rubber':'roof'):p.kind==='wall'?'plaster':'plain');drawPart(p,p.color||b.roof);}
+ for(const p of f.roof){
+  r.setMaterial?.(p.kind==='roof'?(p.material==='rubber'?'rubber':style?'plain':'roof'):p.kind==='wall'?(style?'plain':'plaster'):'plain');
+  drawPart(p,style?(p.kind==='roof'?style.roof:p.kind==='wall'?style.wall:p.color||b.roof):p.color||b.roof);
+  if(style&&p.material!=='rubber')drawNeighborhoodRoof(r,p,style,lod===1);
+ }
+ if(style&&lod===1){
+  // Decorative base and pale window surrounds stay outside openings.
+  r.setMaterial?.('plain');
+  const base=mixColors(style.wall,'#63746a',.26);
+  for(const side of [-1,1]){
+   r.box(x,.37,z+side*(core.d/2+.025),core.w,.60,.05,base);
+   r.box(x+side*(core.w/2+.025),.37,z,.05,.60,core.d,base);
+  }
+  for(const w of f.windows)drawNeighborhoodFrame(r,w,style);
+ }
  r.setMaterial?.('glass');
  if(detailed&&!ghost)r.setLayer?.('glass');
  for(const w of f.windows){
@@ -693,8 +746,10 @@ function city(r,x,z,idx,row,lod,ghost=false,brokenWindows=null,focusBall=null,ca
  r.setLayer?.('opaque');
 }
 function road(r,x,z,w,d){
- r.setMaterial?.('asphalt');r.box(x,.035,z,w,.09,d,'#364f5c');
+ r.setMaterial?.('asphalt');r.box(x,.035,z,w,.09,d,z>=150&&z<500?'#46515b':'#364f5c');
  r.setMaterial?.('plain');r.box(x,.19,z-d*.47,w,.035,.16,'#dfe4dc');r.box(x,.19,z+d*.47,w,.035,.16,'#dfe4dc');
+ // Painted curb strip stays on the asphalt footprint, not a new collider.
+ if(z>=150&&z<500)for(const side of [-1,1])r.field(x,.087,z+side*d*.485,w,d*.025,'#e8e1cf',0,'plain');
 }
 // El suelo se extiende más allá del horizonte visible. Los edificios y vehículos
 // siguen usando un radio corto para mantener los FPS de la PWA en iPhone.
@@ -1269,7 +1324,9 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
  const drawTree=(x,z,h,seed)=>{
   if(balloonSites.some(p=>Math.hypot(x-p.x,z-p.z)<BALLOON_RADIUS+6)||!ruralClearForTree(x,z)||valleyCreekAt(x,z))return;
   if(focusBall&&treeObscuresBall(cam,focusBall,x,z,h))r.setLayer?.('ghost');
-  drawLandscapeTree(r,x,z,h,seed,Math.hypot(x-viewX,z-viewZ)<190&&viewY<130);r.setLayer?.('opaque');
+  const detail=Math.hypot(x-viewX,z-viewZ)<190&&viewY<130;
+  if(z>=150&&z<500)stadiumMiniTree(r,x,z,h,seed,detail);else drawLandscapeTree(r,x,z,h,seed,detail);
+  r.setLayer?.('opaque');
  };
  const coverage=terrainCoverage(viewZ,viewY);
  if(viewZ+coverage.ahead>=RURAL_START&&viewZ-coverage.behind<=RURAL_END){
@@ -1298,7 +1355,7 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
      const zz=chunk*200+band*50+25;
      const urbanBand=chunk*4+band;
      if(urbanBand>=URBAN_FIRST&&urbanBand<=URBAN_LAST&&(Math.abs(zz-viewZ)<=coverage.detail+25||(focusBall&&Math.abs(zz-focusBall.z)<=coverage.detail+25))){
-      for(const p of urbanGroundTiles(urbanBand))r.field(p.x,-.18,p.z,p.w,p.d,p.color,0,p.material);
+      for(const p of urbanGroundTiles(urbanBand))r.field(p.x,-.18,p.z,p.w,p.d,neighborhoodGroundColor(p.color,p.material,p.z),0,p.material);
       }else{
       const bandRect={x0:WORLD_CENTER_X-WORLD_HALF_WIDTH,x1:WORLD_CENTER_X+WORLD_HALF_WIDTH,z0:zz-25.15,z1:zz+25.15};
       let pieces=[bandRect];
@@ -1306,7 +1363,7 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
       // The mesh owns this entire stretch. Flat bands cannot overlap it.
       pieces=pieces.flatMap(p=>subtractRect(p,{...bandRect,z0:RURAL_START,z1:RURAL_END}));
       for(const p of pieces){const mz=(p.z0+p.z1)/2;
-       r.field(WORLD_CENTER_X,baseHeight(WORLD_CENTER_X,mz)-.18,mz,2*worldHalfWidthAt(p.z1),p.z1-p.z0,mz<150?stadiumGroundColor(mz):terrainBaseColor(mz),0,groundVisualMaterial(mz));
+       r.field(WORLD_CENTER_X,baseHeight(WORLD_CENTER_X,mz)-.18,mz,2*worldHalfWidthAt(p.z1),p.z1-p.z0,mz<150?stadiumGroundColor(mz):neighborhoodGroundColor(terrainBaseColor(mz),groundVisualMaterial(mz),mz),0,groundVisualMaterial(mz));
       }
      }
     }
