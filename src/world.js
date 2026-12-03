@@ -1,13 +1,13 @@
-import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.212';
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralLaneBounds,ruralLaneSurface,RURAL_TAPER_START,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.212';
+import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.213';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralLaneBounds,ruralLaneSurface,RURAL_TAPER_START,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,PINE_GROUND_END,PINE_GROUND_START,PINE_GROUND_BANDS,pineGroundHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.213';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.212';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.212';
-import {lerp} from './engine.js?v=0.77.212';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.213';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.213';
+import {lerp} from './engine.js?v=0.77.213';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.212';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.213';
 // Mundo entero dibujado con primitivas low-poly, sin ningún asset externo.
 const PI=Math.PI,SHOULDER_CLEARANCE=8;
 export const rand=(a,b=0)=>{let n=Math.sin(a*127.1+b*311.7+26.63)*43758.5453;return n-Math.floor(n)};
@@ -63,7 +63,7 @@ export function drawLandscapeTree(r,x,z,h=7,seed=1,detail=false){
 }
 function tree(r,x,z,h=7,seed=1){drawLandscapeTree(r,x,z,h,seed,false);}
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.212';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.213';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -71,7 +71,7 @@ function worldHeight(x,z){
  if(z>=RURAL_START&&z<=RURAL_END)return ruralHeight(x,z);
  if(z<1850||ROAD_CENTERS.some(c=>Math.abs(z-c)<=16))return riverValleyHeight(x,z);
  if(z>=HIGHLAND_START&&z<=HIGHLAND_END)return highlandHeight(x,z);
- return Math.max(0,(Math.sin(x*.009+z*.004)+Math.sin(x*.004-z*.007))*.8)*Math.min(1,Math.max(0,(z-HIGHLAND_END)/100));
+ return pineGroundHeight(x,z);
 }
 // Former wet areas are reserved only to preserve the established farm layout.
 const FORMER_WET_SITES=[
@@ -1424,6 +1424,10 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
   for(const band of HIGHLAND_BANDS)if(band.z1>=viewZ-coverage.behind&&band.z0<=viewZ+coverage.ahead)r.add(band.name,0,0,0,1,1,1,terrainBaseColor((band.z0+band.z1)/2),0,0,0,'grass');
   if(viewZ+coverage.ahead>=CREEK_START&&viewZ-coverage.behind<=CREEK_END)r.add('valleyCreek',0,0,0,1,1,1,'#5897ae',0,0,0,'water');
  }
+ if(viewZ+coverage.ahead>=PINE_GROUND_START&&viewZ-coverage.behind<=PINE_GROUND_END){
+  for(const band of PINE_GROUND_BANDS)if(band.z1>=viewZ-coverage.behind&&band.z0<=viewZ+coverage.ahead)
+   r.add(band.name,0,0,0,1,1,1,terrainBaseColor((band.z0+band.z1)/2),0,0,0,'grass');
+ }
  // The underlying flat terrain stays below the new mesh; never raise a
  // whole 600 m band into the river just because its centre is on a hill.
  const baseHeight=(x,z)=>z>VALLEY_START&&z<VALLEY_END||z>=HIGHLAND_START&&z<=HIGHLAND_END?0:worldHeight(x,z);
@@ -1442,11 +1446,11 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
      if(urbanBand>=URBAN_FIRST&&urbanBand<=URBAN_LAST&&(Math.abs(zz-viewZ)<=coverage.detail+25||(focusBall&&Math.abs(zz-focusBall.z)<=coverage.detail+25))){
       for(const p of urbanGroundTiles(urbanBand))r.field(p.x,-.18,p.z,p.w,p.d,miniatureUrbanGround(neighborhoodGroundColor(p.color,p.material,p.z),p.material,p.z),0,p.material);
       }else{
-      const bandRect={x0:WORLD_CENTER_X-WORLD_HALF_WIDTH,x1:WORLD_CENTER_X+WORLD_HALF_WIDTH,z0:zz-25.15,z1:zz+25.15};
+      const bandRect={x0:WORLD_CENTER_X-WORLD_HALF_WIDTH,x1:WORLD_CENTER_X+WORLD_HALF_WIDTH,z0:zz-25,z1:zz+25};
       let pieces=[bandRect];
       for(const c of ROAD_CENTERS)pieces=pieces.flatMap(p=>subtractRect(p,{...bandRect,z0:c-14,z1:c+14}));
       // The mesh owns this entire stretch. Flat bands cannot overlap it.
-      pieces=pieces.flatMap(p=>subtractRect(p,{...bandRect,z0:RURAL_START,z1:RURAL_END}));
+      pieces=pieces.flatMap(p=>subtractRect(p,{...bandRect,z0:RURAL_START,z1:PINE_GROUND_END}));
       for(const p of pieces){const mz=(p.z0+p.z1)/2;
        r.field(WORLD_CENTER_X,baseHeight(WORLD_CENTER_X,mz)-.18,mz,2*worldHalfWidthAt(p.z1),p.z1-p.z0,mz<150?stadiumGroundColor(mz):miniatureUrbanGround(neighborhoodGroundColor(terrainBaseColor(mz),groundVisualMaterial(mz),mz),groundVisualMaterial(mz),mz),0,groundVisualMaterial(mz));
       }
@@ -1461,7 +1465,7 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
       pieces=pieces.flatMap(q=>subtractRect(q,{...rect,z0:VALLEY_START,z1:VALLEY_END}));
       // Rectangular decorative fields cannot protrude through the curved asphalt.
       pieces=pieces.filter(q=>!ruralRoadOverlaps(q.x0,q.x1,q.z0,q.z1,SHOULDER_CLEARANCE));
-      pieces=pieces.flatMap(q=>subtractRect(q,{...rect,z0:RURAL_START,z1:HIGHLAND_END}));
+      pieces=pieces.flatMap(q=>subtractRect(q,{...rect,z0:RURAL_START,z1:PINE_GROUND_END}));
       for(const q of pieces){const mz=(q.z0+q.z1)/2;r.field((q.x0+q.x1)/2,worldHeight(WORLD_CENTER_X,mz)+p.offset,mz,q.x1-q.x0,q.z1-q.z0,p.color,0,p.material);}
      }
      else if(chunk===0)for(const p of terrainParcels(chunk)){

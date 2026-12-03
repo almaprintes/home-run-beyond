@@ -1,8 +1,8 @@
-import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS} from './rural-roads.js?v=0.77.212';
-import {riverValleyMeshes} from './river-valley.js?v=0.77.212';
+import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS,pineGroundMeshes} from './rural-roads.js?v=0.77.213';
+import {riverValleyMeshes} from './river-valley.js?v=0.77.213';
 import {championFigureMesh} from './champion-figure.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.212';
+import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.213';
 import {pitcherPose} from './pitcher.js?v=0.77.88';
 // Motor 3D propio WebGL2: sin modelos, texturas, fuentes externas ni dependencias.
 const VERT=`#version 300 es
@@ -326,7 +326,7 @@ export function sortGlassInstances(data,view){
 }
 export class Renderer{
  constructor(canvas){this.canvas=canvas;let gl=canvas.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance',depth:true,stencil:false,desynchronized:true});if(!gl)throw Error('Este dispositivo no admite WebGL2');this.gl=gl;this.program=makeProgram(gl);this.uniforms={};for(let n of ['uViewProj','uCamPos','uFogDistance','uFogColor','uOpacity','uTextureReady','uMaterialArray','uChampionTexture','uChampionReady'])this.uniforms[n]=gl.getUniformLocation(this.program,n);
- this.meshes={};for(const [name,geom] of Object.entries({...riverValleyMeshes(),...ruralRoadMeshes(),...highlandMeshes(),box:cube(),ruralGableRoof:ruralGableRoofMesh(),monumentRing:prism(32),championFigure:championFigureMesh(),fountainBowl:fountainBowl(),glassShard:glassShard(),windowShard:windowShard(),ball:sphere(),baseball:sphere(14,24),pole:prism(10),cone:prism(9,0,.5),hex:prism(6),field:plane(),carTire:wheelTire(),carRim:wheelAlloy(),carArch:wheelArch(),...Object.fromEntries(Object.keys(CAR_CABINS).flatMap(kind=>[['carBody_'+kind,carShell(kind)],['carGlass_'+kind,carCabin(kind,'glass')],['carRoof_'+kind,carCabin(kind,'roof')]]))})){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const vbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,geom,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);const instances=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,instances);gl.bufferData(gl.ARRAY_BUFFER,80*256,gl.DYNAMIC_DRAW);for(let i=0;i<4;i++){gl.enableVertexAttribArray(2+i);gl.vertexAttribPointer(2+i,4,gl.FLOAT,false,80,i*16);gl.vertexAttribDivisor(2+i,1)}gl.enableVertexAttribArray(6);gl.vertexAttribPointer(6,3,gl.FLOAT,false,80,64);gl.vertexAttribDivisor(6,1);gl.enableVertexAttribArray(7);gl.vertexAttribPointer(7,1,gl.FLOAT,false,80,76);gl.vertexAttribDivisor(7,1);this.meshes[name]={vao,instances,count:geom.length/6,arr:[],ghost:[],solid:[],glass:[],overlay:[]};}
+ this.meshes={};for(const [name,geom] of Object.entries({...riverValleyMeshes(),...ruralRoadMeshes(),...highlandMeshes(),...pineGroundMeshes(),box:cube(),ruralGableRoof:ruralGableRoofMesh(),monumentRing:prism(32),championFigure:championFigureMesh(),fountainBowl:fountainBowl(),glassShard:glassShard(),windowShard:windowShard(),ball:sphere(),baseball:sphere(14,24),pole:prism(10),cone:prism(9,0,.5),hex:prism(6),field:plane(),carTire:wheelTire(),carRim:wheelAlloy(),carArch:wheelArch(),...Object.fromEntries(Object.keys(CAR_CABINS).flatMap(kind=>[['carBody_'+kind,carShell(kind)],['carGlass_'+kind,carCabin(kind,'glass')],['carRoof_'+kind,carCabin(kind,'roof')]]))})){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const vbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,geom,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);const instances=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,instances);gl.bufferData(gl.ARRAY_BUFFER,80*256,gl.DYNAMIC_DRAW);for(let i=0;i<4;i++){gl.enableVertexAttribArray(2+i);gl.vertexAttribPointer(2+i,4,gl.FLOAT,false,80,i*16);gl.vertexAttribDivisor(2+i,1)}gl.enableVertexAttribArray(6);gl.vertexAttribPointer(6,3,gl.FLOAT,false,80,64);gl.vertexAttribDivisor(6,1);gl.enableVertexAttribArray(7);gl.vertexAttribPointer(7,1,gl.FLOAT,false,80,76);gl.vertexAttribDivisor(7,1);this.meshes[name]={vao,instances,count:geom.length/6,arr:[],ghost:[],solid:[],glass:[],overlay:[]};}
  gl.bindVertexArray(null);this.layer='opaque';this.materialId=0;
  this.materialTexture=null;this.textureReady=false;this.anisotropy=1;
  this.championTexture=null;
@@ -388,7 +388,7 @@ export class Renderer{
    const img=new Image();
    img.onload=()=>{originals.set(layer,img);remaining--;uploadMaterials();};
    img.onerror=()=>{remaining--;uploadMaterials();};
-   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.212';
+   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.213';
   }
   atlas.src='./assets/materials-atlas-v2.png?v=0.77.0';
  }

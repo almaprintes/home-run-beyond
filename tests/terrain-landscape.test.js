@@ -65,3 +65,33 @@ test('mixed woodland enters smoothly and varies pine height, density and silhoue
  assert.ok(new Set(late.map(p=>p.density)).size>100);
  for(const z of [5050,5200,5500,7000]){const a=snapshot(z,60),b=snapshot(z,60);assert.equal(a.detail,b.detail);assert.ok(a.detail<6000);}
 });
+
+import {pineGroundMeshes,PINE_GROUND_BANDS,PINE_GROUND_START,PINE_GROUND_END,pineGroundHeight} from '../src/rural-roads.js';
+import {worldEdgeAt} from '../src/biomes.js';
+
+test('pine and highland terrain are mesh-owned: no rectangular coplanar ground or decorative patches',()=>{
+ for(const z of [5150,5350,5600,6500,7800,8400]){
+  const {fields,meshes}=snapshot(z,65);
+  const overlapping=fields.filter(p=>p.d<9000&&p.z+p.d/2>5200+1e-6&&p.z-p.d/2<PINE_GROUND_END-1e-6);
+  assert.deepEqual(overlapping,[], 'overlapping fields at '+z);
+  assert.ok(meshes.some(p=>p[0].startsWith('pineGround')));
+  assert.equal(new Set(meshes.filter(p=>p[0].startsWith('pineGround')).map(p=>p[0])).size,meshes.filter(p=>p[0].startsWith('pineGround')).length);
+ }
+});
+test('pine mesh covers the widening corridor with shared boundary rows and existing physics heights',()=>{
+ const meshes=pineGroundMeshes();
+ const edge=(vertices,z)=>{const a=new Set();for(let i=0;i<vertices.length;i+=6)if(Math.abs(vertices[i+2]-z)<.001)a.add(vertices[i].toFixed(4)+','+vertices[i+1].toFixed(4));return [...a].sort()};
+ let vertices=0;
+ for(let j=0;j<PINE_GROUND_BANDS.length;j++){
+  const band=PINE_GROUND_BANDS[j],m=meshes[band.name];vertices+=m.length/6;
+  for(let i=0;i<m.length;i+=6){
+   const x=m[i],y=m[i+1],z=m[i+2];
+   assert.ok(x>=worldEdgeAt(z,-1)-.001&&x<=worldEdgeAt(z,1)+.001);
+   assert.ok(Math.abs(y+.06-pineGroundHeight(x,z))<.001);
+   assert.ok(Math.abs(groundAt(x,z).y-pineGroundHeight(x,z))<.001);
+  }
+  if(j>0)assert.deepEqual(edge(m,band.z0),edge(meshes[PINE_GROUND_BANDS[j-1].name],band.z0));
+ }
+ assert.equal(PINE_GROUND_START,5350);assert.equal(PINE_GROUND_END,8500);
+ assert.ok(vertices<80000);
+});

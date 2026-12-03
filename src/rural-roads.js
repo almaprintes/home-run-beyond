@@ -1,5 +1,5 @@
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,worldEdgeAt,worldHalfWidthAt} from './biomes.js?v=0.77.212';
-import {RIVER_MOUTH_LEFT,RIVER_MOUTH_RIGHT} from './river-valley.js?v=0.77.212';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,worldEdgeAt,worldHalfWidthAt} from './biomes.js?v=0.77.213';
+import {RIVER_MOUTH_LEFT,RIVER_MOUTH_RIGHT} from './river-valley.js?v=0.77.213';
 import {ROAD_CENTERS} from './traffic.js?v=0.77.88';
 export const RURAL_START=1850,RURAL_END=3210,RURAL_STEP=2,SHOULDER=8;
 export const RURAL_TAPER_START=3110,RURAL_GRAVEL_START=3150,RURAL_DIRT_START=3180;
@@ -187,4 +187,33 @@ export function highlandMeshes(){
   meshes[band.name]=new Float32Array(out);
  }
  meshes.valleyCreek=new Float32Array(water);return meshes;
+}
+
+
+// The pine woodland is one tessellated ground surface, with a continuous
+// world-space texture. Every band shares the exact same boundary vertices.
+export const PINE_GROUND_START=HIGHLAND_END,PINE_GROUND_END=8500;
+export function pineGroundHeight(x,z){
+ return Math.max(0,(Math.sin(x*.009+z*.004)+Math.sin(x*.004-z*.007))*.8)*Math.min(1,Math.max(0,(z-HIGHLAND_END)/100));
+}
+export const PINE_GROUND_BANDS=Object.freeze(Array.from({length:Math.ceil((PINE_GROUND_END-PINE_GROUND_START)/50)},(_,i)=>{
+ const z0=PINE_GROUND_START+i*50;return Object.freeze({name:'pineGround'+i,z0,z1:Math.min(PINE_GROUND_END,z0+50)});
+}));
+export function pineGroundMeshes(){
+ const meshes={},columns=40,step=10;
+ // Fixed column indices, with edge positions following the widening world.
+ const p=(i,z)=>{
+  const left=worldEdgeAt(z,-1),right=worldEdgeAt(z,1);
+  const x=left+(right-left)*i/columns;
+  return [x,pineGroundHeight(x,z)-.06,z];
+ };
+ for(const band of PINE_GROUND_BANDS){
+  const out=[];
+  for(let z=band.z0;z<band.z1;z+=step){
+   const next=Math.min(z+step,band.z1);
+   for(let i=0;i<columns;i++)quad(out,p(i,z),p(i+1,z),p(i+1,next),p(i,next));
+  }
+  meshes[band.name]=new Float32Array(out);
+ }
+ return meshes;
 }
