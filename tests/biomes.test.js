@@ -4,6 +4,9 @@ import {BIOMES,WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,biomeAt,biomeTransiti
  biomeColorAt,boundaryProfileAt,traceSideBoundary,worldHalfWidthAt,worldEdgeAt,worldHalfWidthSlopeAt} from '../src/biomes.js';
 import {drawTerrain,drawSideBoundaries,terrainBaseColor,groundAt,areaAt} from '../src/world.js';
 import {BaseballGame} from '../src/game.js';
+import {RURAL_BANDS,HIGHLAND_BANDS,PINE_GROUND_BANDS} from '../src/rural-roads.js';
+const terrainBands=[...RURAL_BANDS,...HIGHLAND_BANDS,...PINE_GROUND_BANDS];
+const terrainBandNames=new Set(terrainBands.map(b=>b.name));
 
 const color=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
 const maxDelta=(a,b)=>Math.max(...color(a).map((c,i)=>Math.abs(c-color(b)[i])));
@@ -73,20 +76,23 @@ test('transiciones continuas y suaves en TODOS los cambios de bioma',()=>{
  }
 });
 function snap(z,y=85){
- const fields=[],boxes=[],n={pieces:0};
+ const fields=[],boxes=[],meshes=[],n={pieces:0};
  const renderer={
   field(x,yy,zz,w,d,c,rot=0,material='grass'){fields.push({x,y:yy,z:zz,w,d,c,material})},
   box(x,yy,zz,w,h,d,c){boxes.push({x,y:yy,z:zz,w,h,d,c});n.pieces++},
   ball(){n.pieces++},pole(){n.pieces++},cone(){n.pieces++},
-  add(){n.pieces++},setMaterial(){},setLayer(){}
+  add(name){n.pieces++;meshes.push(name)},setMaterial(){},setLayer(){}
  };
  drawTerrain(renderer,z,0,y,0,null);
- return {fields,boxes,pieces:n.pieces};
+ return {fields,boxes,meshes,pieces:n.pieces};
 }
 test('todos los planos de suelo, río, carreteras y parcelas respetan el corredor de cada tramo',()=>{
  for(const z of [40,700,1700,3200,7200,10000,14000,19000,26000,33000,44000]){
   const scene=snap(z);
-  assert.ok(scene.fields.length>9,'no se pintó terreno en '+z);
+  const activeBands=scene.meshes.filter(name=>terrainBandNames.has(name));
+  assert.ok(scene.fields.length+activeBands.length>9,'no se pintó terreno en '+z);
+  for(const band of terrainBands.filter(b=>z>=b.z0&&z<b.z1))assert.ok(activeBands.includes(band.name),'falta malla del terreno en '+z);
+  assert.equal(new Set(activeBands).size,activeBands.length,'malla duplicada en '+z);
   for(const f of scene.fields){
    assert.ok(f.x-f.w/2>=worldEdgeAt(f.z+f.d/2,-1)-.01,'suelo desborda izquierda en '+z);
    assert.ok(f.x+f.w/2<=worldEdgeAt(f.z+f.d/2,1)+.01,'suelo desborda derecha en '+z);

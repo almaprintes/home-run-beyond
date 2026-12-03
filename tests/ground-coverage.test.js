@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {drawTerrain,drawWorld,terrainCoverage} from '../src/world.js';
 import {WORLD_CENTER_X,WORLD_WIDTH,WORLD_HALF_WIDTH,worldEdgeAt} from '../src/biomes.js';
 import {readFileSync} from 'node:fs';
+import {RURAL_BANDS,HIGHLAND_BANDS,PINE_GROUND_BANDS} from '../src/rural-roads.js';
+const groundBands=[...RURAL_BANDS,...HIGHLAND_BANDS,...PINE_GROUND_BANDS];
+const groundBandNames=new Set(groundBands.map(b=>b.name));
 function capture(z=700,y=65,x=0){
  const fields=[],meshes=[],stats={detail:0};
  const r={setMaterial(){},setLayer(){},field(px,py,pz,w,d,color,rotation=0,material='grass'){fields.push({x:px,y:py,z:pz,w,d,color,material})},
@@ -36,7 +39,12 @@ test('cámara a diferentes alturas mantiene suelo acotado y no cambia su eje',()
 });
 test('mantener renderizado local y bandas longitudinales suaves protege los FPS',()=>{
  const a=capture(700,75),b=capture(700,380);
- assert.ok(b.fields.length>a.fields.length,'la cámara alta debe ver más terreno');
+ const groundCount=scene=>scene.fields.length+scene.meshes.filter(p=>groundBandNames.has(p[0])).length;
+ assert.ok(groundCount(b)>groundCount(a),'la cámara alta debe ver más terreno');
+ for(const [scene,height] of [[a,75],[b,380]]){
+  const c=terrainCoverage(700,height),names=new Set(scene.meshes.map(p=>p[0]));
+  for(const band of groundBands.filter(p=>p.z1>=700-c.behind&&p.z0<=700+c.ahead))assert.ok(names.has(band.name),'falta banda visible '+band.name);
+ }
  assert.ok(b.detail<12000);
  const coverage=terrainCoverage(700,380);
  assert.equal(coverage.detail,370);
