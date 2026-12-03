@@ -1,5 +1,5 @@
-import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs} from './logic.js?v=0.77.180';
-import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.180';
+import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs} from './logic.js?v=0.77.181';
+import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.181';
 
 // Momentum: one simulation clock for the visible needle and scored contact.
 // No slow motion or reaction cue: the green zone is the actual scoring window.
@@ -17,21 +17,18 @@ export function momentumPosition(deltaMs,duration=1.52,precision=0){
  const center=focusWindow(duration).center;
  return clamp((center+deltaMs/1000)/(1.08*duration),0,1);
 }
-// The whole target moves together; the scoring samples the same live target.
-export function momentumTargetOffset(game,elapsed=game.pitchElapsed||0){
- if(!Number.isFinite(game.momentumPhase))return 0;
- return 36*Math.sin(game.momentumPhase+Math.max(0,elapsed)*3.1);
-}
+// A fixed target at the real contact instant; legacy random phases cannot move it.
+export function momentumTargetOffset(){return 0;}
 export function momentumTimingDeltaMs(game,elapsed=game.pitchElapsed||0){
- return pitchTimingDeltaMs(elapsed,game.pitchDuration||1.52)-momentumTargetOffset(game,elapsed);
+ return pitchTimingDeltaMs(elapsed,game.pitchDuration||1.52);
 }
 export function focusCue(game){
  if(game?.save?.battingControl==='classic'||game?.state!=='pitching'||game.strikeCalled||!focusEnabled(game))return null;
  const duration=game.pitchDuration||1.52,precision=equipmentBonuses(game.save).precision,swingLevel=game.save?.levels?.swing||1;
- const t=game.pitchElapsed||0,half=perfectHalfMs(swingLevel,precision,'momentum',game.save?.levels?.power),raw=pitchTimingDeltaMs(t,duration),shift=momentumTargetOffset(game,t);
+ const t=game.pitchElapsed||0,half=perfectHalfMs(swingLevel,precision,'momentum',game.save?.levels?.power),raw=momentumTimingDeltaMs(game,t);
  const position=momentumPosition(raw,duration,precision);
- const boundary=ms=>momentumPosition(shift+ms,duration,precision),factor=1+clamp(precision||0,0,.25);
- const quality=timingQuality(raw-shift,{precision,swingLevel,power:game.save?.levels?.power});
+ const boundary=ms=>momentumPosition(ms,duration,precision),factor=1+clamp(precision||0,0,.25);
+ const quality=timingQuality(raw,{precision,swingLevel,power:game.save?.levels?.power});
  return {position,greenStart:boundary(-half),greenEnd:boundary(half),center:boundary(0),yellowStart:boundary(-280*factor),yellowEnd:boundary(280*factor),excellentStart:boundary(-132*factor),excellentEnd:boundary(132*factor),quality,perfect:quality==='perfect',active:t>=0};
 }
 // World coordinates beside the pitch line. The ribbon bows away from the ball
@@ -93,7 +90,7 @@ function drawMomentumFallback(ctx,game,project,scale=1){
 // Full silhouette extracted from the approved in-game illustration.
 // No procedural reconstruction or longitudinal stretching: one similarity
 // transform places the intact sculpture beside the pitch in screen space.
-export const MOMENTUM_ATLAS='./assets/environment/momentum-sculpted.webp?v=0.77.180';
+export const MOMENTUM_ATLAS='./assets/environment/momentum-sculpted.webp?v=0.77.181';
 export const MOMENTUM_REGIONS=Object.freeze({
  rail:[0,0,255,545],redEarly:[0,0,255,545],redLate:[0,0,255,545],
  amberEarly:[256,0,255,545],amberLate:[256,0,255,545],

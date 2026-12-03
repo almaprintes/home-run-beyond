@@ -46,7 +46,7 @@ test('sub-frame contact at advanced power uses the actual input timestamp',()=>{
   for(const control of ['classic','momentum'])for(const fps of [30,60,120]){
    const save=initialSave();save.levels.power=333;save.levels.swing=37;save.battingControl=control;
    const center=classicFocusWindow(1.52,0,37,333).center;
-   // With no momentumPhase the arc target is the fixed contact center.
+   // The arc target is the fixed contact center at all skill levels.
    const elapsed=center-.5/fps;
    const g=Object.create(BaseballGame.prototype);
    Object.assign(g,{state:'pitching',save,pitchElapsed:elapsed,pitchDuration:1.52,last:1000});

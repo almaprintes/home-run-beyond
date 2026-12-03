@@ -35,14 +35,14 @@ test('switches persist and cannot change an active shot',()=>{
  g.state='pitching';assert.equal(g.setBattingControl('momentum'),false);assert.equal(g.save.battingControl,'classic');
  g.state='rest';assert.equal(g.setBattingControl('momentum'),true);assert.equal(writes,2);
 });
-test('classic strike samples the visible frame, independent of moving momentum target',()=>{
+test('classic strike samples the visible frame, independent of obsolete momentum phase',()=>{
  const previous=globalThis.document;const nodes=new Map();
  globalThis.document={getElementById(id){if(!nodes.has(id))nodes.set(id,{hidden:true,classList:{add(){},remove(){}}});return nodes.get(id)}};
  try{
   const g=Object.create(BaseballGame.prototype),save=initialSave();save.battingControl='classic';
   const t=classicFocusWindow(1.52).center;
   Object.assign(g,{state:'pitching',save,pitchDuration:1.52,pitchElapsed:t,last:1000,momentumPhase:Math.PI/2-t*3.1});
-  assert.ok(Math.abs(momentumTimingDeltaMs(g))>9);g.freezeSwing(false,1012);
+  assert.ok(Math.abs(momentumTimingDeltaMs(g))<1e-8);g.freezeSwing(false,1012);
   assert.equal(g.pendingShot.quality,'perfect');assert.ok(Math.abs(g.pendingShot.deltaMs)<1e-8);
  }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous}
 });

@@ -108,14 +108,16 @@ test('at 60 and 120 fps a perfect window is visible without slow motion or enlar
   assert.ok(perfectFrames>=1&&perfectFrames<=Math.ceil(.018*fps));
  }
 });
-test('all moving target bands share the same scoring offset, with no change to the Swing window',()=>{
+test('all target bands stay fixed across the full pitch and legacy phases, with identical scoring',()=>{
  for(const level of [1,5,20,60,1000])for(const phase of [0,.8,2,4,6]){
   const save=initialSave();save.levels.swing=level;
-  const game={state:'pitching',pitchDuration:1.52,save,momentumPhase:phase};
+  const game={state:'pitching',pitchDuration:1.52,save,momentumPhase:phase,pitchElapsed:0};
+  const reference=momentumBands(focusCue(game));
   for(let ms=-340;ms<=340;ms+=2){
    game.pitchElapsed=focusWindow(1.52).center+ms/1000;
    const cue=focusCue(game),delta=momentumTimingDeltaMs(game);
-   assert.ok(Math.abs(momentumTargetOffset(game))<=36);
+   assert.equal(momentumTargetOffset(game),0);
+   assert.deepEqual(momentumBands(cue),reference);
    assert.ok(cue.yellowStart<=cue.excellentStart&&cue.excellentStart<=cue.greenStart&&cue.greenStart<=cue.center&&cue.center<=cue.greenEnd&&cue.greenEnd<=cue.excellentEnd&&cue.excellentEnd<=cue.yellowEnd);
    assert.equal(cue.perfect,calculateShot(save.levels,delta).quality==='perfect');
    assert.equal(cue.position>=cue.greenStart&&cue.position<=cue.greenEnd,cue.perfect);
@@ -134,7 +136,7 @@ test('world arc follows the pitch axis, has an outward curve and samples project
  assert.ok(strokes.includes('#4de38b')&&strokes.includes('#f8d766')&&strokes.includes('#de4953'));assert.equal(fills.length,2);
  assert.equal(drawMomentumArc(ctx,{...game,state:'aiming'},project),false);
 });
-test('touch uses the moving target displayed at the same instant',()=>{
+test('touch uses the fixed target displayed at the same instant',()=>{
  const old=globalThis.document;globalThis.document={getElementById(){return {hidden:true,style:{},classList:{add(){},remove(){}},setAttribute(){},removeAttribute(){}}}};
  try{
   for(const phase of [0,1,2,3,4,5])for(let ms=-60;ms<=60;ms+=3){
@@ -225,3 +227,14 @@ test('sculpted artwork and travelling pointer stay within mobile screen margins'
   }
  }
 });
+
+ test('sculpted pigment clipping is identical in windup, contact and late pitch; only pointer transform moves',()=>{
+ const game={state:'pitching',pitchDuration:1.52,pitchElapsed:0,save:initialSave(),momentumPhase:2};
+ const image={complete:true,naturalWidth:768,naturalHeight:624},project=p=>({x:180-p[0]*20,y:600-p[2]*8});
+ const render=t=>{game.pitchElapsed=t;const masks=[],transforms=[],pointer=[];let poly=[];
+ const ctx={save(){},restore(){},translate(...a){pointer.push(a)},rotate(...a){pointer.push(a)},transform(...a){transforms.push(a)},drawImage(){},beginPath(){poly=[]},moveTo(...a){poly.push(a)},lineTo(...a){poly.push(a)},closePath(){},clip(){masks.push(poly.slice())}};
+ assert.equal(drawMomentumArc(ctx,game,project,1,image),true);return {masks,transforms,pointer};};
+ const a=render(-.4),b=render(.7),c=render(1.4);
+ assert.deepEqual(a.masks,b.masks);assert.deepEqual(b.masks,c.masks);assert.deepEqual(a.transforms,c.transforms);
+ assert.notDeepEqual(a.pointer,b.pointer);assert.notDeepEqual(b.pointer,c.pointer);
+ });
