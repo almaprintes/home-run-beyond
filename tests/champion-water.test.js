@@ -128,3 +128,13 @@ test('golf penetrates obliquely without a skip while retaining forward movement'
   assert.ok(b.z-z>1);
  }
 });
+
+test('beach ball finishes its slow floating tail promptly without sinking',()=>{
+ for(const dt of [1/60,1/120,1/240]){
+  const g=flight('playa'),b=g.ball;
+  Object.assign(b,{y:.9,z:1670,vx:0,vy:0,vz:.65,waterState:{mode:'float',surface:0,age:1,submerged:false}});
+  for(let i=0;i<Math.ceil(.4/dt)&&g.state==='flight';i++)g.advanceWaterBall(dt);
+  assert.equal(g.state,'rest');assert.equal(b.waterState.submerged,false);
+  assert.ok(b.z>1670&&b.z<1670.3);assert.equal(b.vz,0);
+ }
+});

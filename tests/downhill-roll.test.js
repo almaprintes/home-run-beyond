@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {BaseballGame,terrainSlopeAt,terrainRollAcceleration,slowSlopeResistance,groundRollRetention,STEEP_GRADE,terrainContactNormal,terrainBounceVelocity} from '../src/game.js';
+import {BaseballGame,terrainSlopeAt,terrainRollAcceleration,slowSlopeResistance,groundRollRetention,STEEP_GRADE,BEACH_STEEP_GRADE,terrainContactNormal,terrainBounceVelocity} from '../src/game.js';
 import {groundAt,riverBanks,surfaceBelowBall,traceFarSolidCollision} from '../src/world.js';
 import {forwardDistance,BALL_STYLES} from '../src/logic.js';
 import {ballShapeProfile} from '../src/ball-shapes.js';
@@ -243,5 +243,34 @@ test('a real hillside deflects a falling ball downhill at the first contact',()=
   assert.equal(g.ball.bounces,1);
   assert.ok(g.ball.vx*slope.x+g.ball.vz*slope.z<0,'first impact redirected downhill');
   assert.ok(g.ball.vy>0);
+ }
+});
+
+test('beach ball does not creep indefinitely at the old steep-grade threshold',()=>{
+ const profile=ballShapeProfile({design:'beach'});
+ for(const dt of [1/60,1/120,1/240]){
+  let time=0,result;
+  for(let i=0;i<Math.ceil(2.2/dt);i++){result=slowSlopeResistance(.27,.35,.60,time,dt,profile);time=result.time;}
+  assert.equal(result.blend,1);
+  assert.deepEqual(slowSlopeResistance(BEACH_STEEP_GRADE,.2,1.8,time,dt,profile),{time:0,blend:0});
+  assert.deepEqual(slowSlopeResistance(.27,3,.6,time,dt,profile),{time:0,blend:0});
+ }
+ let site=null;
+ for(let z=2250;z<5200&&!site;z+=5)for(let x=-250;x<=250;x+=5){
+  const floor=groundAt(x,z),s=terrainSlopeAt(x,z,floor),grade=Math.hypot(s.x,s.z);
+  if(floor.type!=='grass'||grade<.26||grade>.29)continue;
+  const dx=-s.x/grade,dz=-s.z/grade,p={x,y:floor.y+1.45,z};
+  let clear=true;
+  for(let j=0;j<=4;j+=.25){
+   const q={x:x+dx*j,z:z+dz*j},f=groundAt(q.x,q.z),sl=terrainSlopeAt(q.x,q.z,f),v={...q,y:f.y+1.45};
+   if(f.type!=='grass'||Math.hypot(sl.x,sl.z)>=BEACH_STEEP_GRADE||surfaceBelowBall(v).y!==f.y||traceFarSolidCollision(p,v)){clear=false;break;}
+  }
+  if(clear){site={x,z,dx,dz};break;}
+ }
+ assert.ok(site,'continuous slope above old cutoff');
+ for(const dt of [1/60,1/120,1/240]){
+  const {x,z,dx,dz}=site,g=game(x,z,dx*.35,dz*.35);g.save.equippedBall='playa';
+  step(g,.5,dt);assert.equal(g.state,'flight');assert.ok(Math.hypot(g.ball.x-x,g.ball.z-z)>.04);
+  step(g,4,dt);assert.equal(g.state,'rest');assert.equal(Math.hypot(g.ball.vx,g.ball.vz),0);
  }
 });
