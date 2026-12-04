@@ -2,13 +2,13 @@
   "version": 1,
   "generator": "tools/build_cosmetics.py",
   "counts": {
-    "outfits": 34,
-    "outfitFrames": 342,
-    "uniformAlphaValidated": 342,
+    "outfits": 35,
+    "outfitFrames": 352,
+    "uniformAlphaValidated": 352,
     "bats": 36,
     "balls": 36,
     "ballsValidated": 36,
-    "total": 414
+    "total": 424
   },
   "poses": [
     "ready",
@@ -56,7 +56,8 @@
     "astronauta",
     "ninja",
     "bombero",
-    "robot"
+    "robot",
+    "acrobata"
   ],
   "bats": [
     "classic",
