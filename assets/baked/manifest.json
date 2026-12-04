@@ -2,13 +2,13 @@
   "version": 1,
   "generator": "tools/build_cosmetics.py",
   "counts": {
-    "outfits": 39,
-    "outfitFrames": 392,
-    "uniformAlphaValidated": 392,
+    "outfits": 41,
+    "outfitFrames": 412,
+    "uniformAlphaValidated": 412,
     "bats": 37,
     "balls": 36,
     "ballsValidated": 36,
-    "total": 465
+    "total": 485
   },
   "poses": [
     "ready",
@@ -61,7 +61,9 @@
     "arquera_ignea",
     "panadero_rebelde",
     "edward_cullen",
-    "bella_swan"
+    "bella_swan",
+    "marty_mcfly",
+    "doc_brown"
   ],
   "bats": [
     "classic",
