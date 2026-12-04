@@ -12,6 +12,6 @@ test('eye has a detailed iris, opaque sclera and a genuine back hemisphere',()=>
  assert.deepEqual(a.filter((_,i)=>i%4===3),b.filter((_,i)=>i%4===3));
  const colors=new Set();for(let i=0;i<a.length;i+=4)if(a[i+3]===255)colors.add(a.slice(i,i+3).join(','));
  assert.ok(colors.size>500);
- assert.match(bakedAssetUrl('ball','ojo'),/v=0\\.77\\.217$/);
+ assert.equal(bakedAssetUrl('ball','ojo'),'./assets/baked/balls/ojo.webp?v=0.77.217');
  assert.equal(readFileSync(new URL('../assets/baked/balls/ojo.webp',import.meta.url)).subarray(8,12).toString(),'WEBP');
 });
