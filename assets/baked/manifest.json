@@ -2,13 +2,13 @@
   "version": 1,
   "generator": "tools/build_cosmetics.py",
   "counts": {
-    "outfits": 37,
-    "outfitFrames": 372,
-    "uniformAlphaValidated": 372,
+    "outfits": 39,
+    "outfitFrames": 392,
+    "uniformAlphaValidated": 392,
     "bats": 37,
     "balls": 36,
     "ballsValidated": 36,
-    "total": 445
+    "total": 465
   },
   "poses": [
     "ready",
@@ -59,7 +59,9 @@
     "robot",
     "acrobata",
     "arquera_ignea",
-    "panadero_rebelde"
+    "panadero_rebelde",
+    "edward_cullen",
+    "bella_swan"
   ],
   "bats": [
     "classic",
