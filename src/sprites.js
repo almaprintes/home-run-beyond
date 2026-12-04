@@ -248,6 +248,7 @@ export function shadeRollingSurface(source,w,h,spin,camera,target,output,size=BA
   // No adjustment at the limb or on the hidden hemisphere.
   const visibility=Math.max(0,Math.min(1,(facing-.2)/.4));
   const t=Math.max(0,Math.min(1,blend))*visibility;
+  if(t===0)return 0;
   return Math.atan2(-up[0],up[1])*t*t*(3-2*t);
  }
  function shadeRoundMaterial(spin,camera,target,output,size=BALL_SURFACE_SIZE,material='beach',printBlend=0){
