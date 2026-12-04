@@ -1,22 +1,22 @@
-import {BALLOON_RADIUS,rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.221';
-import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.221';
+import {BALLOON_RADIUS,rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.222';
+import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.222';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
-import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.221';
-import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBalloonFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.221';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.221';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.221';
-import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.221';
-import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.221';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.221';
+import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.222';
+import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBalloonFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.222';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.222';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.222';
+import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.222';
+import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.222';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.222';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
-import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.221';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.221';
-import {bakedAssetUrl} from './baked-assets.js?v=0.77.221';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.221';
+import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.222';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.222';
+import {bakedAssetUrl} from './baked-assets.js?v=0.77.222';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.222';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
-import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.221';
+import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.222';
 import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.88';
 import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.88';
 const el=id=>document.getElementById(id);
@@ -252,7 +252,7 @@ export class BaseballGame{
  click('menu-play',()=>this.playFromMenu());
  click('menu-shop',()=>this.openShop());
  click('discovery-close',()=>this.closeDiscovery());
- click('discovery-dismiss',()=>this.closeDiscovery());
+ click('discovery-dismiss',()=>this.advanceDiscovery());
  click('discovery-shop',()=>{
   if(this.latestDiscoveryCategory)this.shopSection=this.latestDiscoveryCategory;
   this.closeDiscovery();this.openShop();
@@ -535,27 +535,42 @@ export class BaseballGame{
    card.append(head,bonus,items,btn);container.append(card);
   }
  }
- closeDiscovery(){const panel=el('discovery-banner');if(panel)panel.hidden=true}
- showDiscoveries(newItems=[]){
+ closeDiscovery(){
+  const panel=el('discovery-banner');if(panel)panel.hidden=true;
+  this.discoveryQueue=[];this.discoveryIndex=0;this.discoveryTotal=0;
+ }
+ advanceDiscovery(){
+  const pending=this.discoveryQueue||[];
+  if(pending.length>1){this.showDiscoveries(pending.slice(1),this.discoveryIndex+1,this.discoveryTotal);return}
+  this.closeDiscovery();
+ }
+ showDiscoveries(newItems=[],position=0,total=newItems.length){
   const panel=el('discovery-banner');if(!panel)return;
   if(!newItems.length){this.closeDiscovery();return}
-  panel.hidden=false;
-  this.latestDiscoveryCategory=newItems[0].category;
-  el('discovery-caption').textContent=newItems.length===1?'¡NUEVO DESCUBRIMIENTO!':
-   '¡'+newItems.length+' NUEVOS DESCUBRIMIENTOS!';
-  const items=el('discovery-items');
-  items.replaceChildren();
-  for(const {category,item} of newItems){
-   const card=document.createElement('div');card.className='discovery-item';
-   const art=document.createElement('img');art.className='discovery-art';art.alt='';art.decoding='async';
-   const url=bakedAssetUrl(category,item.id);let retried=false;
-   art.onerror=()=>{if(!retried){retried=true;art.src=url.split('?')[0]}else art.hidden=true};
-   art.src=url;
-   const name=document.createElement('strong');name.textContent=item.name;
-   const bonus=document.createElement('small');bonus.textContent=item.rarity+' · '+item.description;card.append(art,name,bonus);items.append(card);
-  }
-  el('discovery-shop').textContent='VER EN TIENDA';
-  el('discovery-close').focus?.();
+  this.discoveryQueue=newItems.slice();this.discoveryIndex=position;this.discoveryTotal=total;
+  const {category,item}=newItems[0];
+  this.latestDiscoveryCategory=category;
+  const items=el('discovery-items');items.replaceChildren();
+  const rarityClass={'COMÚN':'common','POCO COMÚN':'uncommon','RARO':'rare','ÉPICO':'epic','LEYENDA':'legend'}[item.rarity]||'common';
+  const card=document.createElement('div');card.className='discovery-item discovery-'+category+' discovery-'+rarityClass;
+  const art=document.createElement('img');art.className='discovery-art';art.alt=item.name;art.decoding='async';
+  const url=bakedAssetUrl(category,item.id);let retried=false;
+  art.onerror=()=>{if(!retried){retried=true;art.src=url.split('?')[0]}else art.hidden=true};
+  art.src=url;
+  const name=document.createElement('strong');name.className='discovery-name';name.textContent=item.name;
+  const rarity=document.createElement('span');rarity.className='discovery-rarity';rarity.textContent=item.rarity;
+  const bonus=document.createElement('small');bonus.className='discovery-bonus';
+  const icon=document.createElement('span');icon.className='discovery-bonus-icon';icon.textContent=item.bonus===0?'★':category==='ball'?'🪙':category==='bat'||item.id==='astronauta'?'⚡':'🎯';
+  icon.setAttribute?.('aria-hidden','true');
+  const label=document.createElement('span');label.className='discovery-bonus-label';
+  const match=String(item.description).match(/^(\+\d+%)\s+(.+)$/);
+  if(match){const value=document.createElement('b');value.textContent=match[1];const detail=document.createElement('span');detail.textContent=' '+match[2];label.append(value,detail)}
+  else label.textContent=item.description;
+  bonus.append(icon,label);card.append(art,name,rarity,bonus);items.append(card);
+  const progress=el('discovery-progress');if(progress){progress.hidden=total<=1;progress.textContent=total>1?(position+1)+' / '+total:''}
+  el('discovery-caption').textContent='¡NUEVO DESCUBRIMIENTO!';
+  el('discovery-dismiss').textContent='CONTINUAR';
+  panel.hidden=false;el('discovery-close').focus?.();
  }
  buyUpgrade(key){
   if(this.state==='pitching'||this.state==='aiming'||this.state==='swinging'||this.state==='flight'||this.state==='orbit'||this.state==='squirrel'||this.state==='balloon'||this.rewardPending)return;

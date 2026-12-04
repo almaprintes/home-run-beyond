@@ -225,61 +225,120 @@
 .shop-discovery-track{height:5px;border-radius:20px;background:#102231;overflow:hidden}
 .shop-discovery-track span{display:block;height:100%;width:0%;border-radius:20px;
  background:linear-gradient(90deg,#72c9ad,#ffce7c);transition:width .25s ease}
-/* V0.43: descubrimientos como modal real, no dentro de resultado. */
+/* Celebration template: one real cosmetic at a time, independent of gameplay. */
 #discovery-banner[hidden]{display:none!important}
 #discovery-banner.discovery-modal-shell{
- position:absolute;inset:0;z-index:20;
- display:flex;justify-content:center;align-items:center;
- padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
- background:rgba(3,15,27,.78);backdrop-filter:blur(7px);
- pointer-events:auto;touch-action:manipulation;
+ position:absolute;inset:0;z-index:20;display:flex;justify-content:center;align-items:center;
+ padding:calc(22px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+ background:rgba(3,15,27,.78);backdrop-filter:blur(7px);pointer-events:auto;touch-action:pan-y;
 }
 #discovery-banner .discovery-modal{
- position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
- width:min(100%,410px);max-height:min(86dvh,520px);min-height:0;
- overflow:hidden;text-align:center;gap:12px;
- padding:30px 22px 24px;
- border:1.5px solid #f4c67a;border-radius:25px;
- background:linear-gradient(156deg,#1d4c54,#11304a 45%,#0b2236);
- box-shadow:0 24px 85px #020b1de6,inset 0 1px 0 #ffffff24;
- animation:discovery-appear .26s ease-out;
+ position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+ width:min(100%,440px);max-width:440px;max-height:100%;min-height:0;
+ overflow-y:auto;overflow-x:hidden;text-align:center;gap:8px;
+ padding:clamp(28px,5vh,48px) 15px 19px;
+ border:3px solid #e6ad42;border-radius:26px;
+ background:#092e4c;box-shadow:0 0 0 1px #fff0a5,inset 0 0 0 1px #fff4ad,0 16px 70px #000b;
+ animation:discovery-appear .26s ease-out;overscroll-behavior:contain;touch-action:pan-y;
 }
+.discovery-stadium{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;border-radius:23px}
+.discovery-crest{position:absolute;top:-2px;left:50%;transform:translateX(-50%);width:clamp(70px,24vw,106px);height:auto;filter:drop-shadow(0 1px 5px #ffe09799);pointer-events:none}
 #discovery-banner .discovery-x{
- position:absolute;top:11px;right:11px;width:36px;height:36px;
- display:grid;place-items:center;font-size:26px;line-height:1;
+ position:absolute;top:7px;right:7px;width:40px;height:40px;z-index:3;display:grid;place-items:center;
+ padding:0;border:2px solid #ffdc80;border-radius:50%;font-size:30px;font-weight:900;line-height:1;
+ color:#f8fcff;background:linear-gradient(155deg,#426b91,#09253f 73%);box-shadow:0 3px 4px #0009,inset 0 0 0 1px #ffe3a2;
+ text-shadow:0 2px 2px #000;
 }
-.discovery-spark{font-size:42px;line-height:1;filter:drop-shadow(0 2px 12px #ffd6816f)}
+.discovery-ribbon{position:relative;isolation:isolate;flex-shrink:0;width:calc(100% - 8px);padding:0 3px;margin:0 0 3px}
+.discovery-ribbon::before,.discovery-ribbon::after{
+ content:'';position:absolute;top:18%;bottom:-12%;width:18%;z-index:-1;
+ background:linear-gradient(160deg,#f8472f,#9a0a13 58%,#e8301c);border:2px solid #f8bb47;
+ box-shadow:0 5px 5px #0007;
+}
+.discovery-ribbon::before{left:-8px;clip-path:polygon(0 0,100% 12%,100% 90%,0 100%,18% 50%)}
+.discovery-ribbon::after{right:-8px;clip-path:polygon(0 12%,100% 0,82% 50%,100% 100%,0 90%)}
 #discovery-banner .discovery-caption{
- margin:0;color:#ffdc91;font-size:clamp(17px,5.2vw,23px);
- font-style:italic;font-weight:1000;letter-spacing:.5px;line-height:1.12;
+ position:relative;margin:0;padding:12px 4px 11px;color:#fff4c9;font-size:clamp(15px,4.7vw,22px);
+ font-style:italic;font-weight:1000;letter-spacing:-.65px;line-height:1.04;
+ border:2px solid #ffcf69;border-radius:48% 48% 10px 10px / 18% 18% 10px 10px;
+ background:linear-gradient(#ff5737 0%,#d51217 35%,#9f0814 84%,#ed3620);
+ box-shadow:0 4px 0 #873812,0 6px 6px #0009,inset 0 1px 0 #fff0a1;
+ text-shadow:0 2px 0 #7f2c0f,0 3px 3px #37090c;
 }
-#discovery-banner .discovery-items{
- display:block;color:#fff8ea;font-size:clamp(15px,4.2vw,19px);
- font-weight:950;line-height:1.4;max-width:100%;overflow-wrap:anywhere;
+.discovery-progress{flex-shrink:0;font-size:11px;line-height:1;font-weight:900;color:#ffe4a0;text-shadow:0 1px 4px #000}
+#discovery-banner .discovery-items{width:100%;min-width:0;flex-shrink:0}
+.discovery-item{
+ --rarity-top:#c8d4e0;--rarity-base:#4f6476;--rarity-edge:#dbe6ef;
+ display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;position:relative;
+ color:#fff9ef;font-weight:900;
 }
-#discovery-banner .discovery-explain{
- margin:0;color:#c8e4e8;font-size:12px;line-height:1.4;
+.discovery-uncommon{--rarity-top:#66bd83;--rarity-base:#1c603b;--rarity-edge:#a8f4b7}
+.discovery-rare{--rarity-top:#4a9cf5;--rarity-base:#173d9f;--rarity-edge:#b2ddff}
+.discovery-epic{--rarity-top:#9b63f3;--rarity-base:#451e8c;--rarity-edge:#d3afff}
+.discovery-legend{--rarity-top:#f6cb56;--rarity-base:#a7600e;--rarity-edge:#fff0a3}
+.discovery-art{
+ display:block;width:100%;height:clamp(100px,32dvh,268px);object-fit:contain;
+ filter:drop-shadow(0 7px 3px #071b2b88) drop-shadow(0 0 14px #c2f4ff44);
 }
-.discovery-actions{display:flex;justify-content:center;gap:9px;width:100%;margin-top:9px}
+.discovery-ball .discovery-art{width:76%;padding:10px 0 4px}
+.discovery-bat .discovery-art{width:94%;padding:12px 5px}
+.discovery-item .discovery-name{
+ position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:8px;width:94%;
+ min-height:47px;padding:8px 14px;overflow-wrap:anywhere;line-height:1.07;
+ color:#fff6e3;font-size:clamp(17px,5.3vw,25px);font-style:italic;letter-spacing:-.45px;
+ text-shadow:0 2px 0 #0b2f26,0 3px 2px #000a;filter:drop-shadow(0 3px 1px #80500f) drop-shadow(0 5px 5px #0007);
+}
+.discovery-name::before{content:'';position:absolute;inset:0;z-index:-2;clip-path:polygon(7% 0,93% 0,100% 50%,93% 100%,7% 100%,0 50%);background:linear-gradient(#fff0a3,#d7952a 45%,#ffdd7d 85%,#a96914)}
+.discovery-name::after{content:'';position:absolute;inset:3px;z-index:-1;clip-path:polygon(7% 0,93% 0,100% 50%,93% 100%,7% 100%,0 50%);background:linear-gradient(#23605a,#0a3538 65%,#0b4541)}
+.discovery-rarity{position:relative;isolation:isolate;min-width:118px;max-width:90%;padding:7px 23px 6px;margin:-1px 0 -2px;font-style:italic;font-size:clamp(13px,4.4vw,20px);line-height:1;color:#fff8e6;font-weight:1000;text-shadow:0 2px 2px #0009;filter:drop-shadow(0 3px 2px #0008)}
+.discovery-rarity::before,.discovery-rarity::after{content:'';position:absolute;clip-path:polygon(10% 0,90% 0,100% 50%,90% 100%,10% 100%,0 50%);z-index:-1}
+.discovery-rarity::before{inset:0;background:linear-gradient(#fff3b1,#b9781c 60%,#ffdb75)}
+.discovery-rarity::after{inset:3px;background:linear-gradient(var(--rarity-top),var(--rarity-base) 75%);box-shadow:inset 0 0 0 1px var(--rarity-edge)}
+.discovery-bonus{
+ display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+ padding:9px 10px;min-height:43px;border:1.5px solid var(--rarity-edge);border-radius:12px;
+ background:linear-gradient(155deg,var(--rarity-base),#172441);
+ box-shadow:0 3px 0 #07182b,0 0 11px #ecd7ff22,inset 0 1px 0 #fff5;
+ font-size:clamp(12px,3.8vw,16px);font-style:italic;font-weight:850;line-height:1.2;color:#fff9f3;text-shadow:0 2px 2px #0009;
+}
+.discovery-bonus-icon{font-size:clamp(19px,6vw,27px);flex:none;padding-right:8px;border-right:1px solid #ffe4a0;line-height:1.1}
+.discovery-bonus-label{min-width:0;overflow-wrap:anywhere}
+.discovery-bonus-label b{color:#ffe27a;font-size:1.12em;font-weight:1000}
+#discovery-banner .discovery-explain{margin:4px 0 0;color:#f8f6e8;font-size:clamp(11px,3.4vw,14px);line-height:1.35;font-style:italic;font-weight:800;text-shadow:0 2px 3px #000}
+.discovery-actions{display:flex;justify-content:center;gap:10px;width:100%;margin-top:5px;flex-shrink:0}
 .discovery-dismiss,.discovery-shop{
- flex:1;min-height:44px;border-radius:11px;font-size:11px;
- font-weight:1000;letter-spacing:.2px;padding:11px 12px;
- touch-action:manipulation;
+ flex:1;min-width:0;min-height:46px;border-radius:15px;font-size:clamp(11px,3.5vw,16px);
+ font-weight:1000;font-style:italic;letter-spacing:-.15px;padding:10px 5px;touch-action:manipulation;
+ display:flex;align-items:center;justify-content:center;gap:5px;line-height:1.1;
 }
-.discovery-dismiss{color:#dcf1f4;background:#204c5c;border:1px solid #55899b}
-.discovery-shop{color:#31200b;background:#ffc875;border:1px solid #ffe0a2}
-@keyframes discovery-appear{
- from{opacity:0;transform:translateY(9px) scale(.97)}
- to{opacity:1;transform:translateY(0) scale(1)}
+.discovery-dismiss{color:#fff;background:linear-gradient(#42c7ff,#0877c5 45%,#064c91 92%);border:2px solid #b1edff;box-shadow:0 4px 0 #073752,0 6px 9px #0009,inset 0 1px 0 #fff9;text-shadow:0 2px 2px #002b60}
+.discovery-shop{color:#3a2309;background:linear-gradient(#fff277,#ffcf25 44%,#ffa315 91%);border:2px solid #fff0a2;box-shadow:0 4px 0 #a85b0b,0 6px 9px #0009,inset 0 1px 0 #fff9}
+.discovery-shop svg{width:21px;height:21px;flex:none}
+.discovery-actions button:active{transform:translateY(3px);box-shadow:none}
+@keyframes discovery-appear{from{opacity:0;transform:translateY(9px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-height:620px){
+ #discovery-banner .discovery-modal{gap:5px;padding:30px 12px 14px}
+ .discovery-art{height:clamp(70px,25dvh,145px)}
+ .discovery-ribbon{margin-bottom:0}
+ .discovery-item{gap:5px}
+ .discovery-actions{margin-top:2px}
+ .discovery-item .discovery-name{min-height:36px;padding:6px 12px}
+ .discovery-bonus{min-height:36px;padding:6px 8px}
 }
-@media (max-height:620px){
- #discovery-banner .discovery-modal{gap:8px;padding:19px 16px 16px}
- .discovery-spark{font-size:27px}
- .discovery-actions{margin-top:4px}
+@media(orientation:landscape) and (max-height:520px){
+ #discovery-banner .discovery-modal{width:min(100%,620px);max-width:620px;padding:20px 14px 12px;gap:4px}
+ .discovery-crest{width:62px}
+ .discovery-ribbon{width:76%}
+ #discovery-banner .discovery-caption{padding:7px 4px;font-size:17px}
+ .discovery-item{display:grid;grid-template-columns:37% minmax(0,1fr);grid-template-rows:auto auto auto;gap:5px 9px}
+ .discovery-item .discovery-art{grid-column:1;grid-row:1/4;width:100%;height:clamp(84px,35dvh,160px);padding:0}
+ .discovery-item .discovery-name,.discovery-item .discovery-rarity,.discovery-item .discovery-bonus{grid-column:2;justify-self:center}
+ .discovery-item .discovery-rarity{padding:5px 19px}
+ .discovery-item .discovery-bonus{font-size:12px}
+ #discovery-banner .discovery-explain{margin:1px 0 0}
+ .discovery-actions button{min-height:44px}
 }
-@media (prefers-reduced-motion:reduce){
- #discovery-banner .discovery-modal{animation:none}
-}
+@media(prefers-reduced-motion:reduce){#discovery-banner .discovery-modal{animation:none}}
 
 /* Vista completa del bate en tienda: relación horizontal, sin zoom ni recorte. */
 #shop .shop-item:has(.shop-preview-art) .shop-preview-art{
@@ -359,15 +418,6 @@
 .item-preview-meta strong{font-size:18px;color:#ffce7c;white-space:nowrap}
 .item-preview-back{background:#25495f;border:1px solid #52788d;border-radius:12px;min-height:46px;flex-shrink:0;font-size:12px;font-weight:900;letter-spacing:.6px}
 @media(max-height:580px){.item-preview-modal{gap:8px;padding:12px}.item-preview-stage{height:32dvh}.item-preview-stage[data-category="bat"]{height:25dvh}}
-
-/* Real shop artwork, not unrelated emoji, for every unlocked cosmetic. */
-#discovery-banner .discovery-modal{max-height:86dvh;overflow-y:auto;justify-content:flex-start;padding-top:38px}
-#discovery-banner .discovery-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:8px;width:100%;min-height:0;overflow-y:auto}
-.discovery-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;padding:8px;border:1px solid #54798d;border-radius:13px;background:radial-gradient(ellipse at 50% 35%,#365a71,#102a3c);font-size:clamp(12px,3.5vw,17px)}
-.discovery-art{width:100%;height:90px;object-fit:contain;display:block}
-.discovery-item:only-child .discovery-art{height:clamp(90px,23dvh,180px)}
-.discovery-item strong{overflow-wrap:anywhere}
-.discovery-actions{flex-shrink:0}
 
 /* Career distance: compact alongside the personal record, no extra panel. */
 .result-bottom{flex-wrap:wrap;align-items:center;gap:6px 10px}

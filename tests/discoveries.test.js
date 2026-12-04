@@ -144,8 +144,16 @@ test('interfaz: no se crean tarjetas ni imágenes de productos ocultos',()=>{
   assert.equal(card.children[1].textContent,'Bate dorado');
   assert.match(card.children[0].src,/assets\/baked\/bats\/gold\.webp/);
   game.showDiscoveries([{category:'bat',item:COLLECTIONS.bat[1]},{category:'ball',item:COLLECTIONS.ball[1]}]);
-  assert.equal(els.get('discovery-items').children.length,2);
-  assert.match(els.get('discovery-items').children[1].children[0].src,/assets\/baked\/balls\//);
+  assert.equal(els.get('discovery-items').children.length,1);
+  assert.equal(game.latestDiscoveryCategory,'bat');
+  assert.equal(els.get('discovery-progress').textContent,'1 / 2');
+  game.advanceDiscovery();
+  assert.equal(els.get('discovery-items').children.length,1);
+  assert.match(els.get('discovery-items').children[0].children[0].src,/assets\/baked\/balls\//);
+  assert.equal(game.latestDiscoveryCategory,'ball');
+  assert.equal(els.get('discovery-progress').textContent,'2 / 2');
+  game.advanceDiscovery();
+  assert.equal(els.get('discovery-banner').hidden,true);
   game.showDiscoveries([]);
   assert.equal(els.get('discovery-banner').hidden,true);
  }finally{
@@ -172,7 +180,7 @@ test('el aviso es un modal superpuesto, independiente del resultado y cerrable',
  assert.match(css,/z-index:20/);
  assert.match(css,/#discovery-banner\[hidden\]\{display:none!important\}/);
  assert.match(gameJs,/click\('discovery-close',\(\)=>this\.closeDiscovery\(\)\)/);
- assert.match(gameJs,/click\('discovery-dismiss',\(\)=>this\.closeDiscovery\(\)\)/);
+ assert.match(gameJs,/click\('discovery-dismiss',\(\)=>this\.advanceDiscovery\(\)\)/);
  const prev=globalThis.document;
  const panel={hidden:true};
  const node=()=>({textContent:'',children:[],focus(){},append(...x){this.children.push(...x)},replaceChildren(){this.children=[]}});
@@ -199,3 +207,37 @@ test('rosa, lavanda y negra se descubren en los primeros 18 batazos y conservan 
 });
 
  test('new pirate peg leg has an independent discovery and does not reallocate existing challenges',()=>{const s=initialSave();s.earnedCoins=1e6;s.furthestZ=1500;s.shots=119;unlockEligible(s);assert.equal(isDiscovered(s,'bat','pata_de_palo'),false);s.shots=120;unlockEligible(s);assert.equal(isDiscovered(s,'bat','pata_de_palo'),true);assert.deepEqual(DISCOVERY_RULES['bat:pata_de_palo'],{group:'play',metric:'shots',target:120});});
+
+test('celebration uses real dynamic art, exact rarity and bonus for all 106 cosmetics',()=>{
+ const original=globalThis.document,els=new Map();
+ const node=()=>({children:[],textContent:'',hidden:false,append(...x){this.children.push(...x)},replaceChildren(){this.children=[]},focus(){},setAttribute(){}});
+ globalThis.document={getElementById(id){if(!els.has(id))els.set(id,node());return els.get(id)},createElement:node};
+ try{
+  const game=Object.create(BaseballGame.prototype),all=Object.entries(COLLECTIONS).flatMap(([category,items])=>items.map(item=>({category,item})));
+  game.showDiscoveries(all);
+  const ranks={'COMÚN':'common','POCO COMÚN':'uncommon','RARO':'rare','ÉPICO':'epic','LEYENDA':'legend'};
+  for(let i=0;i<all.length;i++){
+   const {category,item}=all[i],card=els.get('discovery-items').children[0];
+   assert.ok(card.className.includes('discovery-'+category));
+   assert.ok(card.className.includes('discovery-'+ranks[item.rarity]));
+   assert.equal(card.children[0].alt,item.name);
+   assert.match(card.children[0].src,new RegExp('/'+item.id+'(?:/ready)?\\.webp'));
+   assert.equal(card.children[1].textContent,item.name);
+   assert.equal(card.children[2].textContent,item.rarity);
+   const label=card.children[3].children[1];
+   assert.equal(label.children.length?label.children.map(x=>x.textContent).join(''):label.textContent,item.description);
+   assert.equal(game.latestDiscoveryCategory,category);
+   assert.equal(els.get('discovery-progress').textContent,(i+1)+' / '+all.length);
+   game.advanceDiscovery();
+  }
+  assert.equal(els.get('discovery-banner').hidden,true);
+  assert.equal(game.discoveryQueue.length,0);
+  game.showDiscoveries([all[0]]);
+  assert.equal(els.get('discovery-progress').hidden,true);
+ }finally{if(original===undefined)delete globalThis.document;else globalThis.document=original}
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),css=readFileSync(new URL('../style.css',import.meta.url),'utf8');
+ for(const cls of ['discovery-stadium','discovery-crest','discovery-ribbon'])assert.ok(html.includes('class="'+cls+'"'));
+ assert.match(css,/\.discovery-epic\{/);
+ assert.match(css,/\.discovery-legend\{/);
+ assert.match(css,/@media\(orientation:landscape\) and \(max-height:520px\)/);
+});
