@@ -163,7 +163,10 @@ export function paintThemedBall(ctx,item,size=120){
    circle(ctx,0,0,14,'#33212c');break;
   }
   case 'candy':
-   for(let i=0;i<8;i++){const a=i*TAU/8;poly(ctx,[[0,0],[Math.cos(a)*52,Math.sin(a)*52],[Math.cos(a+.77)*52,Math.sin(a+.77)*52]],i%2?accent:c)}
+   for(let i=0;i<5;i++){
+    const pts=[];for(let j=0;j<=24;j++){const r=j*2.15,a=i*TAU/5+r*.058;pts.push([Math.cos(a)*r,Math.sin(a)*r]);}
+    line(ctx,pts,'#fff0e5',10);
+   }
    break;
   case 'crystal':
    poly(ctx,[[-38,-19],[-10,-43],[24,-39],[44,-6],[24,37],[-11,43],[-44,9]],'#bceeff');
