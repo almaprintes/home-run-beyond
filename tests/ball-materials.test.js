@@ -38,8 +38,7 @@ test('la sombra usa el tejado cuando la pelota vuela encima de un edificio',()=>
 test('el sprite dibuja sombra, estela tenue y anillo de contacto sin alterar físicas',()=>{
  const code=readFileSync(new URL('../src/sprites.js',import.meta.url),'utf8');
  const game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
- assert.match(code,/const normalSize=ballSpriteDiameter\(radiusPx,width\)/);
- assert.ok(code.includes("const showcase=game.save?.equippedBall==='golf'&&game.state==='orbit'"),'only golf final orbit has a cosmetic size exception');
+ assert.match(code,/const size=ballSpriteDiameter\(radiusPx,width\)/);
  assert.match(code,/const surface=surfaceBelowBall\(b\)/);
  assert.doesNotMatch(code,/const impact=ballImpactOpacity\(b\.impactAge\)/);
  assert.doesNotMatch(code,/createLinearGradient/);

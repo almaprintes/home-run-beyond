@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shadeGolfSphere,golfCameraSpin} from '../src/sprites.js';
+import {shadeGolfSphere,golfPrintAngle} from '../src/sprites.js';
 import {bakedAssetUrl} from '../src/baked-assets.js';
 import {readFileSync} from 'node:fs';
 test('approved golf wordmark is present and only on the front hemisphere',()=>{
@@ -14,15 +14,30 @@ test('approved golf wordmark is present and only on the front hemisphere',()=>{
  assert.equal(bakedAssetUrl('ball','golf'),'./assets/baked/balls/golf.webp?v=0.77.219');
  assert.deepEqual(readFileSync(new URL('../assets/approved/balls/golf.webp',import.meta.url)),readFileSync(new URL('../assets/baked/balls/golf.webp',import.meta.url)));
 });
-test('golf logo faces camera upright through complete orbit, without changing physics spin',()=>{
- const n=96,base={orientation:[.6,0,0,.8],visualOrientation:[.6,0,0,.8]},before=JSON.stringify(base);
+test('final orbit only turns visible printing in place, never the sphere or hidden logo',()=>{
+ const n=96,base={orientation:[0,0,Math.sin(.6),Math.cos(.6)]},before=JSON.stringify(base);
  const a=new Uint8ClampedArray(n*n*4),b=new Uint8ClampedArray(a.length);
- shadeGolfSphere(golfCameraSpin(base,[0,2,6],[0,0,0]),[0,2,6],[0,0,0],a,n);
+ assert.ok(Math.abs(golfPrintAngle(base,[0,0,6],[0,0,0],1)+1.2)<1e-6);
+ assert.equal(golfPrintAngle(base,[0,0,6],[0,0,0],0),0);
  for(let j=0;j<=16;j++){
   const t=j*Math.PI/8,cam=[6*Math.sin(t),2,6*Math.cos(t)];
-  const spin=golfCameraSpin(base,cam,[0,0,0]);shadeGolfSphere(spin,cam,[0,0,0],b,n);
-  let error=0;for(let i=0;i<a.length;i++)error+=Math.abs(a[i]-b[i]);
-  assert.ok(error/a.length<1.5,'orbit wordmark must not turn sideways');
+  shadeGolfSphere(base,cam,[0,0,0],a,n,0);
+  shadeGolfSphere(base,cam,[0,0,0],b,n,1);
+  assert.deepEqual(a.filter((_,i)=>i%4===3),b.filter((_,i)=>i%4===3));
+  if(cam[2]<=0)assert.deepEqual(a,b,'hidden print cannot be pulled toward camera');
+  // Outside the print's maximum radial extent, the dimple lighting is unchanged.
+  if(j===0)for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   if(Math.hypot((x+.5)*2/n-1,(y+.5)*2/n-1)>.75){
+    const i=(y*n+x)*4;assert.deepEqual(a.slice(i,i+4),b.slice(i,i+4));
+   }
+  }
  }
  assert.equal(JSON.stringify(base),before);
+ // Logo pointing into the ground cannot be lifted into sight.
+ const down={orientation:[Math.SQRT1_2,0,0,Math.SQRT1_2]};
+ assert.equal(golfPrintAngle(down,[0,4,0],[0,0,0],1),0);
+ const code=readFileSync(new URL('../src/sprites.js',import.meta.url),'utf8');
+ assert.ok(code.includes('const size=ballSpriteDiameter(radiusPx,width);'));
+ assert.ok(!code.includes('golfCameraSpin'));
+ assert.ok(!code.includes('const showcase='));
 });
