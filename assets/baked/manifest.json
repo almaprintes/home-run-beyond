@@ -6,9 +6,9 @@
     "outfitFrames": 342,
     "uniformAlphaValidated": 342,
     "bats": 36,
-    "balls": 35,
-    "ballsValidated": 35,
-    "total": 413
+    "balls": 36,
+    "ballsValidated": 36,
+    "total": 414
   },
   "poses": [
     "ready",
@@ -115,6 +115,7 @@
     "tenis",
     "golf",
     "playa",
+    "saltarina",
     "sandia",
     "naranja",
     "ojo",
