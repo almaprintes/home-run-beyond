@@ -175,3 +175,11 @@ test('colores básicos no cuestan como acabados exclusivos',()=>{
  assert.equal(cosmeticItem('bat','ruby').price,cosmeticItem('bat','ocean').price);
  assert.equal(cosmeticItem('outfit','purple').price,cosmeticItem('outfit','green').price);
 });
+
+
+test('Katniss and Peeta display their full names without changing saved IDs or prices',()=>{
+ for(const [id,name,price] of [['arquera_ignea','Katniss Everdeen',8400],['panadero_rebelde','Peeta Mellark',7800]]){
+  const item=OUTFIT_CATALOG.find(x=>x.id===id);
+  assert.ok(item);assert.equal(item.name,name);assert.equal(item.price,price);
+ }
+});

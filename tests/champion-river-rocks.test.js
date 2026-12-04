@@ -1,3 +1,4 @@
+import {WORLD_RENDER_ORDER} from '../src/engine.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -13,7 +14,8 @@ test('champion has the reference silhouette, closed front/back geometry and an a
  assert.equal(texture.toString('ascii',8,12),'WEBP');
  const engine=readFileSync(new URL('../src/engine.js',import.meta.url),'utf8');
  assert.match(engine,/championFigure:championFigureMesh\(\)/);
- assert.match(engine,/const order=\[[^\]]*'championFigure'/);
+ assert.ok(WORLD_RENDER_ORDER.includes('championFigure'));
+ assert.match(engine,/const order=WORLD_RENDER_ORDER;/);
 });
 test('river has variable banks and matching physical and drawn water surfaces',()=>{
  assert.equal(RIVER_END-RIVER_START,226);assert.equal(RIVER_HALF_WIDTH*2,600);

@@ -100,8 +100,8 @@ ninja|Ninja del diamante|11200|ninja|#303946|#b85665|🥷
 bombero|Bombero valiente|11400|fireman|#d7a142|#f4e7a1|🚒
 robot|Jugador robótico|16000|robot|#91bac6|#435b73|🤖
 acrobata|Acróbata estelar|8400|circus|#703ba9|#eac464|🎪
-arquera_ignea|Arquera ígnea|8400|rebel_archer|#303036|#cf5335|🏹
-panadero_rebelde|Panadero rebelde|7800|rebel_baker|#825338|#e3cfaa|🥖
+arquera_ignea|Katniss Everdeen|8400|rebel_archer|#303036|#cf5335|🏹
+panadero_rebelde|Peeta Mellark|7800|rebel_baker|#825338|#e3cfaa|🥖
 edward_cullen|Edward Cullen|9400|edward_cullen|#44464c|#bb8561|🧛
 bella_swan|Bella Swan|8600|bella_swan|#526044|#73533e|🌙
 marty_mcfly|Marty McFly|9800|marty_mcfly|#b83229|#426b94|🛹

@@ -144,7 +144,8 @@ test('original grass tile is an offline-cached 192px PNG',()=>{
  const version=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
  assert.ok(sw.includes('grass-original-v1.png?v='+version));
  const shader=readFileSync(new URL('../src/engine.js',import.meta.url),'utf8');
- assert.match(shader,/base=vCol\*modulation/);
+ assert.match(shader,/groundTint=mix\(vCol,mix\(meadow,pine,pineBlend\),transitionWindow\*smoothstep/);
+ assert.match(shader,/base=groundTint\*modulation/);
 });
 
 test('original surface textures are independently cached, 192px and small',()=>{

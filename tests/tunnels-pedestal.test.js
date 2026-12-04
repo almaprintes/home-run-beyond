@@ -1,3 +1,4 @@
+import {WORLD_RENDER_ORDER} from '../src/engine.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -44,5 +45,6 @@ test('Champion pedestal has overlapping tiers and is registered in the actual re
  assert.ok(CHAMPION_COLLIDERS.some(p=>p.min[1]<=-.18));
  const source=readFileSync(new URL('../src/engine.js',import.meta.url),'utf8');
  assert.match(source,/monumentRing:prism\(32\)/);
- assert.match(source,/const order=\[[^\]]*'monumentRing'/);
+ assert.ok(WORLD_RENDER_ORDER.includes('monumentRing'));
+ assert.match(source,/const order=WORLD_RENDER_ORDER;/);
 });
