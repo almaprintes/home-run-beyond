@@ -78,7 +78,7 @@ test('cada selección prepara las poses completas y su propio bate y pelota',()=
  assert.ok(options.includes(bakedAssetUrl('outfit','futbol_azulgrana','follow',true)));
  assert.ok(options.includes(bakedAssetUrl('bat','trucha')));
  assert.ok(options.includes(bakedAssetUrl('ball','luna')));
- assert.deepEqual(equippedAssetPaths('red','classic','classic'),[...OUTFIT_POSES.map(pose=>bakedAssetUrl('outfit','red',pose)),bakedAssetUrl('ball','classic')]);
+ assert.deepEqual(equippedAssetPaths('red','classic','classic'),[...OUTFIT_POSES.map(pose=>bakedAssetUrl('outfit','red',pose)),...OUTFIT_POSES.map(pose=>bakedAssetUrl('outfit','red',pose,true)),bakedAssetUrl('bat','classic'),bakedAssetUrl('ball','classic')]);
  assert.throws(()=>bakedAssetUrl('outfit','../../bad','ready'));
 });
 test('el sprite completo se elige por pose, sin volver a pintar el cuerpo encima',()=>{

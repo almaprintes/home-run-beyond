@@ -13,7 +13,7 @@ test('ocho pelotas con las costuras originales, 28 especiales sin costuras ajena
  assert.equal(BAKED_ASSET_COUNT,465);
  for(const item of BALL_CATALOG){
   const paths=equippedAssetPaths('red','classic',item.id);
-  assert.deepEqual(paths,[...OUTFIT_POSES.map(pose=>bakedAssetUrl('outfit','red',pose)),bakedAssetUrl('ball',item.id)]);
+  assert.deepEqual(paths,[...OUTFIT_POSES.map(pose=>bakedAssetUrl('outfit','red',pose)),...OUTFIT_POSES.map(pose=>bakedAssetUrl('outfit','red',pose,true)),bakedAssetUrl('bat','classic'),bakedAssetUrl('ball',item.id)]);
   assert.ok(!paths.some(path=>path.includes('ball-textures/')));
  }
 });

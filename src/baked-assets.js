@@ -22,10 +22,9 @@ export function equippedAssetPaths(outfitId,batId,ballId){
  const files=[];
  // The default outfit also uses the repaired, validated frames.
  for(const pose of (outfitId==='cricket'?CRICKET_POSES:OUTFIT_POSES))files.push(bakedAssetUrl('outfit',outfitId,pose,false));
- if(batId!=='classic'){
-  for(const pose of (outfitId==='cricket'?CRICKET_POSES:OUTFIT_POSES))files.push(bakedAssetUrl('outfit',outfitId,pose,true));
-  files.push(bakedAssetUrl('bat',batId));
- }
+ // Keep the complete pose as fallback, including for the classic bat.
+ for(const pose of (outfitId==='cricket'?CRICKET_POSES:OUTFIT_POSES))files.push(bakedAssetUrl('outfit',outfitId,pose,true));
+ files.push(bakedAssetUrl('bat',batId));
  files.push(bakedAssetUrl('ball',ballId));
  return [...new Set(files)];
 }
