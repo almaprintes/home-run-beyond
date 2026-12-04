@@ -40,7 +40,9 @@ test('sin tocar, bola pasa por detrás y canta STRIKE una sola vez sin dar moned
  assert.equal(els.get('result-meters').textContent,'0');
  assert.equal(els.get('again').hidden,false);
  assert.equal(selectBatterPose({state:'rest',ball:null}),'ready','el jugador no desaparece al fallar');
- assert.equal(JSON.stringify(g.save),before,'una bola no bateada no altera el progreso');
+ const expected=JSON.parse(before);expected.careerStats.strikes=1;
+ assert.deepEqual(g.save,expected,'solo se registra el strike, sin alterar monedas, distancia ni progreso');
+ g.finishStrike();assert.equal(g.save.careerStats.strikes,1,'no duplicar el strike');
  assert.ok(pitcherBallPosition(1.2).z< -4.7,'bola detrás de home');
  assert.equal(pitcherBallPosition(1.26),null,'el lanzamiento acaba fuera del home');
 }));
@@ -58,7 +60,7 @@ test('swing muy temprano falla de verdad y nunca lanza una bola débil',()=>with
  assert.equal(g.state,'rest');
  assert.equal(hit(),0);assert.equal(spoken(),1);
  assert.equal(els.get('result-coins').textContent,'+0');
- assert.equal(g.save.shots,0);
+ assert.equal(g.save.shots,0);assert.equal(g.save.careerStats.strikes,1);
 }));
 
 test('contacto bien sincronizado conserva el batazo',()=>withDOM(()=>{
