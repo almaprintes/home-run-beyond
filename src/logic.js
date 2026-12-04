@@ -1,12 +1,57 @@
 import {TUNNEL_REWARD,sanitizeTunnels} from './tunnel-challenge.js?v=0.77.102';
-import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.222';
-import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.222';
+import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.223';
+import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.223';
 export const SAVE_KEY='hrb-v1-progress';
 export const MAX_LEVEL=10000;
 export const MULTIPLIER_MAX_LEVEL=51;
 export function skillMaxLevel(key){return key==='multiplier'?MULTIPLIER_MAX_LEVEL:MAX_LEVEL}
 export const BONUS_EVERY=5;
-export const DEFAULT_SAVE=Object.freeze({version:3,coins:170,best:0,shots:0,totalMeters:0,earnedCoins:0,furthestZ:0,lastDiscoveryShot:0,levels:{power:1,swing:1,multiplier:1},owned:['classic'],equipped:'classic',ownedOutfits:['red'],equippedOutfit:'red',ownedBalls:['classic'],equippedBall:'classic',sound:true,music:false,voice:true,vibration:true,reducedEffects:false,cinematicCamera:true,showHints:true,battingControl:'momentum',graphics:'auto',batterySaver:false,seenIntro:false,achievements:[],completedTunnels:[],squirrelMisses:0,discovered:[...STARTER_DISCOVERIES],discoveryStats:{...INITIAL_DISCOVERY_STATS},discoveryFlags:[],paidUpgrades:0,bonusClaims:0,pendingLegacyBonuses:0});
+// New counters start at zero on migration; existing career totals remain intact.
+const CAREER_KEYS=['hits','strikes','bounces','maxBounces','cars','gulls','glass','glassCoins','water','roof','road','swamp','squirrel','balloon','balloonMeters','maxCoins','maxFlightMs','maxRetreat','maxSpeedKmh'];
+const careerNumber=n=>Number.isFinite(n)?Math.max(0,Math.min(2e12,Math.floor(n))):0;
+export function initialCareerStats(){return {...Object.fromEntries(CAREER_KEYS.map(k=>[k,0])),equipment:{bat:{},outfit:{},ball:{}},bestBall:{}}}
+const careerCatalog={bat:BAT_CATALOG,outfit:OUTFIT_CATALOG,ball:BALL_CATALOG};
+export function sanitizeCareerStats(raw){
+ const s=initialCareerStats();if(!raw||typeof raw!=='object')return s;
+ for(const k of CAREER_KEYS)s[k]=careerNumber(raw[k]);
+ for(const [category,items] of Object.entries(careerCatalog))for(const item of items){
+  const n=Math.min(s.hits,careerNumber(raw.equipment?.[category]?.[item.id]));if(n)s.equipment[category][item.id]=n;
+ }
+ for(const item of BALL_CATALOG){const n=careerNumber(raw.bestBall?.[item.id]);if(n&&s.equipment.ball[item.id])s.bestBall[item.id]=n}
+ return s;
+}
+export function recordCareerStrike(save){const s=save.careerStats??=initialCareerStats();s.strikes=careerNumber(s.strikes+1)}
+export function recordCareerHit(save,reward,meta={}){
+ const s=save.careerStats??=initialCareerStats(),add=(k,n)=>{s[k]=careerNumber(s[k]+careerNumber(n))},max=(k,n)=>{s[k]=Math.max(s[k],careerNumber(n))};
+ add('hits',1);add('cars',reward.carCount);add('gulls',reward.gullCount);add('glass',reward.glassCount);add('glassCoins',reward.glassDeduction);
+ add('bounces',meta.bounces);max('maxBounces',meta.bounces);max('maxCoins',reward.coins);max('maxFlightMs',Math.round((meta.seconds||0)*1000));
+ max('maxRetreat',Math.max(0,(meta.peakZ||0)-reward.meters));max('maxSpeedKmh',(meta.initialSpeed||0)*3.6);
+ for(const k of ['water','roof','road','swamp','squirrel','balloon'])if(meta[k])add(k,1);
+ add('balloonMeters',meta.balloonMeters);
+ for(const [category,id] of [['bat',save.equipped],['outfit',save.equippedOutfit],['ball',save.equippedBall]]){
+  if(!careerCatalog[category].some(x=>x.id===id))continue;
+  const counts=s.equipment[category];counts[id]=careerNumber((counts[id]||0)+1);
+  if(category==='ball'&&reward.meters>0)s.bestBall[id]=Math.max(s.bestBall[id]||0,careerNumber(reward.meters));
+ }
+}
+export const ASTRAL_DISTANCES=Object.freeze([
+ {name:'Altitud de la órbita de la EEI',km:400,icon:'🛰️',note:'Altitud aproximada, no trayectoria orbital'},
+ {name:'Una vuelta al ecuador terrestre',km:40075,icon:'🌍',note:'Circunferencia ecuatorial aproximada'},
+ {name:'De la Tierra a la Luna',km:384400,icon:'🌕',note:'Distancia media'},
+ {name:'De la Tierra al Sol',km:149597870.7,icon:'☀️',note:'Una unidad astronómica'}
+]);
+export function astralProgress(meters){const km=careerNumber(meters)/1000;return ASTRAL_DISTANCES.map(a=>({...a,ratio:km/a.km}))}
+export function careerSummary(save){
+ const s=sanitizeCareerStats(save.careerStats),favorites={};
+ for(const [category,items] of Object.entries(careerCatalog)){
+  const ranked=items.filter(x=>s.equipment[category][x.id]>0).map(x=>({name:x.name,count:s.equipment[category][x.id]})).sort((a,b)=>b.count-a.count);
+  favorites[category]=ranked.length?{...ranked[0],ties:ranked.filter(x=>x.count===ranked[0].count).length}:null;
+ }
+ const balls=BALL_CATALOG.filter(x=>s.equipment.ball[x.id]>0).map(x=>({name:x.name,count:s.equipment.ball[x.id],best:s.bestBall[x.id]||0})).sort((a,b)=>b.best-a.best||b.count-a.count);
+ const shots=careerNumber(save.shots),meters=careerNumber(save.totalMeters);
+ return {tracked:s,shots,meters,best:careerNumber(save.best),furthest:Math.max(careerNumber(save.best),careerNumber(save.furthestZ)),average:shots?Math.round(meters/shots):0,perfect:careerNumber(save.discoveryStats?.perfectHits),precise:careerNumber(save.discoveryStats?.preciseHits),streak:careerNumber(save.discoveryStats?.bestGoodStreak),records:careerNumber(save.discoveryStats?.recordBreaks),tunnels:save.completedTunnels?.length||0,owned:(save.owned?.length||0)+(save.ownedOutfits?.length||0)+(save.ownedBalls?.length||0),catalogSize:BAT_CATALOG.length+OUTFIT_CATALOG.length+BALL_CATALOG.length,favorites,balls,astral:astralProgress(meters)};
+}
+export const DEFAULT_SAVE=Object.freeze({version:3,coins:170,best:0,shots:0,totalMeters:0,earnedCoins:0,furthestZ:0,lastDiscoveryShot:0,levels:{power:1,swing:1,multiplier:1},owned:['classic'],equipped:'classic',ownedOutfits:['red'],equippedOutfit:'red',ownedBalls:['classic'],equippedBall:'classic',sound:true,music:false,voice:true,vibration:true,reducedEffects:false,cinematicCamera:true,showHints:true,battingControl:'momentum',graphics:'auto',batterySaver:false,seenIntro:false,achievements:[],completedTunnels:[],squirrelMisses:0,discovered:[...STARTER_DISCOVERIES],discoveryStats:{...INITIAL_DISCOVERY_STATS},discoveryFlags:[],paidUpgrades:0,bonusClaims:0,pendingLegacyBonuses:0,careerStats:initialCareerStats()});
 export function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
 export function initialSave(){return JSON.parse(JSON.stringify(DEFAULT_SAVE))}
 export function sanitizeSave(raw){
@@ -60,6 +105,7 @@ export function sanitizeSave(raw){
  s.completedTunnels=sanitizeTunnels(raw.completedTunnels);
  s.squirrelMisses=Number.isSafeInteger(raw.squirrelMisses)?clamp(raw.squirrelMisses,0,9):0;
  sanitizeDiscovery(s,raw);
+ s.careerStats=sanitizeCareerStats(raw.careerStats);
  return s;
 }
 export const formatInt=n=>Math.round(n).toLocaleString('es-ES');

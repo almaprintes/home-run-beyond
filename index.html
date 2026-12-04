@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=0.77.0"/>
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png?v=0.77.0"/>
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=0.77.0"/>
-<link rel="stylesheet" href="./style.css?v=0.77.222"/>
+<link rel="stylesheet" href="./style.css?v=0.77.223"/>
 <title>Home Run Beyond ⚾</title>
 </head>
 <body>
@@ -35,6 +35,7 @@
         <div class="menu-actions">
           <button type="button" class="menu-play" id="menu-play">⚾ <strong>JUGAR</strong> <span>➜</span></button>
           <button type="button" class="menu-secondary" id="menu-shop">🛍️ <strong>TIENDA</strong></button>
+          <button type="button" class="menu-secondary menu-career" id="menu-career">📊 <strong>ESTADÍSTICAS</strong></button>
           <button type="button" class="menu-secondary" id="menu-settings">⚙️ <strong>CONFIGURACIÓN</strong></button>
         </div>
       </div>
@@ -42,7 +43,7 @@
         <div class="menu-stats"><span>RÉCORD <strong id="menu-best">0 m</strong></span><span>GOLPES <strong id="menu-shots">0</strong></span><span>REGIÓN <strong id="menu-region">ESTADIO</strong></span></div>
         <div class="menu-equipment" id="menu-equipment">🏏 Clásico · 👕 Rojo · ⚾ Blanca</div>
         <small>Sin registro · Partidas rápidas · Guardado local</small>
-        <small class="menu-version">VERSIÓN 0.77.222</small>
+        <small class="menu-version">VERSIÓN 0.77.223</small>
       </div>
     </div>
   </section>
@@ -189,6 +190,22 @@
       <button type="button" class="item-preview-back" id="item-preview-back">VOLVER A LA TIENDA</button>
     </div>
   </section>
+  <section class="layer modal-shell career-shell" id="career-stats" hidden>
+    <div class="modal career-modal" role="dialog" aria-modal="true" aria-labelledby="career-title">
+      <div class="modal-head"><div><small>TU HISTORIA EN EL DIAMANTE</small><h2 id="career-title">Estadísticas</h2></div><button type="button" class="x" id="career-close" aria-label="Cerrar estadísticas">×</button></div>
+      <div class="career-hero"><span>🏆 TU MEJOR BATAZO</span><strong id="career-best">—</strong><small>Distancia final de récord</small></div>
+      <div class="career-grid career-headline"><div class="career-stat"><span>🌌 Distancia acumulada</span><strong id="career-distance">—</strong></div><div class="career-stat"><span>⚾ Batazos</span><strong id="career-shots">—</strong></div></div>
+      <section class="career-section career-astral"><h3>🚀 TU VIAJE POR EL UNIVERSO</h3><p>Si sumáramos todos tus batazos en un viaje espacial...</p><div id="career-astral-list"></div></section>
+      <section class="career-section"><h3>TU TRAYECTORIA</h3><div class="career-grid"><div class="career-stat"><span>Media por batazo</span><strong id="career-average">—</strong></div><div class="career-stat"><span>Punto más lejano</span><strong id="career-furthest">—</strong></div><div class="career-stat"><span>Perfectos registrados</span><strong id="career-perfect">—</strong></div><div class="career-stat"><span>Excelentes o perfectos</span><strong id="career-precise">—</strong></div><div class="career-stat"><span>Mejor racha registrada</span><strong id="career-streak">—</strong></div><div class="career-stat"><span>Récords batidos registrados</span><strong id="career-records">—</strong></div><div class="career-stat"><span>Túneles conseguidos</span><strong id="career-tunnels">—</strong></div><div class="career-stat"><span>Colección adquirida</span><strong id="career-owned">—</strong></div></div></section>
+      <div class="career-tracking"><strong>DESDE LA VERSIÓN 0.77.223</strong><span id="career-tracked">—</span><small>Los siguientes datos se empiezan a guardar ahora. No se estiman los de partidas anteriores.</small></div>
+      <section class="career-section"><h3>BATAZOS MEMORABLES</h3><div class="career-grid"><div class="career-stat"><span>🪙 Mayor premio</span><strong id="career-maxCoins">—</strong></div><div class="career-stat"><span>⚡ Mayor velocidad inicial</span><strong id="career-maxSpeedKmh">—</strong></div><div class="career-stat"><span>Más rebotes en un golpe</span><strong id="career-maxBounces">—</strong></div><div class="career-stat"><span>Mayor tiempo de simulación</span><strong id="career-maxFlightMs">—</strong></div><div class="career-stat"><span>Mayor distancia perdida al retroceder</span><strong id="career-maxRetreat">—</strong></div><div class="career-stat"><span>Rebotes acumulados</span><strong id="career-bounces">—</strong></div></div></section>
+      <section class="career-section"><h3>TRAVESURAS Y AVENTURAS</h3><div class="career-grid"><div class="career-stat"><span>🚗 Coches golpeados</span><strong id="career-cars">—</strong></div><div class="career-stat"><span>🪽 Gaviotas golpeadas</span><strong id="career-gulls">—</strong></div><div class="career-stat"><span>🪟 Cristales rotos</span><strong id="career-glass">—</strong></div><div class="career-stat"><span>Monedas descontadas por cristales</span><strong id="career-glassCoins">—</strong></div><div class="career-stat"><span>Batazos con contacto de agua</span><strong id="career-water">—</strong></div><div class="career-stat"><span>Batazos con contacto de tejado</span><strong id="career-roof">—</strong></div><div class="career-stat"><span>Batazos con contacto de asfalto</span><strong id="career-road">—</strong></div><div class="career-stat"><span>Batazos con contacto de pantano</span><strong id="career-swamp">—</strong></div><div class="career-stat"><span>🐿️ Ayudas de ardilla</span><strong id="career-squirrel">—</strong></div><div class="career-stat"><span>🎈 Viajes en globo</span><strong id="career-balloon">—</strong></div><div class="career-stat"><span>Distancia extra en globo</span><strong id="career-balloonMeters">—</strong></div></div></section>
+      <section class="career-section"><h3>EL EQUIPO QUE MÁS USAS</h3><div class="career-favorite"><span>🏏 Bate</span><strong id="career-favorite-bat">—</strong><small id="career-uses-bat">—</small></div><div class="career-favorite"><span>👕 Personaje</span><strong id="career-favorite-outfit">—</strong><small id="career-uses-outfit">—</small></div><div class="career-favorite"><span>⚾ Pelota</span><strong id="career-favorite-ball">—</strong><small id="career-uses-ball">—</small></div></section>
+      <section class="career-section"><h3>TUS RÉCORDS POR PELOTA</h3><div id="career-ball-list"></div></section>
+      <p class="career-note">Guardado en este dispositivo junto a tu progreso. El modo de pruebas no altera tus estadísticas reales.</p>
+      <button type="button" class="main-button career-back" id="career-back">VOLVER AL MENÚ</button>
+    </div>
+  </section>
   <section class="layer modal-shell" id="settings" hidden>
     <div class="modal settings-modal">
       <div class="modal-head"><div><small>A TU GUSTO</small><h2>Configuración</h2></div><button class="x" id="settings-close" aria-label="Cerrar configuración">×</button></div>
@@ -230,7 +247,7 @@
         <button id="settings-reset" class="setting-action setting-danger">Restablecer todos los datos de este dispositivo</button>
         <p class="settings-explain">Sin registro. Monedas, mejoras y cosméticos solo en este dispositivo. Borrar datos es irreversible.</p>
       </div>
-      <div class="foot-note">Home Run Beyond · CraftRace Studio · Versión 0.77.222</div>
+      <div class="foot-note">Home Run Beyond · CraftRace Studio · Versión 0.77.223</div>
     </div>
   </section>
   <section class="layer modal-shell" id="welcome" hidden>
@@ -246,6 +263,6 @@
   </section>
   <div id="quality" class="quality low"><span>CALIDAD</span> <strong id="fps">— FPS</strong></div>
 </div>
-<script type="module" src="./src/main.js?v=0.77.222"></script>
+<script type="module" src="./src/main.js?v=0.77.223"></script>
 </body>
 </html>
