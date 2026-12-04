@@ -1,18 +1,18 @@
-import {BALLOON_HEIGHT,balloonPose} from './balloon-event.js?v=0.77.218';
+import {BALLOON_HEIGHT,balloonPose} from './balloon-event.js?v=0.77.219';
 import {shadeBowling} from './bowling-volume.js?v=0.77.109';
 import {shadeFootball} from './football-volume.js?v=0.77.104';
 import {shadePirateSkull,skullVisibleRadius,skullSupport} from './pirate-skull.js?v=0.77.105';
-import {ballShapeProfile} from './ball-shapes.js?v=0.77.218';
+import {ballShapeProfile} from './ball-shapes.js?v=0.77.219';
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
 import {pitchBallSpin,rotateQuaternion} from './ball-spin.js?v=0.77.88';
-import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.218';
-import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.218';
+import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.219';
+import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.219';
 import {GULL_ATLAS,GULL_CELL,visibleGulls,gullFrame} from './gulls.js?v=0.77.88';
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.218';
-import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes,tunnelSquirrelPose} from './world.js?v=0.77.218';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.219';
+import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes,tunnelSquirrelPose} from './world.js?v=0.77.219';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
-import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.218';
-import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.218';
+import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.219';
+import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.219';
 
 
 // Recortes 2.5D tomados de las tres láminas aprobadas. No hay re-render ni
@@ -27,8 +27,8 @@ export const BATTER_ASSETS=Object.freeze({
  trail:'./assets/swing-trail.webp',
  spark:'./assets/hit-spark.webp',
  gull:GULL_ATLAS,
- squirrel:'./assets/environment/squirrel-premium.webp?v=0.77.218',
- balloon:'./assets/environment/balloon-premium.webp?v=0.77.218'
+ squirrel:'./assets/environment/squirrel-premium.webp?v=0.77.219',
+ balloon:'./assets/environment/balloon-premium.webp?v=0.77.219'
 });
 
 // Six hand-registered, full-body renders from the approved personalized artwork.
@@ -190,6 +190,69 @@ export function shadeRollingSurface(source,w,h,spin,camera,target,output,size=BA
  // Same seven curved colour bands as the approved rainbow artwork.
  const RAINBOW_BANDS=[[235,55,88],[255,144,43],[251,224,73],[60,196,108],[53,160,235],[133,78,230],[219,71,184]];
  const BEACH_PANELS=[[246,84,93],[246,213,81],[78,181,222],[95,206,133],[245,245,240],[154,102,205]];
+ // Wordmark masks extracted from the approved HOME RUN / BEYOND logo.
+ const GOLF_WORDMARK=[
+  {w:96,h:14,x:-.64,y:.21,width:1.28,height:.187,ink:[12,37,52],rows:[
+'1540054006a4005540055455554005555005500550540054',
+'2fd01fe06fff80bfc00ff8bfffe00bfffd0bf40fe1fc02fc',
+'2fd01fe1ffffe0bfd01ff8bfffe00bffff4bf40fe1fe01fc',
+'2fd01fe3fe6ff4bfe02ff8bfaa900bf9bfcbf40fe1ff81fc',
+'2fd01fd7f807f8bff03ff8bf40000bf02fcbf40fe1ffd2fc',
+'2fe56fd7f402fcbff47ff8bf95400bf02fcbf40fe1fff5fc',
+'2fffffdbf402fc7eb8baf8bfffd00bf5bfcbf40fe1fffefc',
+'2fffffdbf402fc7e7df6f8bfffd00bffff4bf40fe1fdfffc',
+'2fe56fd7f402fcbe3ef2f8bf95400bfffd0bf40fe1fc7ffc',
+'2fd01fd7f807f8be2ff2f8bf40000bf5fe0bf41fe1fc2ffc',
+'2fd01fe3fe6ff4be1fe2f8bfaa900bf0ff47fe7fd1fc0ffc',
+'2fd01fe1ffffe0be0fd2f8bfffe00bf4bf82ffffc1fc07fc',
+'2fd01fe06fff80be0b82f8bfffe00bf43fd0bffe01fc01fc',
+'1540054006a40055014154555550055015401aa400540054']},
+  {w:68,h:10,x:-.64,y:-.04,width:.89,height:.131,ink:[204,150,49],rows:[
+'0000000000000000001400000000000000',
+'2ff800bff40781e002fe400b41e007fe40',
+'3ebe00bff403d2e00befd00bd2e00bffd0',
+'3d2e00b80001e7c01f43e00bf1e00b82e0',
+'3eb800bea000ff801f02e00bfae00b81f0',
+'3fbd00bff0007f001f02f00bbfe00b81f0',
+'3d1f40b800003e001f42e00b5fe00b82e0',
+'3e6f40bea0002e000fdbd00b47e00bebd0',
+'3ffd00bff4002e0006ff400b42e00bff80',
+'1550005550001400005500050050015400']}
+ ].map(m=>({...m,pixels:Uint8Array.from(m.rows.flatMap(row=>Array.from({length:m.w},(_,x)=>(parseInt(row.slice((x>>2)*2,(x>>2)*2+2),16)>>(6-2*(x&3)))&3)))}));
+ function golfInk(x,y,z){
+  if(z<=0)return null;
+  for(const m of GOLF_WORDMARK){
+   const u=(x-m.x)/m.width*m.w-.5,v=(m.y-y)/m.height*m.h-.5;
+   if(u<-.5||v<-.5||u>=m.w-.5||v>=m.h-.5)continue;
+   const ix=Math.floor(u),iy=Math.floor(v),fx=u-ix,fy=v-iy;
+   const sample=(a,b)=>a<0||b<0||a>=m.w||b>=m.h?0:m.pixels[b*m.w+a]/3;
+   const alpha=(sample(ix,iy)*(1-fx)+sample(ix+1,iy)*fx)*(1-fy)+(sample(ix,iy+1)*(1-fx)+sample(ix+1,iy+1)*fx)*fy;
+   if(alpha>0)return {alpha,ink:m.ink};
+  }
+  return null;
+ }
+ // Staggered spherical dimple rows. The pattern is fixed to the ball,
+ // never a front-only decal duplicated onto the rear hemisphere.
+ const GOLF_ROWS=Array.from({length:15},(_,i)=>{
+  const lat=-Math.PI/2+(i+.5)*Math.PI/15;
+  return {lat,sin:Math.sin(lat),cos:Math.cos(lat),n:Math.max(3,Math.round(30*Math.cos(lat))),offset:i%2*.5};
+ });
+ // Full camera basis (including vertical) makes the printed text stay upright.
+ export function golfCameraSpin(spin,camera,target,blend=1){
+  const base=spin||{orientation:[0,0,0,1]},view=lookAt(camera,target);
+  const a=view[0],b=view[1],c=view[2],d=view[4],e=view[5],f=view[6],g=view[8],h=view[9],i=view[10];
+  // World rotation columns are camera right, up and toward-camera.
+  let q;const trace=a+e+i;
+  if(trace>0){const s=2*Math.sqrt(1+trace);q=[(h-f)/s,(c-g)/s,(d-b)/s,s/4];}
+  else if(a>e&&a>i){const s=2*Math.sqrt(1+a-e-i);q=[s/4,(d+b)/s,(g+c)/s,(h-f)/s];}
+  else if(e>i){const s=2*Math.sqrt(1+e-a-i);q=[(d+b)/s,s/4,(h+f)/s,(c-g)/s];}
+  else{const s=2*Math.sqrt(1+i-a-e);q=[(g+c)/s,(h+f)/s,s/4,(d-b)/s];}
+  const from=base.visualOrientation||base.orientation||[0,0,0,1];
+  const sign=from.reduce((sum,v,j)=>sum+v*q[j],0)<0?-1:1;
+  const t=Math.max(0,Math.min(1,blend)),smooth=t*t*(3-2*t);
+  const mix=from.map((v,j)=>v*(1-smooth)+q[j]*sign*smooth),norm=Math.hypot(...mix)||1;
+  return {...base,visualOrientation:mix.map(v=>v/norm)};
+ }
  function shadeRoundMaterial(spin,camera,target,output,size=BALL_SURFACE_SIZE,material='beach'){
  const view=lookAt(camera,target),q=spin?.visualOrientation||spin?.orientation||[0,0,0,1];
  const qx=-q[0],qy=-q[1],qz=-q[2],qw=q[3];
@@ -233,6 +296,31 @@ export function shadeRollingSurface(source,w,h,spin,camera,target,output,size=BA
     const glint=shine+bevel;
     const colors=[body+glint+cool*.13+lilac+amber,body+glint+cool*.85+lilac*.22+amber*.72,body+glint+cool+lilac*.84+amber*.14];
     for(let i=0;i<3;i++)output[k+i]=Math.min(255,(colors[i]*grout+(58+i*9)*(1-grout))*(.76+.24*sz));
+    output[k+3]=255*Math.min(1,(1-Math.sqrt(rr))*size*.5);
+    continue;
+   }
+   if(material==='golf'){
+    const lat=Math.asin(Math.max(-1,Math.min(1,oy))),lon=Math.atan2(oz,ox);
+    const rowIndex=Math.max(0,Math.min(14,Math.floor((lat+Math.PI/2)/Math.PI*15)));
+    let best=-1,nx=0,ny=0,nz=0;
+    for(let j=Math.max(0,rowIndex-1);j<=Math.min(14,rowIndex+1);j++){
+     const r=GOLF_ROWS[j],theta=(Math.round(lon/tau*r.n-r.offset)+r.offset)*tau/r.n;
+     const x=r.cos*Math.cos(theta),z=r.cos*Math.sin(theta),dot=x*ox+r.sin*oy+z*oz;
+     if(dot>best){best=dot;nx=x;ny=r.sin;nz=z;}
+    }
+    const distance=Math.sqrt(Math.max(0,2-2*best)),depth=Math.max(0,1-(distance/.092)**2);
+    // Perturb the actual surface normal, so recessed cups respond to light.
+    const strength=depth>0?5.0*depth:0;
+    let dx=ox-(ox-nx)*strength,dy=oy-(oy-ny)*strength,dz=oz-(oz-nz)*strength;
+    const len=Math.hypot(dx,dy,dz)||1;dx/=len;dy/=len;dz/=len;
+    const ax=-2*(qy*dz-qz*dy),ay=-2*(qz*dx-qx*dz),az=-2*(qx*dy-qy*dx);
+    const fx=dx+qw*ax-qy*az+qz*ay,fy=dy+qw*ay-qz*ax+qx*az,fz=dz+qw*az-qx*ay+qy*ax;
+    const lx=xr*fx+yr*fy+zr*fz,ly=xu*fx+yu*fy+zu*fz,lz=xt*fx+yt*fy+zt*fz;
+    const light=.59+.41*Math.max(0,-.34*lx+.48*ly+.81*lz);
+    const gleam=28*Math.max(0,-.28*lx+.38*ly+.88*lz)**20;
+    const ink=golfInk(ox,oy,oz);
+    const base=[244,246,250],alpha=ink?.alpha||0;
+    for(let k0=0;k0<3;k0++)output[k+k0]=Math.min(255,(base[k0]+((ink?.ink[k0]??base[k0])-base[k0])*alpha)*light+gleam*(1-alpha*.8));
     output[k+3]=255*Math.min(1,(1-Math.sqrt(rr))*size*.5);
     continue;
    }
@@ -403,6 +491,7 @@ export function discoLightAllowed(ball,camera,brokenWindows=null){
  const hit=traceBuildingCollision(from,ball,.025,brokenWindows);
  return !hit||hit.t>=.98;
 }
+export function shadeGolfSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'golf')}
 export function shadeCandySphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'candy')}
 export function shadeEyeballSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'eyeball')}
 export function shadeBouncySphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'bouncy')}
@@ -725,8 +814,8 @@ export function drawSpinningBaseball(ctx,image,size,spin,camera=null,target=null
     outCanvas.width=BALL_SURFACE_SIZE;outCanvas.height=BALL_SURFACE_SIZE;
     const outCtx=outCanvas.getContext('2d');
     cache.image=image;cache.loadedMode=cache.mode;
-    const sourceImage=['beach','orange','rainbow','billiard','tennis','disco','bouncy','eyeball','candy'].includes(cache.mode)?null:srcCtx.getImageData(0,0,srcCanvas.width,srcCanvas.height);
-    cache.source=['beach','orange','rainbow','billiard','tennis','disco','bouncy','eyeball','candy'].includes(cache.mode)?null:{width:sourceImage.width,height:sourceImage.height,
+    const sourceImage=['beach','orange','rainbow','billiard','tennis','disco','bouncy','eyeball','candy','golf'].includes(cache.mode)?null:srcCtx.getImageData(0,0,srcCanvas.width,srcCanvas.height);
+    cache.source=['beach','orange','rainbow','billiard','tennis','disco','bouncy','eyeball','candy','golf'].includes(cache.mode)?null:{width:sourceImage.width,height:sourceImage.height,
      data:cache.leatherColor?neutralizeBaseballLighting(sourceImage.data,sourceImage.width,sourceImage.height,cache.leatherColor):opaqueBaseballPixels(sourceImage.data,sourceImage.width,sourceImage.height)};
     cache.canvas=outCanvas;cache.context=outCtx;
     cache.frame=outCtx.createImageData(BALL_SURFACE_SIZE,BALL_SURFACE_SIZE);
@@ -736,6 +825,7 @@ export function drawSpinningBaseball(ctx,image,size,spin,camera=null,target=null
    else if(cache.mode==='tennis')shadeTennisSphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
    else if(cache.mode==='orange')shadeOrangeSphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
    else if(cache.mode==='billiard')shadeBilliardSphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
+   else if(cache.mode==='golf')shadeGolfSphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
    else if(cache.mode==='candy')shadeCandySphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
    else if(cache.mode==='eyeball')shadeEyeballSphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
    else if(cache.mode==='bouncy')shadeBouncySphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
@@ -879,6 +969,15 @@ export class BatterSprites{
    this.ballSurfaceCache.textureRadius=.47;
    drawSpinningBaseball(ctx,image,size,spin||{orientation:[0,0,0,1]},camera,target,this.ballSurfaceCache);
    return;
+  }
+  if(item.id==='golf'&&camera&&target){
+   this.ballSurfaceCache.mode='golf';this.ballSurfaceCache.leatherColor=null;this.ballSurfaceCache.textureRadius=.47;
+   let visual=spin||{orientation:[0,0,0,1]};
+   if(game.state==='orbit'||game.state==='rest'){
+    const center=game.ball?[game.ball.x,game.ball.y,game.ball.z]:target;
+    visual=golfCameraSpin(visual,camera,center,game.state==='orbit'?(game.shotOrbit?.elapsed||0)/.85:1);
+   }
+   drawSpinningBaseball(ctx,image,size,visual,camera,target,this.ballSurfaceCache);return;
   }
   if(item.id==='caramelo'&&camera&&target){
    this.ballSurfaceCache.mode='candy';this.ballSurfaceCache.leatherColor=null;this.ballSurfaceCache.textureRadius=.47;
@@ -1146,7 +1245,9 @@ export class BatterSprites{
    if(p&&p.x>-160&&p.x<width+160&&p.y>-160&&p.y<height+160){
     const edge=projectToScreen(camera,target,[b.x+1.45,b.y,b.z],width,height,zoom);
     const radiusPx=edge?Math.hypot(edge.x-p.x,edge.y-p.y):15;
-    const size=ballSpriteDiameter(radiusPx,width);
+    const normalSize=ballSpriteDiameter(radiusPx,width);
+    const showcase=game.save?.equippedBall==='golf'&&game.state==='orbit'?Math.min(1,(game.shotOrbit?.elapsed||0)/.85):0;
+    const size=normalSize+(Math.min(88,width*.22)-normalSize)*showcase*showcase*(3-2*showcase);
     const departureSize=['squirrel','balloon'].includes(game.state)?Math.max(12,Math.min(46,radiusPx*2)):game.launchView&&game.state==='flight'?Math.max(2,Math.min(36,radiusPx*2)):size;
     // The departure shot uses natural perspective, not the follow camera's
     // minimum cinematic size, so the ball visibly recedes from the batter.
