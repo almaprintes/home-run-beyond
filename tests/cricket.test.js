@@ -28,7 +28,7 @@ test('Cricket uses approved transparent bodies and independent weapon anchors',(
   assert.match(bakedAssetUrl('outfit','cricket',pose),/v=0\.77\.92$/);
   for(const item of BAT_CATALOG){const p=weaponPlacement(pose,10,20,384,384,'cricket',item.id);assert.ok(Number.isFinite(p.angle)&&p.scale>0);}
  }
- assert.equal(equippedAssetPaths('cricket','classic','classic').length,7);
+ assert.deepEqual(equippedAssetPaths('cricket','classic','classic'),[...CRICKET_POSES.map(pose=>bakedAssetUrl('outfit','cricket',pose)),...CRICKET_POSES.map(pose=>bakedAssetUrl('outfit','cricket',pose,true)),bakedAssetUrl('bat','classic'),bakedAssetUrl('ball','classic')]);
  assert.equal(equippedAssetPaths('cricket','gold','classic').length,14);
  assert.throws(()=>bakedAssetUrl('outfit','red','sweep'));
  const unique=new Set(CRICKET_POSES.map(p=>read('approved/outfits/cricket/'+p+'-nobat.webp').toString('base64')));
