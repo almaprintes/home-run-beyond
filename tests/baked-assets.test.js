@@ -18,18 +18,18 @@ function assertWebP(uri){
  assert.equal(buffer.toString('ascii',8,12),'WEBP',uri);
  return createHash('sha256').update(buffer).digest('hex');
 }
-test('425 imágenes WebP completas publicables, sin generación al renderizar ni overlays',()=>{
+test('445 imágenes WebP completas publicables, sin generación al renderizar ni overlays',()=>{
  const manifest=JSON.parse(readFileSync(abs('./assets/baked/manifest.json'),'utf8'));
- assert.equal(BAKED_ASSET_COUNT,425);
- assert.equal(manifest.counts.total,425);
- assert.equal(manifest.counts.outfitFrames,352);
- assert.equal(manifest.counts.uniformAlphaValidated,352);
+ assert.equal(BAKED_ASSET_COUNT,445);
+ assert.equal(manifest.counts.total,445);
+ assert.equal(manifest.counts.outfitFrames,372);
+ assert.equal(manifest.counts.uniformAlphaValidated,372);
  assert.equal(manifest.counts.bats,37);
  assert.equal(manifest.counts.balls,36);
  assert.equal(manifest.counts.ballsValidated,36);
  assert.equal(manifest.verified,true);
  assert.deepEqual(manifest.poses,OUTFIT_POSES);
- assert.equal(OUTFIT_CATALOG.length,35);
+ assert.equal(OUTFIT_CATALOG.length,37);
  assert.equal(BAT_CATALOG.length,37);
  assert.equal(BALL_CATALOG.length,36);
  for(const item of OUTFIT_CATALOG){
@@ -123,7 +123,7 @@ test('el código de juego no usa las superposiciones rectangulares anteriores',(
  assert.match(sprite,/bakedAssetUrl\('outfit',outfit\.id,pose/);
  assert.match(game,/img\.src=bakedAssetUrl\(this\.shopSection,item\.id\)/);
  assert.match(wf,/python tools\/build_cosmetics\.py/);
- assert.match(assets,/BAKED_ASSET_COUNT=425/);
+ assert.match(assets,/BAKED_ASSET_COUNT=445/);
 });
 
 test('0.55: las anclas siguen la mano y la punta del bate de las cinco poses originales',()=>{
@@ -133,17 +133,17 @@ test('0.55: las anclas siguen la mano y la punta del bate de las cinco poses ori
  assert.match(generator,/BAT_FRAME_MASKS/);assert.doesNotMatch(generator,/wood_tone=/);
 });
 
-test('las 108 vistas previas son archivos únicos del catálogo, sin emoji sustituto',()=>{
+test('las 110 vistas previas son archivos únicos del catálogo, sin emoji sustituto',()=>{
  const entries=[...BAT_CATALOG.map(item=>['bat',item]),...OUTFIT_CATALOG.map(item=>['outfit',item]),...BALL_CATALOG.map(item=>['ball',item])];
- assert.equal(entries.length,108);
+ assert.equal(entries.length,110);
  const urls=entries.map(([category,item])=>bakedAssetUrl(category,item.id));
- assert.equal(new Set(urls).size,108);
+ assert.equal(new Set(urls).size,110);
  urls.forEach(assertWebP);
  const game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
  assert.match(game,/img\.onload=\(\)=>\{img\.hidden=false;status\.hidden=true\}/);
  assert.doesNotMatch(game,/preview\.textContent=item\.emoji/);
  const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
- assert.match(sw,/previews\.length!==108/);
+ assert.match(sw,/previews\.length!==110/);
  const workflow=readFileSync(new URL('../.github/workflows/pages.yml',import.meta.url),'utf8');
  assert.match(workflow,/git add assets\/baked/);
 });
@@ -643,4 +643,13 @@ test('Bastón estelar: real baked asset, standard grip and independent epic bonu
  const uri=bakedAssetUrl('bat',item.id);assert.match(uri,/v=0\.77\.227$/);
  assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('bat','varita')));
  for(const pose of OUTFIT_POSES)assert.deepEqual(weaponPlacement(pose,0,0,560,480,'acrobata',item.id),weaponPlacement(pose,0,0,560,480,'acrobata','classic'));
+});
+
+test('Rebel duo: five unique approved poses per character, all bats and matching registration',()=>{
+ for(const id of ['arquera_ignea','panadero_rebelde']){
+ const anchors=JSON.parse(readFileSync(new URL('../assets/approved/outfits/'+id+'/anchors.json',import.meta.url),'utf8'));
+ assert.deepEqual(OUTFIT_WEAPON_POSES[id],anchors);
+ const hashes=new Set();for(const pose of OUTFIT_POSES){const a=anchors[pose];assert.equal(a.footY,.95);assert.ok([...a.grip,...a.tip].every(v=>v>0&&v<1));const uri=bakedAssetUrl('outfit',id,pose,true);assert.match(uri,/v=0\.77\.228$/);hashes.add(assertWebP(uri));assert.notEqual(assertWebP(bakedAssetUrl('outfit',id,pose)),assertWebP(uri));for(const bat of BAT_CATALOG){const p=weaponPlacement(pose,0,0,560,480,id,bat.id);assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}}assert.equal(hashes.size,5);
+ const item=OUTFIT_CATALOG.find(x=>x.id===id);assert.equal(item.rarity,'ÉPICO');assert.equal(item.bonus,15);
+ }
 });
