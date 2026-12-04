@@ -11,7 +11,7 @@ import {readFileSync} from 'node:fs';
 test('saltarina has a unique catalog entry, opaque spherical art and real rotation',()=>{
  const item=cosmeticItem('ball','saltarina');
  assert.equal(item.price,12000);assert.equal(ballShapeProfile(item).renderMode,'sphere');
- assert.equal(DISCOVERY_RULES['ball:saltarina'].target,4500);
+ assert.equal(DISCOVERY_RULES['ball:saltarina'].target,12000);
  assert.equal(ballBounceCompression('saltarina',1),1);
  const n=64,a=new Uint8ClampedArray(n*n*4),b=new Uint8ClampedArray(a.length);
  shadeBouncySphere({orientation:[0,0,0,1]},[0,24,40],[0,0,0],a,n);
