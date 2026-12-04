@@ -883,7 +883,7 @@ def main():
     normalize_merengue(ROOT)
     verify_blaugrana_palette()
     outfits=catalog("outfit");bats=catalog("bat");balls=catalog("ball")
-    if (len(outfits),len(bats),len(balls))!=(37,37,36):
+    if (len(outfits),len(bats),len(balls))!=(39,37,36):
         raise ValueError("Unexpected cosmetic catalogue size")
     total=0
     classic=Image.open(APPROVED_CLASSIC).convert('RGBA')

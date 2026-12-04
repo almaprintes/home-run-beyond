@@ -1,5 +1,5 @@
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.228';
-import {groundAt,buildingCore} from './world.js?v=0.77.228';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.229';
+import {groundAt,buildingCore} from './world.js?v=0.77.229';
 export const MAX_GLASS_SHARDS=84;
 
 // FX pequeños, ligados a la posición real del choque; sin texturas adicionales.
