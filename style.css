@@ -538,3 +538,23 @@
 .career-tracking{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid #4d7682;border-radius:12px;background:#153948}.career-tracking strong{color:#ffd38b;font-size:10px;letter-spacing:.5px}.career-tracking span{font-size:13px;font-weight:900}.career-tracking small,.career-note,.career-empty{font-size:11px;line-height:1.5;color:#b2cad9}
 .career-favorite,.career-ball-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 9px;border-bottom:1px solid #ffffff20;align-items:center;font-size:12px}.career-favorite span{grid-column:1/-1;color:#9bbdcc;font-size:10px}.career-favorite strong,.career-ball-row strong{color:#ffe1a0;overflow-wrap:anywhere}.career-favorite small,.career-ball-row small{color:#b4cad8;font-size:10px}.career-ball-row{grid-template-columns:minmax(0,1fr) auto auto}.career-back{margin-top:12px;min-height:44px}
 @media(max-height:740px){.menu-actions{gap:6px}.menu-middle{gap:11px}.menu-career{min-height:44px}}
+
+/* Share a single selected metric, never the entire save. */
+.career-share-hint{margin:-5px 0 12px;color:#b9d1dd;font-size:11px;line-height:1.4}
+.career-stat,.career-hero,.career-favorite,.career-tracking,.career-astral-row,.career-ball-row{position:relative}
+.career-share-icon{display:grid;place-items:center;flex:none;width:36px;height:36px;border:1px solid #6c8c9d;border-radius:10px;color:#e8c479;background:#17394d;cursor:pointer;padding:7px;touch-action:manipulation}
+.career-share-icon svg{width:20px;height:20px;pointer-events:none}
+.career-stat{padding-bottom:8px}.career-stat .career-share-icon{align-self:flex-end;margin-top:1px}
+.career-hero .career-share-icon,.career-tracking .career-share-icon{align-self:center}
+.career-astral-row .career-share-icon{grid-column:2;justify-self:end}
+.career-favorite .career-share-icon{grid-column:2;justify-self:end}
+.career-ball-row{grid-template-columns:minmax(0,1fr) auto auto 36px}
+.career-ball-row .career-share-icon{grid-column:4}
+.career-share-shell{z-index:19;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+.career-share-modal{max-width:460px;padding:15px;display:flex;flex-direction:column;gap:10px;border:1px solid #dab468;overscroll-behavior:contain}
+.career-share-modal .modal-head{align-items:center}.career-share-modal .modal-head .x{flex:none}
+#career-share-canvas{width:100%;height:auto;max-height:46dvh;object-fit:contain;display:block;flex:none}
+#career-share-description,#career-share-status{margin:0;color:#d4e4ee;font-size:12px;line-height:1.4;text-align:center;overflow-wrap:anywhere}
+#career-share-status:empty{display:none}
+.career-share-actions{display:flex;gap:8px}.career-share-actions button{flex:1;background:#17394d;border:1px solid #6b8fa1;border-radius:10px;min-height:44px;font-size:11px;font-weight:900;padding:6px}
+#career-share-text{width:100%;min-height:86px;background:#0a2335;border:1px solid #6b8fa1;color:white;padding:8px;user-select:text;-webkit-user-select:text;touch-action:pan-y}

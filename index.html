@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=0.77.0"/>
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png?v=0.77.0"/>
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=0.77.0"/>
-<link rel="stylesheet" href="./style.css?v=0.77.223"/>
+<link rel="stylesheet" href="./style.css?v=0.77.224"/>
 <title>Home Run Beyond ⚾</title>
 </head>
 <body>
@@ -43,7 +43,7 @@
         <div class="menu-stats"><span>RÉCORD <strong id="menu-best">0 m</strong></span><span>GOLPES <strong id="menu-shots">0</strong></span><span>REGIÓN <strong id="menu-region">ESTADIO</strong></span></div>
         <div class="menu-equipment" id="menu-equipment">🏏 Clásico · 👕 Rojo · ⚾ Blanca</div>
         <small>Sin registro · Partidas rápidas · Guardado local</small>
-        <small class="menu-version">VERSIÓN 0.77.223</small>
+        <small class="menu-version">VERSIÓN 0.77.224</small>
       </div>
     </div>
   </section>
@@ -193,6 +193,7 @@
   <section class="layer modal-shell career-shell" id="career-stats" hidden>
     <div class="modal career-modal" role="dialog" aria-modal="true" aria-labelledby="career-title">
       <div class="modal-head"><div><small>TU HISTORIA EN EL DIAMANTE</small><h2 id="career-title">Estadísticas</h2></div><button type="button" class="x" id="career-close" aria-label="Cerrar estadísticas">×</button></div>
+      <p class="career-share-hint">Toca el icono de compartir de cualquier dato para crear tu tarjeta.</p>
       <div class="career-hero"><span>🏆 TU MEJOR BATAZO</span><strong id="career-best">—</strong><small>Distancia final de récord</small></div>
       <div class="career-grid career-headline"><div class="career-stat"><span>🌌 Distancia acumulada</span><strong id="career-distance">—</strong></div><div class="career-stat"><span>⚾ Batazos</span><strong id="career-shots">—</strong></div></div>
       <section class="career-section career-astral"><h3>🚀 TU VIAJE POR EL UNIVERSO</h3><p>Si sumáramos todos tus batazos en un viaje espacial...</p><div id="career-astral-list"></div></section>
@@ -204,6 +205,17 @@
       <section class="career-section"><h3>TUS RÉCORDS POR PELOTA</h3><div id="career-ball-list"></div></section>
       <p class="career-note">Guardado en este dispositivo junto a tu progreso. El modo de pruebas no altera tus estadísticas reales.</p>
       <button type="button" class="main-button career-back" id="career-back">VOLVER AL MENÚ</button>
+    </div>
+  </section>
+  <section class="layer modal-shell career-share-shell" id="career-share" hidden>
+    <div class="modal career-share-modal" role="dialog" aria-modal="true" aria-labelledby="career-share-title">
+      <div class="modal-head"><div><small>HOME RUN BEYOND</small><h2 id="career-share-title">Comparte tu historia</h2></div><button type="button" class="x" id="career-share-close" aria-label="Cerrar tarjeta">×</button></div>
+      <canvas id="career-share-canvas" width="1080" height="1080" aria-label="Vista previa de la tarjeta"></canvas>
+      <p id="career-share-description"></p>
+      <button type="button" class="main-button" id="career-share-send">COMPARTIR</button>
+      <div class="career-share-actions"><button type="button" id="career-share-save">GUARDAR IMAGEN</button><button type="button" id="career-share-copy">COPIAR TEXTO</button></div>
+      <textarea id="career-share-text" readonly hidden aria-label="Texto para copiar"></textarea>
+      <p id="career-share-status" role="status" aria-live="polite"></p>
     </div>
   </section>
   <section class="layer modal-shell" id="settings" hidden>
@@ -247,7 +259,7 @@
         <button id="settings-reset" class="setting-action setting-danger">Restablecer todos los datos de este dispositivo</button>
         <p class="settings-explain">Sin registro. Monedas, mejoras y cosméticos solo en este dispositivo. Borrar datos es irreversible.</p>
       </div>
-      <div class="foot-note">Home Run Beyond · CraftRace Studio · Versión 0.77.223</div>
+      <div class="foot-note">Home Run Beyond · CraftRace Studio · Versión 0.77.224</div>
     </div>
   </section>
   <section class="layer modal-shell" id="welcome" hidden>
@@ -263,6 +275,6 @@
   </section>
   <div id="quality" class="quality low"><span>CALIDAD</span> <strong id="fps">— FPS</strong></div>
 </div>
-<script type="module" src="./src/main.js?v=0.77.223"></script>
+<script type="module" src="./src/main.js?v=0.77.224"></script>
 </body>
 </html>

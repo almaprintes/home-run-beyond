@@ -1,25 +1,67 @@
-import {BALLOON_RADIUS,rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.223';
-import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.223';
+import {BALLOON_RADIUS,rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.224';
+import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.224';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
-import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.223';
-import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBalloonFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.223';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.223';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.223';
-import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.223';
-import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,recordCareerHit,recordCareerStrike,careerSummary,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.223';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.223';
+import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.224';
+import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBalloonFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.224';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.224';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.224';
+import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.224';
+import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,recordCareerHit,recordCareerStrike,careerSummary,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.224';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.224';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
-import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.223';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.223';
-import {bakedAssetUrl} from './baked-assets.js?v=0.77.223';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.223';
+import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.224';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.224';
+import {bakedAssetUrl} from './baked-assets.js?v=0.77.224';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.224';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
-import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.223';
+import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.224';
 import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.88';
 import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.88';
 const el=id=>document.getElementById(id);
+export const CAREER_SHARE_URL='https://almaprintes.github.io/home-run-beyond/';
+export function careerShareText(stat){
+ return ['HOME RUN BEYOND',stat.label+': '+stat.value,stat.note,CAREER_SHARE_URL].filter(Boolean).join('\n');
+}
+export function paintCareerShareCard(canvas,stat){
+ canvas.width=1080;canvas.height=1080;
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
+ const space=stat.theme==='space';
+ const bg=ctx.createLinearGradient(0,0,1080,1080);bg.addColorStop(0,space?'#1f2758':'#173e58');bg.addColorStop(.55,'#0c2940');bg.addColorStop(1,'#071522');ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1080);
+ const halo=ctx.createRadialGradient(540,480,0,540,480,610);halo.addColorStop(0,space?'#8a6ce84d':'#3eaece55');halo.addColorStop(1,'#00000000');ctx.fillStyle=halo;ctx.fillRect(0,0,1080,1080);
+ ctx.strokeStyle='#e7b958';ctx.lineWidth=5;ctx.strokeRect(32,32,1016,1016);ctx.strokeStyle='#ffedb16b';ctx.lineWidth=1;ctx.strokeRect(44,44,992,992);
+ for(let i=0;i<56;i++){const x=65+((i*149+91)%950),y=72+((i*199+27)%920);ctx.fillStyle=i%4===0?'#ffe6a590':'#d6edff44';ctx.beginPath();ctx.arc(x,y,i%4===0?2.8:1.6,0,Math.PI*2);ctx.fill()}
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ const font=(size,weight=900)=>{ctx.font=weight+' '+size+'px system-ui, sans-serif'};
+ const line=(t,y,size,color,weight=900)=>{font(size,weight);ctx.fillStyle=color;ctx.fillText(t,540,y)};
+ const wrap=(t,size,maxWidth,maxLines=3)=>{
+  const words=String(t||'').trim().split(/\s+/).filter(Boolean);
+  for(let px=size;px>=20;px-=2){font(px);const lines=[];let current='';for(const word of words){const next=current?current+' '+word:word;if(current&&ctx.measureText(next).width>maxWidth){lines.push(current);current=word}else current=next}if(current)lines.push(current);
+   if(lines.length<=maxLines&&lines.every(s=>ctx.measureText(s).width<=maxWidth))return {lines,size:px};
+  }return {lines:[String(t||'')],size:20};
+ };
+ const block=(t,y,size,color,maxWidth=860,maxLines=3)=>{const a=wrap(t,size,maxWidth,maxLines);a.lines.forEach((v,i)=>line(v,y+(i-(a.lines.length-1)/2)*a.size*1.22,a.size,color));};
+ line('HOME RUN',125,70,'#f8fcff');line('B E Y O N D',199,46,'#ffcb74');
+ // Original baseball emblem, no external art or network dependency.
+ ctx.save();ctx.translate(540,330);
+ if(space){ctx.strokeStyle='#c1c6f599';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,0,125,39,-.42,0,Math.PI*2);ctx.stroke();const planet=ctx.createRadialGradient(-22,-25,2,0,0,63);planet.addColorStop(0,'#e1edff');planet.addColorStop(.42,'#789ce3');planet.addColorStop(1,'#263f92');ctx.fillStyle=planet;ctx.beginPath();ctx.arc(0,0,62,0,Math.PI*2);ctx.fill();}
+ else {const ball=ctx.createRadialGradient(-20,-25,0,0,0,58);ball.addColorStop(0,'#fffdf2');ball.addColorStop(1,'#c7c0ad');ctx.fillStyle=ball;ctx.beginPath();ctx.arc(0,0,58,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#b63232';ctx.lineWidth=4;for(const sign of [-1,1]){ctx.beginPath();ctx.moveTo(sign*31,-43);ctx.quadraticCurveTo(sign*4,0,sign*31,43);ctx.stroke();for(let j=-3;j<=3;j++){const y=j*11,x=sign*(17+Math.abs(j)*3);ctx.beginPath();ctx.moveTo(x-6,y-3);ctx.lineTo(x+6,y+3);ctx.stroke()}}}
+ ctx.restore();
+ block(stat.label,474,48,'#d7e8f4',850,3);
+ block(stat.value,655,112,'#ffdc91',875,3);
+ if(stat.note)block(stat.note,834,30,'#c0d5e7',870,3);
+ ctx.fillStyle='#e7b958';ctx.fillRect(210,925,660,2);
+ line('¿PUEDES SUPERARME?',972,34,'#f5f7fb');
+ return canvas;
+}
+export function careerSharePayload(stat,file,nav){
+ const text=careerShareText(stat);
+ const withFile={title:'Home Run Beyond',text,files:file?[file]:[]};
+ if(file&&typeof nav?.canShare==='function'){try{if(nav.canShare(withFile))return withFile}catch{}}
+ return {title:'Home Run Beyond',text};
+}
+
 // Rozamiento continuo por segundo: una cola de rodadura algo más larga,
 // independiente de los FPS, sin alterar el vuelo ni la pérdida al rebotar.
 // Preserve flat-ground balance; progressively reduce viscous drag on steep terrain.
@@ -261,6 +303,10 @@ export class BaseballGame{
  click('menu-career',()=>this.openCareerStats());
  click('career-close',()=>this.closeCareerStats());
  click('career-back',()=>this.closeCareerStats());
+ click('career-share-close',()=>this.closeCareerShare());
+ click('career-share-send',()=>this.sendCareerShare());
+ click('career-share-copy',()=>this.copyCareerShare());
+ click('career-share-save',()=>this.saveCareerShare());
  click('menu-return',()=>this.showMenu());
  click('settings-close',()=>this.closeSettings());
  click('settings-guide',()=>{this.closeSettings();el('welcome').hidden=false});
@@ -293,6 +339,7 @@ export class BaseballGame{
    return;
   }
   if(e.key==='Escape'){
+   if(this.careerShareSelection){this.closeCareerShare();return}
    if(this.careerStatsOpen){this.closeCareerStats();return}
    if(!el('discovery-banner').hidden){this.closeDiscovery();return}
    if(!el('welcome').hidden){el('welcome').hidden=true;this.showMenu();return}
@@ -347,6 +394,7 @@ export class BaseballGame{
   this.renderCareerStats();this.careerStatsOpen=true;panel.hidden=false;el('career-close')?.focus?.();
  }
  closeCareerStats(restoreFocus=true){
+  this.closeCareerShare(false);
   const wasOpen=this.careerStatsOpen;this.careerStatsOpen=false;
   const panel=el('career-stats');if(panel)panel.hidden=true;
   if(wasOpen&&restoreFocus)el('menu-career')?.focus?.();
@@ -368,7 +416,8 @@ export class BaseballGame{
     const title=document.createElement('strong');title.textContent=a.icon+' '+a.name;
     const value=document.createElement('b');value.textContent=a.ratio>=1?decimal(a.ratio,3)+' veces':a.ratio>0&&a.ratio*100<.0001?'< 0,0001 %':decimal(a.ratio*100,4)+' %';
     const track=document.createElement('div');track.className='career-astral-track';const fill=document.createElement('span');fill.style.width=Math.min(100,a.ratio*100)+'%';track.append(fill);
-    const note=document.createElement('small');note.textContent=decimal(a.km,1)+' km · '+a.note;row.append(title,value,track,note);astro.append(row);
+    const note=document.createElement('small');note.textContent=decimal(a.km,1)+' km · '+a.note;row.append(title,value,track,note);
+    this.addCareerShareButton(row,{label:title.textContent,value:value.textContent,note:decimal(c.meters/1000,3)+' km acumulados · '+note.textContent,theme:'space'});astro.append(row);
    }
   }
   for(const category of ['bat','outfit','ball']){
@@ -378,8 +427,71 @@ export class BaseballGame{
   const list=el('career-ball-list');if(list){
    list.replaceChildren();
    if(!c.balls.length){const p=document.createElement('p');p.className='career-empty';p.textContent='Tus marcas por pelota aparecerán al jugar.';list.append(p)}
-   for(const item of c.balls){const row=document.createElement('div');row.className='career-ball-row';const name=document.createElement('span'),count=document.createElement('small'),best=document.createElement('strong');name.textContent=item.name;count.textContent=f(item.count)+' golpes';best.textContent=metres(item.best);row.append(name,count,best);list.append(row)}
+   for(const item of c.balls){const row=document.createElement('div');row.className='career-ball-row';const name=document.createElement('span'),count=document.createElement('small'),best=document.createElement('strong');name.textContent=item.name;count.textContent=f(item.count)+' golpes';best.textContent=metres(item.best);row.append(name,count,best);this.addCareerShareButton(row,{label:'Mi récord con '+item.name,value:best.textContent,note:count.textContent+' registrados desde la versión 0.77.223'});list.append(row)}
   }
+  const panel=el('career-stats');
+  if(panel?.querySelectorAll){
+   for(const row of panel.querySelectorAll('.career-stat,.career-hero')){
+    const label=row.querySelector('span')?.textContent,value=row.querySelector('strong')?.textContent,id=row.querySelector('strong')?.id;
+    const historical=['career-best','career-distance','career-shots','career-average','career-furthest','career-perfect','career-precise','career-streak','career-records','career-tunnels','career-owned'].includes(id);
+    this.addCareerShareButton(row,{label,value,note:historical?'Mi trayectoria en Home Run Beyond':'Registrado desde la versión 0.77.223',theme:id==='career-distance'?'space':'stadium'});
+   }
+   for(const row of panel.querySelectorAll('.career-favorite')){
+    const label=row.querySelector('span')?.textContent,value=row.querySelector('strong')?.textContent,note=row.querySelector('small')?.textContent;
+    this.addCareerShareButton(row,{label:label+' más utilizado',value,note:note+' · desde la versión 0.77.223'});
+   }
+   const tracking=panel.querySelector('.career-tracking');if(tracking){
+    this.addCareerShareButton(tracking,{label:'Batazos y strikes registrados',value:el('career-tracked').textContent,note:'Desde la versión 0.77.223'});
+   }
+  }
+ }
+ addCareerShareButton(row,stat){
+  if(!row||!stat.label||!stat.value)return;
+  row.querySelector?.('.career-share-icon')?.remove();
+  const button=document.createElement('button');button.type='button';button.className='career-share-icon';
+  button.setAttribute('aria-label','Compartir '+stat.label);button.title='Compartir '+stat.label;
+  button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>';
+  button.disabled=stat.value==='—'||stat.value==='Aún sin datos';
+  button.addEventListener('click',()=>this.openCareerShare(stat,button));row.append(button);
+ }
+ openCareerShare(stat,trigger){
+  if(!this.careerStatsOpen)return;
+  const panel=el('career-share'),canvas=el('career-share-canvas');
+  if(!panel||!canvas)return;
+  const selection={stat:{...stat},trigger,file:null,blob:null};this.careerShareSelection=selection;
+  el('career-share-description').textContent=stat.label+': '+stat.value;el('career-share-status').textContent='';el('career-share-text').hidden=true;
+  const send=el('career-share-send'),save=el('career-share-save');send.disabled=true;save.disabled=true;
+  const nav=globalThis.navigator;send.hidden=typeof nav?.share!=='function';
+  panel.hidden=false;el('career-share-close')?.focus?.();
+  const done=blob=>{if(this.careerShareSelection!==selection)return;
+   selection.blob=blob||null;
+   if(blob&&typeof File==='function')selection.file=new File([blob],'home-run-beyond-stats.png',{type:'image/png'});
+   save.disabled=!blob;send.disabled=false;
+   if(!blob)el('career-share-status').textContent='Puedes compartir o copiar el dato como texto.';
+  };
+  try{paintCareerShareCard(canvas,selection.stat);canvas.toBlob(done,'image/png')}catch{done(null)}
+ }
+ closeCareerShare(restoreFocus=true){
+  const selection=this.careerShareSelection;this.careerShareSelection=null;
+  const panel=el('career-share');if(panel)panel.hidden=true;
+  if(restoreFocus)selection?.trigger?.focus?.();
+ }
+ async sendCareerShare(){
+  const selection=this.careerShareSelection,nav=globalThis.navigator;if(!selection||typeof nav?.share!=='function')return;
+  const btn=el('career-share-send');if(btn.disabled)return;btn.disabled=true;
+  try{await nav.share(careerSharePayload(selection.stat,selection.file,nav));if(this.careerShareSelection===selection)el('career-share-status').textContent='Compartido.'}
+  catch(err){if(this.careerShareSelection===selection&&err?.name!=='AbortError')el('career-share-status').textContent='No se pudo compartir. Puedes guardar la imagen o copiar el texto.'}
+  finally{if(this.careerShareSelection===selection)btn.disabled=false}
+ }
+ async copyCareerShare(){
+  const selection=this.careerShareSelection;if(!selection)return;
+  const value=careerShareText(selection.stat);const status=el('career-share-status');
+  try{if(!navigator.clipboard?.writeText)throw Error('Clipboard unavailable');await navigator.clipboard.writeText(value);if(this.careerShareSelection===selection)status.textContent='Texto copiado.'}
+  catch{if(this.careerShareSelection===selection){const text=el('career-share-text');text.hidden=false;text.value=value;text.focus();text.select();status.textContent='Selecciona y copia el texto.'}}
+ }
+ saveCareerShare(){
+  const selection=this.careerShareSelection;if(!selection?.blob)return;
+  const url=URL.createObjectURL(selection.blob),a=document.createElement('a');a.href=url;a.download='home-run-beyond-stats.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
  }
  openSettings(){
   if(!['menu','ready','rest'].includes(this.state))return;
