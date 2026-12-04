@@ -1,10 +1,10 @@
-// Colección de 106 cosméticos: los no descubiertos no se exponen en la tienda.
+// Colección de 107 cosméticos: los no descubiertos no se exponen en la tienda.
 // Comprar/equipar es otra acción: el precio orienta cuándo revelar cada objeto,
 // pero gastar en habilidades nunca hace retroceder los descubrimientos.
 // Regla estable por ID para no reordenar lo descubierto al crecer el catálogo.
-import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG} from './cosmetic-catalog.js?v=0.77.225';
+import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG} from './cosmetic-catalog.js?v=0.77.226';
 
-import {BIOMES} from './biomes.js?v=0.77.225';
+import {BIOMES} from './biomes.js?v=0.77.226';
 
 // Theme first: unlock opportunities follow the actual map, independently of purchase price.
 const STAGES=[
@@ -13,7 +13,7 @@ const STAGES=[
  ['city','bat:carbono bat:neon bat:titanio bat:alambre bat:llave bat:microfono bat:guitarra bat:sarten ball:arcoiris ball:billar8 ball:disco ball:bolos ball:futbol ball:tuerca outfit:futbol_azulgrana outfit:futbol_blanco outfit:futbol_amarillo outfit:basket_negro outfit:basket_rojo outfit:basket_lila outfit:atletismo outfit:portero outfit:fontanero'],
  ['port','bat:trucha bat:remo bat:pezespada bat:pata_de_palo bat:paraguas ball:playa ball:sandia ball:calavera outfit:pescador outfit:pirata'],
  ['hills','bat:pala bat:rastrillo bat:zanahoria bat:platano ball:calabaza outfit:rugby_verde outfit:ciclismo outfit:cricket outfit:tenis_blanco'],
- ['valley','bat:piruleta ball:golf ball:donut ball:caramelo outfit:golfista outfit:boxeo'],
+ ['valley','bat:piruleta ball:golf ball:donut ball:caramelo outfit:golfista outfit:boxeo outfit:acrobata'],
  ['pines','bat:hueso ball:ojo outfit:ninja outfit:karate'],
  ['mountain','bat:varita bat:hielo ball:nieve'],
  ['volcano','bat:fuego bat:antorcha ball:bomba ball:saltarina outfit:bombero'],
@@ -55,7 +55,7 @@ const OVERRIDES=Object.freeze({
  'outfit:astronauta':{group:'secret',metric:'orbit',target:1}
 });
 // Additional explicit challenges do not modify the legacy allocation.
-const EXTRA_RULES=Object.freeze({'ball:saltarina':Object.freeze({group:'record',metric:'best',target:12000}),'ball:tuerca':Object.freeze({group:'secret',metric:'district',target:1}),'outfit:fontanero':Object.freeze({group:'secret',metric:'district',target:1}),'bat:pata_de_palo':Object.freeze({group:'play',metric:'shots',target:120}),'ball:calavera':Object.freeze({group:'record',metric:'best',target:1650}),'ball:disco_hockey':Object.freeze({group:'record',metric:'best',target:30000})});
+const EXTRA_RULES=Object.freeze({'outfit:acrobata':Object.freeze({group:'skill',metric:'perfectHits',target:60}),'ball:saltarina':Object.freeze({group:'record',metric:'best',target:12000}),'ball:tuerca':Object.freeze({group:'secret',metric:'district',target:1}),'outfit:fontanero':Object.freeze({group:'secret',metric:'district',target:1}),'bat:pata_de_palo':Object.freeze({group:'play',metric:'shots',target:120}),'ball:calavera':Object.freeze({group:'record',metric:'best',target:1650}),'ball:disco_hockey':Object.freeze({group:'record',metric:'best',target:30000})});
 const QUOTAS={play:47,record:25,skill:15,secret:10}; // + 3 básicos = 100.
 const GROUP_PATTERN=['play','record','play','skill','play','record','play','secret',
  'play','record','play','skill','play','record','play','secret',
@@ -77,7 +77,7 @@ for(const [category,items] of Object.entries(COLLECTIONS)){
  for(const item of items)ordered.push({category,item,key:category+':'+item.id});
 }
 if(themed.size!==ordered.length||ordered.some(x=>!themed.has(x.key)))throw Error('Incomplete biome assignment: '+ordered.filter(x=>!themed.has(x.key)).map(x=>x.key).join(','));
-if(ordered.length!==106)throw Error('El catálogo de descubrimientos debe tener 106 artículos');
+if(ordered.length!==107)throw Error('El catálogo de descubrimientos debe tener 107 artículos');
 const reserved=Object.fromEntries(Object.keys(QUOTAS).map(g=>[g,0]));
 for(const value of Object.values(OVERRIDES))reserved[value.group]++;
 const remaining=Object.fromEntries(Object.entries(QUOTAS).map(([g,n])=>[g,n-reserved[g]]));
@@ -125,7 +125,7 @@ function alignRule(key,rule){
 }
 export const DISCOVERY_RULES=Object.freeze(Object.fromEntries(ordered.filter(v=>!BASE_KEYS.has(v.key))
  .map(({key})=>[key,Object.freeze(alignRule(key,EXTRA_RULES[key]||OVERRIDES[key]||generated.get(key)))])));
-if(Object.keys(DISCOVERY_RULES).length!==103)throw Error('103 desbloqueos esperados');
+if(Object.keys(DISCOVERY_RULES).length!==104)throw Error('104 desbloqueos esperados');
 export const DISCOVERY_GROUP_COUNTS=Object.freeze(Object.fromEntries(Object.keys(QUOTAS).map(g=>[
  g,Object.values(DISCOVERY_RULES).filter(rule=>rule.group===g).length
 ])));

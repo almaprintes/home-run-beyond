@@ -4,11 +4,11 @@ import {initialSave,sanitizeSave,upgrade,upgradeCost,coinRewardBreakdown,calcula
 import {COLLECTIONS,DISCOVERY_RULES,DISCOVERY_GROUP_COUNTS,requiredCareerEarnings,
  careerEarnings,isDiscovered,recordDiscoveryShot,unlockEligible,nextDiscoveryHint} from '../src/discoveries.js';
 
-test('auditoría completa: los 103 desbloqueos tienen precio, logro y economía coherentes',()=>{
+test('auditoría completa: los 104 desbloqueos tienen precio, logro y economía coherentes',()=>{
  const entries=Object.entries(COLLECTIONS).flatMap(([category,items])=>items
   .filter(item=>item.price>0).map(item=>({category,item,rule:DISCOVERY_RULES[category+':'+item.id]})));
- assert.equal(entries.length,103);
- assert.deepEqual(DISCOVERY_GROUP_COUNTS,{play:48,record:28,skill:15,secret:12});
+ assert.equal(entries.length,104);
+ assert.deepEqual(DISCOVERY_GROUP_COUNTS,{play:48,record:28,skill:16,secret:12});
  const prices=entries.map(({item})=>item.price);
  assert.equal(prices.reduce((a,b)=>a+b,0),552410);
  assert.ok(entries.every(x=>x.rule && x.rule.target>=1),'cada cosmético tiene logro');

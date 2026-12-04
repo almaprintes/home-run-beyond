@@ -1,4 +1,4 @@
-// Catálogo de 106 cosméticos. Bonificaciones únicamente del equipo activo.
+// Catálogo de 107 cosméticos. Bonificaciones únicamente del equipo activo.
 // Cada entrada tiene un diseño visible y una identidad visual (no etiquetas vacías).
 // Campos: id|nombre|precio|diseño|color principal|acento|emblema
 export const RARITY_BONUSES=Object.freeze({
@@ -98,6 +98,7 @@ astronauta|Astronauta orbital|13000|astronaut|#dfeaf0|#78b5e0|👨‍🚀
 ninja|Ninja del diamante|11200|ninja|#303946|#b85665|🥷
 bombero|Bombero valiente|11400|fireman|#d7a142|#f4e7a1|🚒
 robot|Jugador robótico|16000|robot|#91bac6|#435b73|🤖
+acrobata|Acróbata estelar|8400|circus|#703ba9|#eac464|🎪
 `,'outfit');
 export const BALL_CATALOG=parse(`
 classic|Pelota clásica|0|baseball|#ffffff|#dd3f45|⚾
