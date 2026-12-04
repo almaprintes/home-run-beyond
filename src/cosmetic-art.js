@@ -118,7 +118,9 @@ export function paintThemedBall(ctx,item,size=120){
     if(x*x+y*y<2000)circle(ctx,x,y,1.2,'#e17b35')}
    ellipse(ctx,-6,-43,12,4,'#4d9357');break;
   case 'eyeball':
-   circle(ctx,0,0,28,accent,'#4f6f74',3);circle(ctx,0,0,14,'#1f2432');circle(ctx,-6,-8,7,'white');
+   circle(ctx,0,0,28,accent,'#294c56',3);
+   for(let i=0;i<96;i++){const a=i*TAU/96;line(ctx,[[Math.cos(a)*14,Math.sin(a)*14],[Math.cos(a+.035)*25,Math.sin(a+.035)*25]],i%3?'#285b69':'#b0d7b4',.8);}
+   circle(ctx,0,0,12,'#10151d');circle(ctx,-6,-8,5,'white');
    for(let i=0;i<6;i++){const a=i*TAU/6;line(ctx,[[Math.cos(a)*31,Math.sin(a)*31],[Math.cos(a)*45,Math.sin(a)*45]],'#d47b78',2)}
    break;
   case 'meteor':

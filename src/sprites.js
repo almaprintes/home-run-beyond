@@ -1,18 +1,18 @@
-import {BALLOON_HEIGHT,balloonPose} from './balloon-event.js?v=0.77.216';
+import {BALLOON_HEIGHT,balloonPose} from './balloon-event.js?v=0.77.217';
 import {shadeBowling} from './bowling-volume.js?v=0.77.109';
 import {shadeFootball} from './football-volume.js?v=0.77.104';
 import {shadePirateSkull,skullVisibleRadius,skullSupport} from './pirate-skull.js?v=0.77.105';
-import {ballShapeProfile} from './ball-shapes.js?v=0.77.216';
+import {ballShapeProfile} from './ball-shapes.js?v=0.77.217';
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
 import {pitchBallSpin,rotateQuaternion} from './ball-spin.js?v=0.77.88';
-import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.216';
-import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.216';
+import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.217';
+import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.217';
 import {GULL_ATLAS,GULL_CELL,visibleGulls,gullFrame} from './gulls.js?v=0.77.88';
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.216';
-import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes,tunnelSquirrelPose} from './world.js?v=0.77.216';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.217';
+import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes,tunnelSquirrelPose} from './world.js?v=0.77.217';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
-import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.216';
-import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.216';
+import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.217';
+import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from './baked-assets.js?v=0.77.217';
 
 
 // Recortes 2.5D tomados de las tres láminas aprobadas. No hay re-render ni
@@ -27,8 +27,8 @@ export const BATTER_ASSETS=Object.freeze({
  trail:'./assets/swing-trail.webp',
  spark:'./assets/hit-spark.webp',
  gull:GULL_ATLAS,
- squirrel:'./assets/environment/squirrel-premium.webp?v=0.77.216',
- balloon:'./assets/environment/balloon-premium.webp?v=0.77.216'
+ squirrel:'./assets/environment/squirrel-premium.webp?v=0.77.217',
+ balloon:'./assets/environment/balloon-premium.webp?v=0.77.217'
 });
 
 // Six hand-registered, full-body renders from the approved personalized artwork.
@@ -236,6 +236,33 @@ export function shadeRollingSurface(source,w,h,spin,camera,target,output,size=BA
     output[k+3]=255*Math.min(1,(1-Math.sqrt(rr))*size*.5);
     continue;
    }
+   if(material==='eyeball'){
+    // A single iris on the anterior hemisphere, not a mirrored billboard.
+    const irisRadius=.53,pupilRadius=.225,rad=Math.hypot(ox,oy),angle=Math.atan2(oy,ox);
+    const diffuse=.57+.43*Math.max(0,-.35*sx+.48*sy+.805*sz);
+    const grain=.5+.5*Math.sin(ox*119+oy*87+oz*37)*Math.sin(oy*79-oz*55);
+    let rgb;
+    if(oz>0&&rad<irisRadius){
+     if(rad<pupilRadius)rgb=[9+grain*5,13+grain*4,17+grain*5];
+     else{
+      const t=(rad-pupilRadius)/(irisRadius-pupilRadius),fibers=.5+.5*Math.sin(angle*69+Math.sin(rad*42+angle*11)*2.1);
+      const finer=.5+.5*Math.sin(angle*127+rad*31+Math.sin(angle*17));
+      const rim=1-.70*Math.pow(t,9),inner=Math.exp(-(((t-.18)*5)**2));
+      rgb=[(28+51*fibers+24*finer+35*inner)*rim,(91+83*fibers+28*finer+22*inner)*rim,(104+81*fibers+20*finer)*rim];
+     }
+    }else{
+     // Fine branching capillaries continue over the back of the sclera.
+     const a=Math.atan2(oy,ox),lat=Math.acos(Math.max(-1,Math.min(1,oz)));
+     const vessel=Math.abs(Math.sin(a*7+Math.sin(lat*13+a*3)*.65+lat*1.7));
+     const branch=Math.abs(Math.sin(a*13+lat*8+Math.sin(a*5-lat*9)));
+     const veins=(.42*Math.exp(-((vessel/.057)**2))+.12*Math.exp(-((branch/.039)**2)))*Math.min(1,Math.max(0,(lat-.59)*2.7));
+     rgb=[243-13*grain-36*veins,232-12*grain-133*veins,223-9*grain-122*veins];
+    }
+    const gloss=150*Math.max(0,-.32*sx+.40*sy+.859*sz)**55+26*Math.max(0,.61*sx+.27*sy+.745*sz)**34;
+    for(let i=0;i<3;i++)output[k+i]=Math.min(255,rgb[i]*diffuse+gloss);
+    output[k+3]=255*Math.min(1,(1-Math.sqrt(rr))*size*.5);
+    continue;
+   }
    if(material==='bouncy'){
     // Fluorescent, flowing marbling in object coordinates, continuous across the sphere.
     const palette=[[255,28,185],[255,144,15],[234,255,24],[85,255,36],[16,224,255],[126,58,250]];
@@ -360,6 +387,7 @@ export function discoLightAllowed(ball,camera,brokenWindows=null){
  const hit=traceBuildingCollision(from,ball,.025,brokenWindows);
  return !hit||hit.t>=.98;
 }
+export function shadeEyeballSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'eyeball')}
 export function shadeBouncySphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'bouncy')}
 export function shadeRainbowSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'rainbow')}
 export function shadeBilliardSphere(spin,camera,target,output,size=BALL_SURFACE_SIZE){return shadeRoundMaterial(spin,camera,target,output,size,'billiard')}
@@ -680,8 +708,8 @@ export function drawSpinningBaseball(ctx,image,size,spin,camera=null,target=null
     outCanvas.width=BALL_SURFACE_SIZE;outCanvas.height=BALL_SURFACE_SIZE;
     const outCtx=outCanvas.getContext('2d');
     cache.image=image;cache.loadedMode=cache.mode;
-    const sourceImage=['beach','orange','rainbow','billiard','tennis','disco','bouncy'].includes(cache.mode)?null:srcCtx.getImageData(0,0,srcCanvas.width,srcCanvas.height);
-    cache.source=['beach','orange','rainbow','billiard','tennis','disco','bouncy'].includes(cache.mode)?null:{width:sourceImage.width,height:sourceImage.height,
+    const sourceImage=['beach','orange','rainbow','billiard','tennis','disco','bouncy','eyeball'].includes(cache.mode)?null:srcCtx.getImageData(0,0,srcCanvas.width,srcCanvas.height);
+    cache.source=['beach','orange','rainbow','billiard','tennis','disco','bouncy','eyeball'].includes(cache.mode)?null:{width:sourceImage.width,height:sourceImage.height,
      data:cache.leatherColor?neutralizeBaseballLighting(sourceImage.data,sourceImage.width,sourceImage.height,cache.leatherColor):opaqueBaseballPixels(sourceImage.data,sourceImage.width,sourceImage.height)};
     cache.canvas=outCanvas;cache.context=outCtx;
     cache.frame=outCtx.createImageData(BALL_SURFACE_SIZE,BALL_SURFACE_SIZE);
@@ -691,6 +719,7 @@ export function drawSpinningBaseball(ctx,image,size,spin,camera=null,target=null
    else if(cache.mode==='tennis')shadeTennisSphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
    else if(cache.mode==='orange')shadeOrangeSphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
    else if(cache.mode==='billiard')shadeBilliardSphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
+   else if(cache.mode==='eyeball')shadeEyeballSphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
    else if(cache.mode==='bouncy')shadeBouncySphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
    else if(cache.mode==='rainbow')shadeRainbowSphere(spin,camera,target,cache.frame.data,BALL_SURFACE_SIZE);
    else shadeRollingSurface(cache.source.data,cache.source.width,cache.source.height,
@@ -832,6 +861,22 @@ export class BatterSprites{
    this.ballSurfaceCache.textureRadius=.47;
    drawSpinningBaseball(ctx,image,size,spin||{orientation:[0,0,0,1]},camera,target,this.ballSurfaceCache);
    return;
+  }
+  if(item.id==='ojo'&&camera&&target){
+   this.ballSurfaceCache.mode='eyeball';this.ballSurfaceCache.leatherColor=null;this.ballSurfaceCache.textureRadius=.47;
+   let eyeSpin=spin||{orientation:[0,0,0,1]};
+   // Final cinematic gaze is visual only, never modifies physical spin.
+   if(game.state==='orbit'||game.state==='rest'){
+    const d=camera.map((v,i)=>v-(game.ball?[game.ball.x,game.ball.y,game.ball.z][i]:target[i])),len=Math.hypot(...d)||1;
+    const [x,y,z]=d.map(v=>v/len);
+    const desired=z<-.99999?[0,1,0,0]:[-y,x,0,1+z],norm=Math.hypot(...desired)||1;
+    const q=desired.map(v=>v/norm),from=eyeSpin.visualOrientation||eyeSpin.orientation;
+    const t=game.state==='orbit'?Math.min(1,(game.shotOrbit?.elapsed||0)/.85):1;
+    const smooth=t*t*(3-2*t),sign=from.reduce((s,v,i)=>s+v*q[i],0)<0?-1:1;
+    const mix=from.map((v,i)=>v*(1-smooth)+q[i]*sign*smooth),n=Math.hypot(...mix)||1;
+    eyeSpin={...eyeSpin,visualOrientation:mix.map(v=>v/n)};
+   }
+   drawSpinningBaseball(ctx,image,size,eyeSpin,camera,target,this.ballSurfaceCache);return;
   }
   if(item.id==='saltarina'&&camera&&target){
    this.ballSurfaceCache.mode='bouncy';this.ballSurfaceCache.leatherColor=null;this.ballSurfaceCache.textureRadius=.47;

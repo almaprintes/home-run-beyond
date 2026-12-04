@@ -274,3 +274,31 @@ test('beach ball does not creep indefinitely at the old steep-grade threshold',(
   step(g,4,dt);assert.equal(g.state,'rest');assert.equal(Math.hypot(g.ball.vx,g.ball.vz),0);
  }
 });
+
+test('snowball settles on moderate slopes without restarting after its final tilt',()=>{
+ const profile=ballShapeProfile({design:'snow'});
+ for(const dt of [1/60,1/120,1/240]){
+  let time=0,result;
+  for(let i=0;i<Math.ceil(1.7/dt);i++){result=slowSlopeResistance(.27,.35,.8,time,dt,profile);time=result.time;}
+  assert.equal(result.blend,1);
+  assert.deepEqual(slowSlopeResistance(.4,.35,1,time,dt,profile),{time:0,blend:0});
+ }
+ let site=null;
+ for(let z=2250;z<5200&&!site;z+=5)for(let x=-250;x<=250;x+=5){
+  const floor=groundAt(x,z),s=terrainSlopeAt(x,z,floor),grade=Math.hypot(s.x,s.z);
+  if(floor.type!=='grass'||grade<.26||grade>.28)continue;
+  const dx=-s.x/grade,dz=-s.z/grade,p={x,y:floor.y+1.45,z};
+  let clear=true;
+  for(let j=0;j<=4;j+=.25){
+   const q={x:x+dx*j,z:z+dz*j},f=groundAt(q.x,q.z),sl=terrainSlopeAt(q.x,q.z,f),v={...q,y:f.y+1.45};
+   if(f.type!=='grass'||Math.hypot(sl.x,sl.z)>=.30||surfaceBelowBall(v).y!==f.y||traceFarSolidCollision(p,v)){clear=false;break;}
+  }
+  if(clear){site={x,z,dx,dz};break;}
+ }
+ assert.ok(site);
+ for(const dt of [1/60,1/120,1/240]){
+  const {x,z,dx,dz}=site,g=game(x,z,dx*.35,dz*.35);g.save.equippedBall='nieve';
+  step(g,.5,dt);assert.equal(g.state,'flight');
+  step(g,5,dt);assert.equal(g.state,'rest');assert.equal(Math.hypot(g.ball.vx,g.ball.vz),0);
+ }
+});

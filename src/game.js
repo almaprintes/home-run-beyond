@@ -1,29 +1,31 @@
-import {BALLOON_RADIUS,rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.216';
-import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.216';
+import {BALLOON_RADIUS,rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.217';
+import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.217';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
-import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.216';
-import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBalloonFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.216';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.216';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.216';
-import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.216';
-import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.216';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.216';
+import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.217';
+import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBalloonFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.217';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.217';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.217';
+import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.217';
+import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.217';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.217';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
-import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.216';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.216';
-import {bakedAssetUrl} from './baked-assets.js?v=0.77.216';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.216';
+import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.217';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.217';
+import {bakedAssetUrl} from './baked-assets.js?v=0.77.217';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.217';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
-import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.216';
+import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.217';
 import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.88';
 import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.88';
 const el=id=>document.getElementById(id);
 // Rozamiento continuo por segundo: una cola de rodadura algo más larga,
 // independiente de los FPS, sin alterar el vuelo ni la pérdida al rebotar.
 // Preserve flat-ground balance; progressively reduce viscous drag on steep terrain.
-export const STEEP_GRADE=.25,BEACH_STEEP_GRADE=.32;
+export const STEEP_GRADE=.25,BEACH_STEEP_GRADE=.32,SNOW_STEEP_GRADE=.30;
+const snowProfile=profile=>profile?.shape==='lumpy'&&profile.weight===.72;
+const settleGrade=profile=>snowProfile(profile)?SNOW_STEEP_GRADE:beachProfile(profile)?BEACH_STEEP_GRADE:STEEP_GRADE;
 const beachProfile=profile=>profile?.shape==='sphere'&&profile.weight===.22;
 const steepBlend=grade=>clamp((grade-STEEP_GRADE)/.25,0,1);
 export function groundRollRetention(type,dt,grade=0){
@@ -104,14 +106,16 @@ export function terrainRollAcceleration(x,z,ground=groundAt(x,z),normal=null,pro
 export const SLOW_SLOPE_SECONDS=.80,SLOW_SLOPE_BLEND=.35,SLOW_ROLL_ENTER=1.25,SLOW_ROLL_EXIT=1.35;
 export const FINAL_REST_SPEED=.35,MAX_FINAL_TILT_SECONDS=1.1;
 export function slowSlopeResistance(grade,speed,acceleration,elapsed,dt,profile=null){
- if(grade>=(beachProfile(profile)?BEACH_STEEP_GRADE:STEEP_GRADE)&&acceleration>1e-5)return {time:0,blend:0};
+ if(grade>=settleGrade(profile)&&acceleration>1e-5)return {time:0,blend:0};
  const prior=Math.max(0,Number(elapsed)||0);
  const eligible=Number.isFinite(grade)&&Number.isFinite(acceleration)&&Number.isFinite(speed)&&speed>=0&&speed<=(prior>0?SLOW_ROLL_EXIT:SLOW_ROLL_ENTER);
  const time=eligible?prior+Math.max(0,dt):0;
  // Keep the verified downhill window before applying resistance; a flat
  // surface needs no extra time for gravity to reverse an uphill roll.
  const slope=grade>.001;
- const t=Math.max(0,Math.min(1,(time-(slope?1.4:SLOW_SLOPE_SECONDS))/(slope?.6:SLOW_SLOPE_BLEND)));
+ const wait=slope?(snowProfile(profile)?1.05:1.4):SLOW_SLOPE_SECONDS;
+ const blend=slope?(snowProfile(profile)?.45:.6):SLOW_SLOPE_BLEND;
+ const t=Math.max(0,Math.min(1,(time-wait)/blend));
  return {time,blend:t*t*(3-2*t)};
 }
 // Keep the launch composition while the ball departs in real simulation time.
@@ -831,7 +835,7 @@ export class BaseballGame{
    const ground=groundAt(b.x,b.z);
    // A changed pose may release a ball previously caught on a slope.
    const slope=plan.natural?terrainSlopeAt(b.x,b.z,ground):{x:0,z:0};
-   const a=plan.natural&&(!plan.creepSettled||Math.hypot(slope.x,slope.z)>=STEEP_GRADE)?terrainRollAcceleration(b.x,b.z,ground,plan.wallNormal,profile,b.spin,0):{x:0,z:0};
+   const a=plan.natural&&(!plan.creepSettled||Math.hypot(slope.x,slope.z)>=settleGrade(profile))?terrainRollAcceleration(b.x,b.z,ground,plan.wallNormal,profile,b.spin,0):{x:0,z:0};
    if(Math.hypot(a.x,a.z)>1e-5){delete b.nutRestNormal;b.vx=a.x*dt;b.vz=a.z*dt;b.restTime=0;return;}
    this.finishShot();return;
   }
@@ -1069,7 +1073,7 @@ export class BaseballGame{
       const resistance=slowSlopeResistance(grade,speed,Math.hypot(rollingAcceleration.x,rollingAcceleration.z),b.slowSlopeTime,dt,profile);
       b.slowSlopeTime=resistance.time;slowSlopeContact=resistance.time>0;
       if(resistance.blend>0){
-       const damping=Math.exp(-(naturalSlopeContact?4.5:7)*resistance.blend*dt);
+       const damping=Math.exp(-(snowProfile(profile)?8:naturalSlopeContact?4.5:7)*resistance.blend*dt);
        b.vx*=damping;b.vz*=damping;
        rollingAcceleration={x:rollingAcceleration.x*(1-resistance.blend),z:rollingAcceleration.z*(1-resistance.blend)};
        creepSettled=resistance.blend>=1;

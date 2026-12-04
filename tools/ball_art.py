@@ -229,6 +229,15 @@ def draw_ball(item):
         return polished_billiard()
     color=rgba(item["color"])
     accent=rgba(item["accent"])
+    if mode=="eyeball":
+        # Identical 3D renderer for discovery art, store and moving ball.
+        from pathlib import Path
+        import subprocess
+        pixels=subprocess.check_output(["node",str(Path(__file__).resolve().parent/"render_eye.mjs")])
+        art=Image.frombytes("RGBA",(320,320),pixels).resize((244,244),Image.Resampling.LANCZOS)
+        img=Image.new("RGBA",(320,320))
+        img.alpha_composite(art,(38,38))
+        return img.resize((SIZE,SIZE),Image.Resampling.LANCZOS)
     if mode=="disco":
         # Identical analytic renderer to the game, with high-res antialiasing.
         from pathlib import Path
@@ -519,6 +528,10 @@ def verify_ball(path, design):
             for x in range(28,133):
                 if (x-80)**2+(y-80)**2<=50**2 and px[x,y][3]!=255:
                     raise ValueError(f"{path}: transparent core at {x},{y}: {px[x,y][3]}")
+    if design=="eyeball":
+        solid=[p for p in img.getdata() if p[3]==255]
+        if len(set(p[:3] for p in solid))<500:
+            raise ValueError(f"{path}: eye must have detailed spherical shading and iris fibers")
     if design=="bowling":
         solid=[p for p in img.getdata() if p[3]==255]
         if not (sum(p[0]<28 and p[2]<55 for p in solid)>150 and sum(p[2]>175 for p in solid)>600 and len({p[0] for p in solid})>100):
