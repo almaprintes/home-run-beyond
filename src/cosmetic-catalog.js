@@ -1,4 +1,4 @@
-// Catálogo de 107 cosméticos. Bonificaciones únicamente del equipo activo.
+// Catálogo de 108 cosméticos. Bonificaciones únicamente del equipo activo.
 // Cada entrada tiene un diseño visible y una identidad visual (no etiquetas vacías).
 // Campos: id|nombre|precio|diseño|color principal|acento|emblema
 export const RARITY_BONUSES=Object.freeze({
@@ -62,6 +62,7 @@ rastrillo|Rastrillo de campo|4800|rake|#b89464|#decb9f|🧹
 zanahoria|Zanahoria descomunal|9600|carrot|#f59647|#5cb77b|🥕
 antorcha|Antorcha ancestral|15000|torch|#a6784c|#ffc45a|🔥
 pata_de_palo|Bate pata de palo|5900|pegleg|#a86c36|#d8a847|🏴‍☠️
+baston_estelar|Bastón estelar|7800|circus_cane|#24465d|#eac464|🎪
 `,'bat');
 export const OUTFIT_CATALOG=parse(`
 red|Clásico rojo|0|classic|#bd454c|#fff5e9|👕
@@ -139,7 +140,7 @@ tuerca|Tuerca cromada|4800|nut|#c6d6e5|#71899d|🔩
 disco_hockey|Disco de hockey|4400|puck|#30343a|#9aa5ae|🏒
 `,'ball');
 export const ALL_COSMETIC_COUNT=BAT_CATALOG.length+OUTFIT_CATALOG.length+BALL_CATALOG.length;
-if(ALL_COSMETIC_COUNT!==107)throw Error('Se esperaban 107 cosméticos, hay '+ALL_COSMETIC_COUNT);
+if(ALL_COSMETIC_COUNT!==108)throw Error('Se esperaban 108 cosméticos, hay '+ALL_COSMETIC_COUNT);
 export function cosmeticItem(category,id){
  const list=category==='bat'?BAT_CATALOG:category==='outfit'?OUTFIT_CATALOG:category==='ball'?BALL_CATALOG:null;
  return list?.find(x=>x.id===id)||null;

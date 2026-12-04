@@ -250,6 +250,12 @@ export function paintWeapon(ctx,item){
   for(let i=0;i<5;i++){const x=90+i*24;circle(ctx,x,i%2?9:-9,3,accent);
    if(mode==='cactus')line(ctx,[[x,0],[x+4,i%2?23:-23]],'#34845b',7);
    else circle(ctx,x+5,i%2?9:-9,6,accent)}
+ }else if(mode==='circus_cane'){
+  line(ctx,[[35,0],[190,0]],'#24465d',12);
+  for(let i=0;i<8;i++){const x=50+i*15;line(ctx,[[x,-5],[x+6,5]],'#eac464',2)}
+  circle(ctx,192,0,15,'#703ba9','#eac464',4);
+  polygonStarAt(ctx,192,0,11,8,'#ffdf84');
+  circle(ctx,192,0,5,'#703ba9','#fff0ad',1);
  }else if(mode==='wand'||mode==='lollipop'||mode==='torch'){
   line(ctx,[[35,0],[181,0]],mode==='torch'?'#956d44':mode==='wand'?c:'#faf0e9',9);
   if(mode==='wand')polygonStarAt(ctx,192,0,25,5,accent);

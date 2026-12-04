@@ -487,7 +487,78 @@ def titanium_bat():
     line([(70,49),(70,65)],(191,211,225,255),2)
     return img.resize((320,116),Image.Resampling.LANCZOS)
 
+def circus_cane():
+    # A lacquered, cylindrical show cane: grip at (18,58), tip near (310,58).
+    # All decorations are baked, so no additional runtime draw cost.
+    S=3
+    im=Image.new("RGBA",(320*S,116*S))
+    d=ImageDraw.Draw(im,"RGBA")
+    def rr(box,r,fill):
+        d.rounded_rectangle(tuple(round(v*S) for v in box),radius=round(r*S),fill=fill)
+    def line(points,fill,width=1):
+        d.line([(round(x*S),round(y*S)) for x,y in points],fill=fill,width=max(1,round(width*S)))
+    def poly(points,fill):
+        d.polygon([(round(x*S),round(y*S)) for x,y in points],fill=fill)
+    def ellipse(box,fill):
+        d.ellipse(tuple(round(v*S) for v in box),fill=fill)
+    gold=(228,174,64,255)
+    pale=(255,234,157,255)
+    bronze=(108,60,18,255)
+    rr((8,47,83,69),10,(29,22,42,255))
+    for y in range(49,68):
+        k=math.sin((y-48)/20*math.pi)
+        line([(14,y),(80,y)],(int(37+45*k),int(23+29*k),int(49+55*k),255),1)
+    for x in range(18,76,6):
+        line([(x,50),(x+3,66)],(106,73,137,255),1.2)
+    # Continuous tapered shaft with cylindrical lacquer highlights.
+    for x in range(76,286):
+        half=7+(x-76)*.017
+        for y in range(int(58-half),int(58+half)+1):
+            t=(y-58)/half
+            light=.48+.46*math.sqrt(max(0,1-t*t))+.22*math.exp(-((t+.43)/.23)**2)
+            band=.5+.5*math.sin(x*.057)
+            base=(22+40*band,65-24*band,87+35*band)
+            line([(x,y),(x+.7,y)],tuple(min(255,int(c*light)) for c in base)+(255,),1.1)
+    # Spiral gold inlay, alternating diamond and fine star motifs.
+    for x in range(87,263,19):
+        line([(x,51),(x+8,65)],bronze,2.4)
+        line([(x,50),(x+8,64)],gold,1.35)
+        line([(x+.5,50),(x+3.5,55)],pale,.7)
+    for x in (111,168,225):
+        poly([(x,53),(x+6,58),(x,63),(x-6,58)],gold)
+        poly([(x,55),(x+3,58),(x,61),(x-3,58)],(90,34,136,255))
+        ellipse((x-1,56,x+1,58),pale)
+    # Turned metal collars and pommel.
+    for x,w,h in ((10,7,12),(76,8,12),(83,3,10),(263,5,12),(271,9,15),(281,4,13)):
+        rr((x,58-h,x+w,58+h),2,bronze)
+        for y in range(59-h,58+h):
+            t=(y-58)/h
+            light=.55+.65*math.sqrt(max(0,1-t*t))+.26*math.exp(-((t+.45)/.22)**2)
+            line([(x+.7,y),(x+w-.7,y)],tuple(min(255,int(c*light)) for c in gold[:3])+(255,),1)
+        line([(x+1,58-h+2),(x+w-1,58-h+2)],pale,1)
+    # Rounded sunburst finial, jewel and curved gold filigree.
+    ellipse((277,36,316,80),bronze)
+    ellipse((279,37,315,78),gold)
+    ellipse((282,40,312,75),(251,211,113,255))
+    ellipse((285,43,309,72),(74,35,115,255))
+    for i in range(8):
+        a=i*math.tau/8
+        p=[(297+math.cos(a-.10)*10,58+math.sin(a-.10)*10),(297+math.cos(a)*17,58+math.sin(a)*18),(297+math.cos(a+.10)*10,58+math.sin(a+.10)*10)]
+        poly(p,pale)
+    ellipse((289,49,305,67),(40,22,75,255))
+    for y in range(50,67):
+        for x in range(290,305):
+            dx=(x-297)/8;dy=(y-58)/9
+            if dx*dx+dy*dy<1:
+                k=math.sqrt(1-dx*dx-dy*dy)
+                v=max(0,-dx*.32-dy*.48+k*.82)
+                line([(x,y),(x+.55,y)],(int(65+100*v),int(25+48*v),int(118+118*v),255),1)
+    ellipse((292,51,296,54),(255,237,255,255))
+    line([(285,42),(290,40),(300,40)],pale,1.1)
+    return im.resize((320,116),Image.Resampling.LANCZOS)
+
 def draw_bat(item):
+    if item["id"]=="baston_estelar":return circus_cane()
     if item["id"]=="titanio":return titanium_bat()
     if item["id"]=="pezespada":return swordfish_bat()
     if item["id"]=="zanahoria":return carrot_bat()
@@ -812,7 +883,7 @@ def main():
     normalize_merengue(ROOT)
     verify_blaugrana_palette()
     outfits=catalog("outfit");bats=catalog("bat");balls=catalog("ball")
-    if (len(outfits),len(bats),len(balls))!=(35,36,36):
+    if (len(outfits),len(bats),len(balls))!=(35,37,36):
         raise ValueError("Unexpected cosmetic catalogue size")
     total=0
     classic=Image.open(APPROVED_CLASSIC).convert('RGBA')

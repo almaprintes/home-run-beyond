@@ -18,19 +18,19 @@ function assertWebP(uri){
  assert.equal(buffer.toString('ascii',8,12),'WEBP',uri);
  return createHash('sha256').update(buffer).digest('hex');
 }
-test('424 imágenes WebP completas publicables, sin generación al renderizar ni overlays',()=>{
+test('425 imágenes WebP completas publicables, sin generación al renderizar ni overlays',()=>{
  const manifest=JSON.parse(readFileSync(abs('./assets/baked/manifest.json'),'utf8'));
- assert.equal(BAKED_ASSET_COUNT,424);
- assert.equal(manifest.counts.total,424);
+ assert.equal(BAKED_ASSET_COUNT,425);
+ assert.equal(manifest.counts.total,425);
  assert.equal(manifest.counts.outfitFrames,352);
  assert.equal(manifest.counts.uniformAlphaValidated,352);
- assert.equal(manifest.counts.bats,36);
+ assert.equal(manifest.counts.bats,37);
  assert.equal(manifest.counts.balls,36);
  assert.equal(manifest.counts.ballsValidated,36);
  assert.equal(manifest.verified,true);
  assert.deepEqual(manifest.poses,OUTFIT_POSES);
  assert.equal(OUTFIT_CATALOG.length,35);
- assert.equal(BAT_CATALOG.length,36);
+ assert.equal(BAT_CATALOG.length,37);
  assert.equal(BALL_CATALOG.length,36);
  for(const item of OUTFIT_CATALOG){
   for(const pose of OUTFIT_POSES){
@@ -123,7 +123,7 @@ test('el código de juego no usa las superposiciones rectangulares anteriores',(
  assert.match(sprite,/bakedAssetUrl\('outfit',outfit\.id,pose/);
  assert.match(game,/img\.src=bakedAssetUrl\(this\.shopSection,item\.id\)/);
  assert.match(wf,/python tools\/build_cosmetics\.py/);
- assert.match(assets,/BAKED_ASSET_COUNT=424/);
+ assert.match(assets,/BAKED_ASSET_COUNT=425/);
 });
 
 test('0.55: las anclas siguen la mano y la punta del bate de las cinco poses originales',()=>{
@@ -133,17 +133,17 @@ test('0.55: las anclas siguen la mano y la punta del bate de las cinco poses ori
  assert.match(generator,/BAT_FRAME_MASKS/);assert.doesNotMatch(generator,/wood_tone=/);
 });
 
-test('las 107 vistas previas son archivos únicos del catálogo, sin emoji sustituto',()=>{
+test('las 108 vistas previas son archivos únicos del catálogo, sin emoji sustituto',()=>{
  const entries=[...BAT_CATALOG.map(item=>['bat',item]),...OUTFIT_CATALOG.map(item=>['outfit',item]),...BALL_CATALOG.map(item=>['ball',item])];
- assert.equal(entries.length,107);
+ assert.equal(entries.length,108);
  const urls=entries.map(([category,item])=>bakedAssetUrl(category,item.id));
- assert.equal(new Set(urls).size,107);
+ assert.equal(new Set(urls).size,108);
  urls.forEach(assertWebP);
  const game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
  assert.match(game,/img\.onload=\(\)=>\{img\.hidden=false;status\.hidden=true\}/);
  assert.doesNotMatch(game,/preview\.textContent=item\.emoji/);
  const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
- assert.match(sw,/previews\.length!==107/);
+ assert.match(sw,/previews\.length!==108/);
  const workflow=readFileSync(new URL('../.github/workflows/pages.yml',import.meta.url),'utf8');
  assert.match(workflow,/git add assets\/baked/);
 });
@@ -635,4 +635,12 @@ test('Acróbata estelar uses five registered original poses with every bat',()=>
   for(const bat of BAT_CATALOG){const p=weaponPlacement(pose,0,0,560,480,'acrobata',bat.id);assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}
  }
  assert.equal(hashes.size,5);
+});
+
+test('Bastón estelar: real baked asset, standard grip and independent epic bonus',()=>{
+ const item=BAT_CATALOG.find(x=>x.id==='baston_estelar');
+ assert.equal(item.price,7800);assert.equal(item.rarity,'ÉPICO');assert.equal(item.bonus,7);
+ const uri=bakedAssetUrl('bat',item.id);assert.match(uri,/v=0\.77\.227$/);
+ assert.notEqual(assertWebP(uri),assertWebP(bakedAssetUrl('bat','varita')));
+ for(const pose of OUTFIT_POSES)assert.deepEqual(weaponPlacement(pose,0,0,560,480,'acrobata',item.id),weaponPlacement(pose,0,0,560,480,'acrobata','classic'));
 });
