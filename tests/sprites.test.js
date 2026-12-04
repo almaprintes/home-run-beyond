@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
-import {BatterSprites,BATTER_ASSETS,selectBatterPose,projectToScreen,weaponPlacement,weaponRenderScale} from '../src/sprites.js';
+import {BatterSprites,BATTER_ASSETS,selectBatterPose,projectToScreen,weaponPlacement,weaponRenderScale,weaponAlphaBounds,WEAPON_REFERENCE_BOUNDS} from '../src/sprites.js';
 import {pitcherBallPosition} from '../src/world.js';
 import {bakedAssetUrl} from '../src/baked-assets.js';
 import {initialSave} from '../src/logic.js';
@@ -278,15 +278,15 @@ test('Rugby verde has five approved full poses and separate interchangeable bat 
 });
 
 
-test('all equipped bats grow in local axes without moving the grip or rotation',async()=>{
+test('all equipped bats use normalized proportions without moving the grip or rotation',async()=>{
  const {BAT_CATALOG,OUTFIT_CATALOG}=await import('../src/cosmetic-catalog.js');
  const {OUTFIT_POSES,CRICKET_POSES,OUTFIT_WEAPON_POSES,WEAPON_POSES}=await import('../src/baked-assets.js');
  for(const outfit of OUTFIT_CATALOG)for(const pose of (outfit.id==='cricket'?CRICKET_POSES:OUTFIT_POSES))for(const bat of BAT_CATALOG){
   const p=weaponPlacement(pose,42,100,300,400,outfit.id,bat.id),a=OUTFIT_WEAPON_POSES[outfit.id]?.[pose]||WEAPON_POSES[pose]||WEAPON_POSES.ready;
-  const grown=weaponRenderScale(p);
+  const grown=weaponRenderScale(p,400,bat.id,pose,outfit.id);
   assert.equal(p.x,42+a.grip[0]*300);assert.equal(p.y,100+a.grip[1]*400);
   assert.equal(p.angle,Math.atan2((a.tip[1]-a.grip[1])*400,(a.tip[0]-a.grip[0])*300));
-  assert.ok(Math.abs(grown.x/p.scale-1.4)<1e-10);assert.ok(Math.abs(grown.y/p.scale-1.2)<1e-10);
+  assert.ok(grown.x>0&&Number.isFinite(grown.x));assert.equal(grown.x,grown.y);assert.ok(grown.x*292<=400*.64+1e-8);
  }
  const code=readFileSync(new URL('../src/sprites.js',import.meta.url),'utf8');
  assert.match(code,/ctx.translate\(p.x,p.y\);ctx.rotate\(p.angle\)/);
@@ -300,4 +300,32 @@ test('classic bat uses independent layer when loaded, complete art otherwise',()
  sprites.bakedImages.set(bakedAssetUrl('outfit','red','ready',true),batless);
  sprites.bakedImages.set(bakedAssetUrl('bat','classic'),weapon);
  assert.equal(sprites.getStyledPose('ready',save),batless);
+});
+
+
+test('visible weapon length is independent of old tip distance and legacy mic multiplier',()=>{
+ const bounds={left:0,top:30,right:310,bottom:86},height=400;
+ for(const outfit of ['red','edward_cullen','bella_swan','acrobata','futbol_blanco']){
+  const p=weaponPlacement('ready',0,0,560,480,outfit,'gold');
+  const q=weaponPlacement('ready',0,0,560,480,outfit,'microfono');
+  const normal=weaponRenderScale(p,height,'gold','ready',outfit,bounds);
+  const mic=weaponRenderScale(q,height,'microfono','ready',outfit,bounds);
+  assert.ok(Math.abs(normal.x*292-height*.64)<1e-8);
+  assert.ok(Math.abs(mic.x*292-height*.50)<1e-8);
+  assert.ok(mic.x<normal.x);
+ }
+ const p=weaponPlacement('ready',0,0,560,480,'cricket','classic');
+ const size=weaponRenderScale(p,480,'classic','ready','cricket',bounds);
+ const a=weaponPlacement('ready',0,0,560,480,'cricket','classic');
+ const down=Math.max(...[bounds.left-18,bounds.right-18].flatMap(x=>[bounds.top-58,bounds.bottom-58].map(y=>x*Math.sin(a.angle)+y*Math.cos(a.angle))));
+ assert.ok(p.y+down*size.x<=480*.950521);
+});
+test('actual alpha bounds exclude transparent padding and keep one uniform scale',()=>{
+ const w=320,h=116,data=new Uint8ClampedArray(w*h*4);
+ for(let y=25;y<90;y++)for(let x=8;x<250;x++)data[(y*w+x)*4+3]=255;
+ const b=weaponAlphaBounds(data,w,h);assert.deepEqual(b,{left:8,top:25,right:250,bottom:90});
+ const p=weaponPlacement('ready',0,0,560,480,'red','gold');
+ const s=weaponRenderScale(p,400,'gold','ready','red',b);
+ assert.equal(s.x,s.y);assert.ok(Math.abs(s.x*(250-18)-256)<1e-8);
+ assert.deepEqual(weaponAlphaBounds(new Uint8ClampedArray(w*h*4),w,h),WEAPON_REFERENCE_BOUNDS);
 });
