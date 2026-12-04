@@ -1,4 +1,4 @@
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.224';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.225';
 // Tráfico propio de Home Run Beyond: automóviles PROCEDIMENTALES en 3D.
 // Ni sprites cenitales ni imágenes importadas de Top Down RACE.
 // Calzada transversal al vuelo (+/-X). Eje del vehículo: X, rueda: Z.

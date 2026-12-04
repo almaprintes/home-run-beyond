@@ -36,3 +36,24 @@ test('each share button captures only its own stat and opening does not mutate c
  assert.match(code,/label:'Batazos y strikes registrados'/);
  assert.match(html,/DESDE LA VERSIÓN 0\.77\.223/);
 });
+
+test('share card keeps every line in safe bounds, including the actual ISS screenshot',()=>{
+ const drawn=[],gradient={addColorStop(){}};
+ const ctx={font:'900 48px system-ui',textAlign:'center',createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,fillRect(){},strokeRect(){},beginPath(){},arc(){},fill(){},stroke(){},save(){},restore(){},translate(){},ellipse(){},moveTo(){},lineTo(){},quadraticCurveTo(){},
+ measureText(t){const px=Number(this.font.match(/(\d+)px/)[1]);const w=Array.from(t).length*px*.64;return {width:w,actualBoundingBoxLeft:2,actualBoundingBoxRight:w+3}},
+ fillText(t,x,y,maxWidth){const m=this.measureText(t),px=Number(this.font.match(/(\d+)px/)[1]);drawn.push({t,x,y,px,w:m.width,align:this.textAlign,maxWidth})}};
+ const canvas={getContext:()=>ctx};
+ const cases=[
+ {label:'🛰️ Altitud de la órbita de la EEI',value:'4,708 veces',note:'1883,284 km acumulados · 400 km · Altitud aproximada, no trayectoria orbital',theme:'space'},
+ {label:'Mayor distancia perdida al retroceder',value:'2.000.000.000.000 m',note:'Registrado desde la versión 0.77.223'},
+ {label:'Mi récord con una pelota con un nombre extraordinariamente largo',value:'999.999.999.999 m',note:'123.456.789 golpes registrados desde la versión 0.77.223'},
+ {label:'⚾ Pelota más utilizada',value:'Una pelota con un nombre muy largo y varios espacios (empate)',note:'123.456 batazos · desde la versión 0.77.223'},
+ {label:'A'.repeat(160),value:'123456789012345678901234567890123456789',note:'B'.repeat(240)}
+ ];
+ for(const stat of cases){
+  drawn.length=0;paintCareerShareCard(canvas,stat);
+  for(const d of drawn){assert.equal(d.align,'left');assert.ok(d.x-3>=85,d.t);assert.ok(d.x+Math.min(d.w,d.maxWidth)+3<=995,d.t);assert.ok(d.y-d.px*.65>=70&&d.y+d.px*.65<=1015,d.t)}
+  const label=drawn.filter(d=>d.y>=410&&d.y<=545),value=drawn.filter(d=>d.y>=565&&d.y<=745),note=drawn.filter(d=>d.y>=770&&d.y<=895);
+  for(const [lines,original] of [[label,stat.label],[value,stat.value],[note,stat.note]])assert.equal(lines.map(d=>d.t).join('').replace(/\s/g,''),original.replace(/\s/g,''));
+ }
+});

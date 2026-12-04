@@ -1,22 +1,22 @@
-import {BALLOON_RADIUS,rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.224';
-import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.224';
+import {BALLOON_RADIUS,rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.225';
+import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.225';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
-import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.224';
-import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBalloonFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.224';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.224';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.224';
-import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.224';
-import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,recordCareerHit,recordCareerStrike,careerSummary,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.224';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.224';
+import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.225';
+import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBalloonFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.225';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.225';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.225';
+import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.225';
+import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,recordCareerHit,recordCareerStrike,careerSummary,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.225';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.225';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
-import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.224';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.224';
-import {bakedAssetUrl} from './baked-assets.js?v=0.77.224';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.224';
+import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.225';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.225';
+import {bakedAssetUrl} from './baked-assets.js?v=0.77.225';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.225';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
-import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.224';
+import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.225';
 import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.88';
 import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.88';
 const el=id=>document.getElementById(id);
@@ -32,25 +32,58 @@ export function paintCareerShareCard(canvas,stat){
  const halo=ctx.createRadialGradient(540,480,0,540,480,610);halo.addColorStop(0,space?'#8a6ce84d':'#3eaece55');halo.addColorStop(1,'#00000000');ctx.fillStyle=halo;ctx.fillRect(0,0,1080,1080);
  ctx.strokeStyle='#e7b958';ctx.lineWidth=5;ctx.strokeRect(32,32,1016,1016);ctx.strokeStyle='#ffedb16b';ctx.lineWidth=1;ctx.strokeRect(44,44,992,992);
  for(let i=0;i<56;i++){const x=65+((i*149+91)%950),y=72+((i*199+27)%920);ctx.fillStyle=i%4===0?'#ffe6a590':'#d6edff44';ctx.beginPath();ctx.arc(x,y,i%4===0?2.8:1.6,0,Math.PI*2);ctx.fill()}
- ctx.textAlign='center';ctx.textBaseline='middle';
+ // Explicit left-origin positioning avoids WebKit's mixed emoji/text centering
+ // inconsistency. Every line is independently measured and constrained.
+ ctx.textAlign='left';ctx.textBaseline='middle';ctx.direction='ltr';
  const font=(size,weight=900)=>{ctx.font=weight+' '+size+'px system-ui, sans-serif'};
- const line=(t,y,size,color,weight=900)=>{font(size,weight);ctx.fillStyle=color;ctx.fillText(t,540,y)};
- const wrap=(t,size,maxWidth,maxLines=3)=>{
-  const words=String(t||'').trim().split(/\s+/).filter(Boolean);
-  for(let px=size;px>=20;px-=2){font(px);const lines=[];let current='';for(const word of words){const next=current?current+' '+word:word;if(current&&ctx.measureText(next).width>maxWidth){lines.push(current);current=word}else current=next}if(current)lines.push(current);
-   if(lines.length<=maxLines&&lines.every(s=>ctx.measureText(s).width<=maxWidth))return {lines,size:px};
-  }return {lines:[String(t||'')],size:20};
+ const metrics=t=>{
+  const m=ctx.measureText(t),width=m.width||0;
+  const left=Number.isFinite(m.actualBoundingBoxLeft)?Math.max(0,m.actualBoundingBoxLeft):0;
+  const right=Number.isFinite(m.actualBoundingBoxRight)?Math.max(width,m.actualBoundingBoxRight):width;
+  return {left,right,width:left+right};
  };
- const block=(t,y,size,color,maxWidth=860,maxLines=3)=>{const a=wrap(t,size,maxWidth,maxLines);a.lines.forEach((v,i)=>line(v,y+(i-(a.lines.length-1)/2)*a.size*1.22,a.size,color));};
+ const line=(t,y,size,color,weight=900,maxWidth=860)=>{
+  font(size,weight);ctx.textAlign='left';ctx.direction='ltr';ctx.fillStyle=color;
+  let m=metrics(t);
+  while(m.width>maxWidth&&size>8){font(--size,weight);m=metrics(t)}
+  // maxWidth remains a final Canvas guard even if a browser reports unusual metrics.
+  const available=Math.min(maxWidth,m.width),scale=m.width?available/m.width:1;
+  const x=540-available/2+m.left*scale;
+  ctx.fillText(t,x,y,Math.max(1,maxWidth-m.left*scale));
+ };
+ const wrap=(t,size,maxWidth,maxHeight,maxLines=3)=>{
+  const words=String(t||'').trim().split(/\s+/).filter(Boolean);
+  for(let px=size;px>=8;px--){font(px);const lines=[];let current='';
+   const fits=s=>metrics(s).width<=maxWidth;
+   for(const word of words){
+    const next=current?current+' '+word:word;
+    if(fits(next)){current=next;continue}
+    if(current){lines.push(current);current=''}
+    if(fits(word)){current=word;continue}
+    // Unbroken tokens are split by grapheme, not UTF-16 code units.
+    const chars=typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(word),x=>x.segment):Array.from(word);
+    for(const ch of chars){if(current&&!fits(current+ch)){lines.push(current);current=''}current+=ch}
+   }
+   if(current)lines.push(current);
+   if(lines.length<=maxLines&&lines.every(fits)&&lines.length*px*1.25<=maxHeight)return {lines,size:px};
+  }
+  // Real catalog fields never reach this branch; preserve the full string with
+  // a bounded final draw instead of allowing an overflow or silent truncation.
+  return {lines:[String(t||'')],size:8};
+ };
+ const block=(t,y,size,color,maxWidth,maxHeight,maxLines=3)=>{
+  const a=wrap(t,size,maxWidth,maxHeight,maxLines);
+  a.lines.forEach((v,i)=>line(v,y+(i-(a.lines.length-1)/2)*a.size*1.25,a.size,color,900,maxWidth));
+ };
  line('HOME RUN',125,70,'#f8fcff');line('B E Y O N D',199,46,'#ffcb74');
  // Original baseball emblem, no external art or network dependency.
  ctx.save();ctx.translate(540,330);
  if(space){ctx.strokeStyle='#c1c6f599';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,0,125,39,-.42,0,Math.PI*2);ctx.stroke();const planet=ctx.createRadialGradient(-22,-25,2,0,0,63);planet.addColorStop(0,'#e1edff');planet.addColorStop(.42,'#789ce3');planet.addColorStop(1,'#263f92');ctx.fillStyle=planet;ctx.beginPath();ctx.arc(0,0,62,0,Math.PI*2);ctx.fill();}
  else {const ball=ctx.createRadialGradient(-20,-25,0,0,0,58);ball.addColorStop(0,'#fffdf2');ball.addColorStop(1,'#c7c0ad');ctx.fillStyle=ball;ctx.beginPath();ctx.arc(0,0,58,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#b63232';ctx.lineWidth=4;for(const sign of [-1,1]){ctx.beginPath();ctx.moveTo(sign*31,-43);ctx.quadraticCurveTo(sign*4,0,sign*31,43);ctx.stroke();for(let j=-3;j<=3;j++){const y=j*11,x=sign*(17+Math.abs(j)*3);ctx.beginPath();ctx.moveTo(x-6,y-3);ctx.lineTo(x+6,y+3);ctx.stroke()}}}
  ctx.restore();
- block(stat.label,474,48,'#d7e8f4',850,3);
- block(stat.value,655,112,'#ffdc91',875,3);
- if(stat.note)block(stat.note,834,30,'#c0d5e7',870,3);
+ block(stat.label,478,48,'#d7e8f4',840,130,3);
+ block(stat.value,655,112,'#ffdc91',860,172,3);
+ if(stat.note)block(stat.note,834,30,'#c0d5e7',850,120,4);
  ctx.fillStyle='#e7b958';ctx.fillRect(210,925,660,2);
  line('¿PUEDES SUPERARME?',972,34,'#f5f7fb');
  return canvas;
