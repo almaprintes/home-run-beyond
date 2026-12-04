@@ -25,13 +25,20 @@ test('final orbit only turns visible printing in place, never the sphere or hidd
   shadeGolfSphere(base,cam,[0,0,0],b,n,1);
   assert.deepEqual(a.filter((_,i)=>i%4===3),b.filter((_,i)=>i%4===3));
   if(cam[2]<=0)assert.deepEqual(a,b,'hidden print cannot be pulled toward camera');
-  // Outside the print's maximum radial extent, the dimple lighting is unchanged.
-  if(j===0)for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-   if(Math.hypot((x+.5)*2/n-1,(y+.5)*2/n-1)>.75){
-    const i=(y*n+x)*4;assert.deepEqual(a.slice(i,i+4),b.slice(i,i+4));
-   }
+
+ }
+ // For a frontal camera the screen radius equals the local print radius.
+ // Elevated orbit views shift the projected decal, so the former screen-space
+ // bound was incorrect. Check the exact frontal footprint independently.
+ shadeGolfSphere(base,[0,0,6],[0,0,0],a,n,0);
+ shadeGolfSphere(base,[0,0,6],[0,0,0],b,n,1);
+ assert.notDeepEqual(a,b,'visible printing actually turns');
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  if(Math.hypot((x+.5)*2/n-1,(y+.5)*2/n-1)>.70){
+   const i=(y*n+x)*4;assert.deepEqual(a.slice(i,i+4),b.slice(i,i+4));
   }
  }
+
  assert.equal(JSON.stringify(base),before);
  // Logo pointing into the ground cannot be lifted into sight.
  const down={orientation:[Math.SQRT1_2,0,0,Math.SQRT1_2]};
