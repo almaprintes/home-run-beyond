@@ -5,10 +5,10 @@
     "outfits": 35,
     "outfitFrames": 352,
     "uniformAlphaValidated": 352,
-    "bats": 36,
+    "bats": 37,
     "balls": 36,
     "ballsValidated": 36,
-    "total": 424
+    "total": 425
   },
   "poses": [
     "ready",
@@ -95,7 +95,8 @@
     "rastrillo",
     "zanahoria",
     "antorcha",
-    "pata_de_palo"
+    "pata_de_palo",
+    "baston_estelar"
   ],
   "balls": [
     "classic",
