@@ -1,13 +1,13 @@
-import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.229';
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralLaneBounds,ruralLaneSurface,RURAL_TAPER_START,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,PINE_GROUND_END,PINE_GROUND_START,PINE_GROUND_BANDS,pineGroundHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.229';
+import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.230';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralLaneBounds,ruralLaneSurface,RURAL_TAPER_START,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,PINE_GROUND_END,PINE_GROUND_START,PINE_GROUND_BANDS,pineGroundHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.230';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.229';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.229';
-import {lerp} from './engine.js?v=0.77.229';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.230';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.230';
+import {lerp} from './engine.js?v=0.77.230';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.229';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.230';
 // Mundo entero dibujado con primitivas low-poly, sin ningún asset externo.
 const PI=Math.PI,SHOULDER_CLEARANCE=8;
 export const rand=(a,b=0)=>{let n=Math.sin(a*127.1+b*311.7+26.63)*43758.5453;return n-Math.floor(n)};
@@ -63,7 +63,7 @@ export function drawLandscapeTree(r,x,z,h=7,seed=1,detail=false){
 }
 function tree(r,x,z,h=7,seed=1){drawLandscapeTree(r,x,z,h,seed,false);}
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.229';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.230';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -1451,6 +1451,100 @@ function drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree,time=0,viewX=0){
   }
  }
 }
+// Small deterministic flocks: local closed routes, no frame-dependent simulation
+// or state tied to the camera. The complete grazing loop is checked once.
+const SHEEP_SITES=Object.freeze([{x:-120,z:4230,count:5},{x:42,z:4920,count:6}]);
+const sheepRoutes=new Map();
+const sheepSmooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+export function sheepPastureClear(x,z){
+ if(z<3605||z>5195||Math.abs(x-WORLD_CENTER_X)>worldHalfWidthAt(z)-8)return false;
+ const creek=valleyCreekBounds(z);
+ if(creek&&x>creek[0]-4&&x<creek[1]+4)return false;
+ if(roadAt(z-4)||roadAt(z+4)||roadAt(z)||ruralLaneAt(x,z)||ruralBranchAt(x,z)||riverAt(z,x)||!ruralClearForTree(x,z))return false;
+ const y=worldHeight(x,z);
+ return Math.abs(worldHeight(x+1.5,z)-y)<.9&&Math.abs(worldHeight(x,z+1.5)-y)<.9;
+}
+function sheepRoute(index){
+ if(sheepRoutes.has(index))return sheepRoutes.get(index);
+ const site=SHEEP_SITES[index],members=Array.from({length:site.count},(_,i)=>({
+  dx:(i%3-1)*5.5+(Math.floor(i/3)-.5)*1.6,
+  dz:(Math.floor(i/3)-.5)*5.9,
+  phase:(rand(i,index+77)-.5)*1.6,
+  walk:10.4+rand(i,index+104)*1.2,
+  size:.60+rand(i,index+132)*.13,
+  shade:rand(i,index+150)
+ }));
+ let route=null;
+ // Search compact pastures near the original sites, not on paths or streams.
+ for(const radius of [8,6,4]){
+  for(let ring=0;ring<=5&&!route;ring++){
+   const candidates=ring===0?1:12;
+   for(let j=0;j<candidates&&!route;j++){
+    const a=2*PI*j/candidates,x=site.x+ring*12*Math.cos(a),z=site.z+ring*12*Math.sin(a);
+    if(members.every(m=>Array.from({length:64},(_,k)=>k*2*PI/64).every(t=>sheepPastureClear(x+m.dx+radius*Math.cos(t),z+m.dz+radius*Math.sin(t)))))
+     route={x,z,radius,members};
+   }
+  }
+  if(route)break;
+ }
+ sheepRoutes.set(index,route);
+ return route;
+}
+export function sheepFlockAt(index,time=0){
+ if(!SHEEP_SITES[index])return [];
+ const route=sheepRoute(index);if(!route)return [];
+ const safeTime=Number.isFinite(time)?time:0;
+ return route.members.map((m,i)=>{
+  // Same overall rhythm keeps the flock together; individualized pauses and
+  // positions make each animal start, stop and graze independently.
+  const t=((safeTime+index*11+m.phase)%72+72)%72,segment=Math.floor(t/18),local=t-segment*18;
+  const progress=sheepSmooth(local/m.walk);
+  const a=(segment+progress)*PI/2+index*.8;
+  const speed=local<m.walk?Math.sin(PI*Math.min(1,local/m.walk)):0;
+  const grazing=sheepSmooth((local-m.walk-.35)/.8)*sheepSmooth((18-local-.35)/.8);
+  const x=route.x+m.dx+route.radius*Math.cos(a),z=route.z+m.dz+route.radius*Math.sin(a);
+  const heading=-a+Math.sin(local*.9+i)*.16*grazing;
+  return {x,z,y:worldHeight(x,z),heading,speed,grazing,state:speed>.04?'walk':grazing>.05?'graze':'idle',size:m.size,shade:m.shade,step:safeTime*5.2+i*1.7};
+ });
+}
+export function drawSheepFlocks(r,viewX,viewZ,viewY,time,coverage){
+ for(let group=0;group<SHEEP_SITES.length;group++){
+  const site=SHEEP_SITES[group];
+  if(Math.abs(site.z-viewZ)>coverage+85||Math.abs(site.x-viewX)>coverage+85)continue;
+  for(const p of sheepFlockAt(group,time)){
+   if(Math.hypot(p.x-viewX,p.z-viewZ)>coverage+55)continue;
+   const {x,y,z,heading:h,size:s,grazing:g,speed,step,shade}=p;
+   const near=Math.hypot(x-viewX,z-viewZ)<150&&viewY<100;
+   const sn=Math.sin(h),cs=Math.cos(h);
+   const pos=(dx,dz)=>[x+(dx*cs+dz*sn)*s,z+(-dx*sn+dz*cs)*s];
+   const bob=Math.sin(step*2)*.045*s*speed;
+   const wool=shade<.33?'#ddd7c8':shade<.67?'#f0ebdd':'#e7e2d5',skin='#514942';
+   const ell=(dx,dy,dz,sx,sy,sz,col,rx=0)=>{const [px,pz]=pos(dx,dz);r.add('ball',px,y+dy*s+bob,pz,sx*s,sy*s,sz*s,col,h,rx);};
+   r.setMaterial?.('plain');
+   ell(0,1.48,0,2.1,1.85,3.55,wool);
+   if(near){
+    for(const [dx,dz] of [[-.48,-.75],[.48,-.75],[-.50,.6],[.50,.6]])ell(dx,1.85,dz,1.14,1.06,1.45,wool);
+    ell(0,1.52,-1.7,.58,.67,.67,wool);
+   }
+   const headY=1.65-1.10*g,headZ=1.65+.42*g;
+   ell(0,1.48-.45*g,1.24,.94,1.05,1.2,wool,.48*g);
+   ell(0,headY,headZ,1.05,1.15,1.31,skin,.60*g);
+   if(near){
+    for(const side of [-1,1])ell(side*.56,headY+.12,headZ-.08,.68,.26,.38,skin);
+    ell(0,headY+.39,headZ-.17,.94,.46,.83,wool);
+    ell(0,headY-.26,headZ+.43,.75,.49,.63,'#71665d',.5*g);
+   }
+   for(const dx of [-.65,.65])for(const dz of [-1.03,1.03]){
+    const stride=Math.sin(step+(dx*dz>0?0:PI))*.25*speed,[px,pz]=pos(dx,dz+stride);
+    const ground=worldHeight(px,pz),lift=near?Math.max(0,Math.sin(step+(dx*dz>0?0:PI)))*.12*s*speed:0;
+    const top=y+1.02*s+bob,foot=ground+lift,height=Math.max(.22*s,top-foot);
+    r.box(px,foot+height/2,pz,.26*s,height,.28*s,skin,h);
+    if(near)r.box(px,foot+.09*s,pz,.35*s,.18*s,.37*s,'#393532',h);
+   }
+  }
+ }
+}
+
 export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,brokenWindows=null,orbitView=null,completedTunnels=null,balloonSites=[]){
  const cam=[viewX,viewY,viewZ];
  const drawTree=(x,z,h,seed)=>{
@@ -1585,13 +1679,14 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
   if(focusBall&&treeObscuresBall(cam,focusBall,x,z,32))r.setLayer?.('ghost');
   r.add('ball',x,y-1,zz,38,14,32,'#879a74');r.setLayer?.('opaque');
  }}}}
- for(const [cx,cz,sheep] of [[-88,3720,false],[-120,4230,true],[-75,4660,false],[42,4920,true]])if(Math.abs(cz-viewZ)<coverage.detail){
+ for(const [cx,cz,sheep] of [[-88,3720,false],[-75,4660,false]])if(Math.abs(cz-viewZ)<coverage.detail){
   for(let i=0;i<6;i++){const x=cx+(rand(i,cz)-.5)*45,z=cz+(rand(i+8,cz)-.5)*36;if(valleyCreekAt(x,z)||!ruralClearForTree(x,z))continue;const y=worldHeight(x,z),s=sheep?.65:1,col=sheep?'#e7e2d5':'#ece9e1';
    r.setMaterial?.('plain');r.add('ball',x,y+1.5*s,z,2.1*s,1.8*s,3.8*s,col);r.add('ball',x,y+1.65*s,z+1.95*s,1.4*s,1.3*s,1.5*s,sheep?'#6b6258':'#3c3836');
    for(const dx of [-.65,.65])for(const dz of [-1.1,1.1])r.box(x+dx*s,y+.55*s,z+dz*s,.25*s,1.1*s,.27*s,'#5b514a');
    if(!sheep)r.add('ball',x+.85,y+1.7,z-.5,.30,1.2,1.5,'#3c3836');
   }
  }
+ drawSheepFlocks(r,viewX,viewZ,viewY,time,coverage.detail);
  if(Math.abs(viewZ-FOUNTAIN.z)<coverage.detail+160){drawFountain(r,time);drawChampionStatue(r);}
  drawFarBiomeProps(r,viewZ,viewY,focusBall,drawTree,time,viewX);
  drawSideBoundaries(r,viewZ,viewY,orbitView,completedTunnels,viewX);
