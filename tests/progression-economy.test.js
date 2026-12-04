@@ -10,7 +10,7 @@ test('auditoría completa: los 104 desbloqueos tienen precio, logro y economía 
  assert.equal(entries.length,104);
  assert.deepEqual(DISCOVERY_GROUP_COUNTS,{play:48,record:28,skill:16,secret:12});
  const prices=entries.map(({item})=>item.price);
- assert.equal(prices.reduce((a,b)=>a+b,0),552410);
+ assert.equal(prices.reduce((a,b)=>a+b,0),560810);
  assert.ok(entries.every(x=>x.rule && x.rule.target>=1),'cada cosmético tiene logro');
  assert.ok(entries.every(x=>requiredCareerEarnings(x.item.price)>0),'cada cosmético tiene umbral de ingresos');
  for(const {item} of entries){
