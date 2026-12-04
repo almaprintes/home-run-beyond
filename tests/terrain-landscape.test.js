@@ -95,3 +95,24 @@ test('pine mesh covers the widening corridor with shared boundary rows and exist
  assert.equal(PINE_GROUND_START,5350);assert.equal(PINE_GROUND_END,8500);
  assert.ok(vertices<80000);
 });
+
+
+import {WORLD_RENDER_ORDER} from '../src/engine.js';
+import {RURAL_BANDS,HIGHLAND_BANDS} from '../src/rural-roads.js';
+import {readFileSync} from 'node:fs';
+test('all terrain bands submitted by the world are in the actual GPU render order',()=>{
+ const all=[...RURAL_BANDS,...HIGHLAND_BANDS,...PINE_GROUND_BANDS];
+ const names=new Set(WORLD_RENDER_ORDER);
+ assert.equal(names.size,WORLD_RENDER_ORDER.length);
+ for(const b of all)assert.ok(names.has(b.name),'not rendered: '+b.name);
+ for(const z of [5100,5200,5350,5600,7000,8400]){
+  const {meshes}=snapshot(z,65);
+  for(const [name] of meshes)if(all.some(b=>b.name===name))assert.ok(names.has(name),name);
+ }
+ assert.ok(WORLD_RENDER_ORDER.indexOf('field')<WORLD_RENDER_ORDER.indexOf(PINE_GROUND_BANDS[0].name));
+ const engine=readFileSync(new URL('../src/engine.js',import.meta.url),'utf8');
+ assert.match(engine,/const order=WORLD_RENDER_ORDER;/);
+ assert.match(engine,/for\(const name of order\)/);
+ assert.match(engine,/pineBlend=smoothstep\(5100\.,5300\.,front\)/);
+ assert.match(engine,/base=groundTint\*modulation/);
+});

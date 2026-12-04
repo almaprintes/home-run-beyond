@@ -1,8 +1,8 @@
-import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS,pineGroundMeshes} from './rural-roads.js?v=0.77.233';
-import {riverValleyMeshes} from './river-valley.js?v=0.77.233';
+import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS,pineGroundMeshes,PINE_GROUND_BANDS} from './rural-roads.js?v=0.77.234';
+import {riverValleyMeshes} from './river-valley.js?v=0.77.234';
 import {championFigureMesh} from './champion-figure.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.233';
+import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.234';
 import {pitcherPose} from './pitcher.js?v=0.77.88';
 // Motor 3D propio WebGL2: sin modelos, texturas, fuentes externas ni dependencias.
 const VERT=`#version 300 es
@@ -125,7 +125,16 @@ void main(){
    float lum=dot(pigment,vec3(.2126,.7152,.0722));
    float macro=sin(vWorld.x*.061+sin(vWorld.z*.027)*1.7)*sin(vWorld.z*.048+vWorld.x*.018);
    float modulation=1.+(lum-.53)*.92*strength*distantFade+.075*macro;
-   base=vCol*modulation;
+   // Blend the meadow/pine palette per fragment, not per 50m terrain band.
+   // A gentle irregular front shares the same world coordinates on both meshes.
+   float z=vWorld.z;
+   float front=z+22.*sin(vWorld.x*.021)+9.*sin(vWorld.x*.057+z*.014);
+   float pineBlend=smoothstep(5100.,5300.,front);
+   float transitionWindow=smoothstep(4950.,5050.,z)*(1.-smoothstep(5350.,5450.,z));
+   vec3 meadow=vec3(117.,154.,104.)/255.;
+   vec3 pine=vec3(95.,142.,102.)/255.;
+   vec3 groundTint=mix(vCol,mix(meadow,pine,pineBlend),transitionWindow*smoothstep(.72,.96,n.y));
+   base=groundTint*modulation;
    // Forest-floor litter is a broad, world-space colour layer, not new geometry.
    // Restrict it to upward-facing grass in the valley–pine transition.
    float forest=smoothstep(4950.,5450.,vWorld.z)*(1.-smoothstep(8250.,8500.,vWorld.z));
@@ -313,6 +322,8 @@ function matrix(x,y,z,sx,sy,sz,ry=0,rx=0,rz=0){
  const a20=-syy*cz+cy*sxx*szz,a21=syy*szz+cy*sxx*cz,a22=cy*cx;
  return [a00*sx,a10*sx,a20*sx,0,a01*sy,a11*sy,a21*sy,0,a02*sz,a12*sz,a22*sz,0,x,y,z,1]
 }
+// Include every registered terrain band in the actual GPU submission order.
+export const WORLD_RENDER_ORDER=Object.freeze(['field',...RURAL_BANDS.map(b=>b.name),...HIGHLAND_BANDS.map(b=>b.name),...PINE_GROUND_BANDS.map(b=>b.name),'valleyCreek','ruralRiver','ruralAsphalt','ruralGravel','ruralDirt','riverValley','riverShore','riverWater','box','ruralGableRoof','monumentRing','championFigure','fountainBowl','glassShard','windowShard','hex','cone','ball','baseball','pole','carBody_hatch','carBody_sedan','carBody_suv','carBody_pickup','carGlass_hatch','carGlass_sedan','carGlass_suv','carGlass_pickup','carRoof_hatch','carRoof_sedan','carRoof_suv','carRoof_pickup','carTire','carRim','carArch']);
 export const MATERIAL_IDS=Object.freeze({plain:0,grass:1,brick:2,asphalt:3,roof:4,wood:5,concrete:6,water:7,dirt:8,plaster:9,metal:10,paving:11,rubber:12,glass:13,champion:14,wornRoad:15});
 export const GLASS_OPACITY=.75;
 // Instanced panes blend from far to near in camera depth, not world order.
@@ -388,7 +399,7 @@ export class Renderer{
    const img=new Image();
    img.onload=()=>{originals.set(layer,img);remaining--;uploadMaterials();};
    img.onerror=()=>{remaining--;uploadMaterials();};
-   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.233';
+   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.234';
   }
   atlas.src='./assets/materials-atlas-v2.png?v=0.77.0';
  }
@@ -427,7 +438,7 @@ export class Renderer{
   }
   gl.uniform1i?.(this.uniforms.uChampionTexture,1);gl.uniform1f(this.uniforms.uChampionReady,this.championTexture?1:0);
   gl.activeTexture?.(gl.TEXTURE1);gl.bindTexture?.(gl.TEXTURE_2D,this.championTexture);gl.activeTexture?.(gl.TEXTURE0);
-  const order=['field',...RURAL_BANDS.map(b=>b.name),...HIGHLAND_BANDS.map(b=>b.name),'valleyCreek','ruralRiver','ruralAsphalt','ruralGravel','ruralDirt','riverValley','riverShore','riverWater','box','ruralGableRoof','monumentRing','championFigure','fountainBowl','glassShard','windowShard','hex','cone','ball','baseball','pole','carBody_hatch','carBody_sedan','carBody_suv','carBody_pickup','carGlass_hatch','carGlass_sedan','carGlass_suv','carGlass_pickup','carRoof_hatch','carRoof_sedan','carRoof_suv','carRoof_pickup','carTire','carRim','carArch'];
+  const order=WORLD_RENDER_ORDER;
   const draw=(layer)=>{
    for(const name of order){
     const m=this.meshes[name],data=m[layer];
