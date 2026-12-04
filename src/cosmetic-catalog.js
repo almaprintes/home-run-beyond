@@ -139,7 +139,7 @@ tuerca|Tuerca cromada|4800|nut|#c6d6e5|#71899d|🔩
 disco_hockey|Disco de hockey|4400|puck|#30343a|#9aa5ae|🏒
 `,'ball');
 export const ALL_COSMETIC_COUNT=BAT_CATALOG.length+OUTFIT_CATALOG.length+BALL_CATALOG.length;
-if(ALL_COSMETIC_COUNT!==106)throw Error('Se esperaban 106 cosméticos, hay '+ALL_COSMETIC_COUNT);
+if(ALL_COSMETIC_COUNT!==107)throw Error('Se esperaban 107 cosméticos, hay '+ALL_COSMETIC_COUNT);
 export function cosmeticItem(category,id){
  const list=category==='bat'?BAT_CATALOG:category==='outfit'?OUTFIT_CATALOG:category==='ball'?BALL_CATALOG:null;
  return list?.find(x=>x.id===id)||null;
