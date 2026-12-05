@@ -2,13 +2,13 @@
   "version": 1,
   "generator": "tools/build_cosmetics.py",
   "counts": {
-    "outfits": 43,
-    "outfitFrames": 432,
-    "uniformAlphaValidated": 432,
-    "bats": 39,
+    "outfits": 45,
+    "outfitFrames": 452,
+    "uniformAlphaValidated": 452,
+    "bats": 41,
     "balls": 36,
     "ballsValidated": 36,
-    "total": 507
+    "total": 529
   },
   "poses": [
     "ready",
@@ -65,7 +65,9 @@
     "marty_mcfly",
     "doc_brown",
     "harry_potter",
-    "hermione_granger"
+    "hermione_granger",
+    "sherlock_holmes",
+    "john_watson"
   ],
   "bats": [
     "classic",
@@ -106,7 +108,9 @@
     "pata_de_palo",
     "baston_estelar",
     "varita_harry",
-    "varita_hermione"
+    "varita_hermione",
+    "lupa_detective",
+    "baston_victoriano"
   ],
   "balls": [
     "classic",
