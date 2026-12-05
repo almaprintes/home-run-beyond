@@ -1,4 +1,4 @@
-// Catálogo de 122 cosméticos. Bonificaciones únicamente del equipo activo.
+// Catálogo de 126 cosméticos. Bonificaciones únicamente del equipo activo.
 // Cada entrada tiene un diseño visible y una identidad visual (no etiquetas vacías).
 // Campos: id|nombre|precio|diseño|color principal|acento|emblema
 export const RARITY_BONUSES=Object.freeze({
@@ -67,6 +67,8 @@ varita_harry|Varita de Harry|7600|wand|#65412e|#c49b71|🪄
 varita_hermione|Varita de Hermione|8000|wand|#845b3b|#caaa6d|🪄
 lupa_detective|Lupa de Holmes|7900|magnifier|#935d2f|#caa061|🔎
 baston_victoriano|Bastón de Watson|7500|cane|#71502d|#b8bdbd|🦯
+baston_dracula|Bastón de Drácula|8500|cane|#40302f|#a82949|🦇
+estaca_van_helsing|Estaca de Van Helsing|8200|stake|#ad7846|#e6b46e|🪵
 `,'bat');
 export const OUTFIT_CATALOG=parse(`
 red|Clásico rojo|0|classic|#bd454c|#fff5e9|👕
@@ -114,6 +116,8 @@ harry_potter|Harry Potter|9400|harry_potter|#442727|#c6a45e|🧙
 hermione_granger|Hermione Granger|9600|hermione_granger|#392e46|#c6a45e|📚
 sherlock_holmes|Sherlock Holmes|10200|sherlock_holmes|#765536|#b3925e|🔎
 john_watson|John Watson|9400|john_watson|#53543c|#ad8753|🩺
+count_dracula|Conde Drácula|11000|count_dracula|#332528|#a52c3b|🦇
+abraham_van_helsing|Abraham Van Helsing|10400|abraham_van_helsing|#53543c|#b28a58|🧛
 `,'outfit');
 export const BALL_CATALOG=parse(`
 classic|Pelota clásica|0|baseball|#ffffff|#dd3f45|⚾
@@ -154,7 +158,7 @@ tuerca|Tuerca cromada|4800|nut|#c6d6e5|#71899d|🔩
 disco_hockey|Disco de hockey|4400|puck|#30343a|#9aa5ae|🏒
 `,'ball');
 export const ALL_COSMETIC_COUNT=BAT_CATALOG.length+OUTFIT_CATALOG.length+BALL_CATALOG.length;
-if(ALL_COSMETIC_COUNT!==122)throw Error('Se esperaban 122 cosméticos, hay '+ALL_COSMETIC_COUNT);
+if(ALL_COSMETIC_COUNT!==126)throw Error('Se esperaban 126 cosméticos, hay '+ALL_COSMETIC_COUNT);
 export function cosmeticItem(category,id){
  const list=category==='bat'?BAT_CATALOG:category==='outfit'?OUTFIT_CATALOG:category==='ball'?BALL_CATALOG:null;
  return list?.find(x=>x.id===id)||null;
