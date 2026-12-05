@@ -1,10 +1,10 @@
-import {batterOriginY,weaponPlacement,batterFrameHeight,weaponRenderScale} from '../src/sprites.js';
+import {batterOriginY,weaponPlacement,batterFrameHeight,weaponRenderScale,batterRegistration} from '../src/sprites.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync,statSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG} from '../src/cosmetic-catalog.js';
-import {BAKED_ASSET_COUNT,OUTFIT_POSES,bakedAssetUrl,ballRenderMode,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES,OUTFIT_RENDER_SCALE} from '../src/baked-assets.js';
+import {BAKED_ASSET_COUNT,OUTFIT_POSES,bakedAssetUrl,ballRenderMode,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES,OUTFIT_RENDER_SCALE,OUTFIT_FRAME_LAYOUT,cosmeticPreviewUrl} from '../src/baked-assets.js';
 import {BatterSprites} from '../src/sprites.js';
 import {initialSave,calculateShot,coinRewardBreakdown,sanitizeSave,equipCosmetic} from '../src/logic.js';
 
@@ -136,7 +136,7 @@ test('0.55: las anclas siguen la mano y la punta del bate de las cinco poses ori
 test('las 126 vistas previas son archivos únicos del catálogo, sin emoji sustituto',()=>{
  const entries=[...BAT_CATALOG.map(item=>['bat',item]),...OUTFIT_CATALOG.map(item=>['outfit',item]),...BALL_CATALOG.map(item=>['ball',item])];
  assert.equal(entries.length,126);
- const urls=entries.map(([category,item])=>bakedAssetUrl(category,item.id));
+ const urls=entries.map(([category,item])=>cosmeticPreviewUrl(category,item.id));
  assert.equal(new Set(urls).size,126);
  urls.forEach(assertWebP);
  const game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
@@ -730,7 +730,7 @@ test('Twilight body scale matches Athletic without changing pose scale, foot or 
  for(const id of ['edward_cullen','bella_swan']){
   const report=JSON.parse(readFileSync(new URL('../assets/approved/outfits/'+id+'/scale-normalized.json',import.meta.url),'utf8'));
   assert.equal(report.reference,'futbol_rojo');
-  assert.equal(OUTFIT_RENDER_SCALE[id],report.factor);
+  assert.ok(Math.abs(OUTFIT_RENDER_SCALE[id]-report.factor)<1e-8);
   assert.ok(Math.abs(report.after*report.factor-report.referenceFraction)<1e-9);
   const heights=new Set(OUTFIT_POSES.map(p=>report.frames[p].size[1]));assert.equal(heights.size,1);
   for(const pose of OUTFIT_POSES){
@@ -744,4 +744,45 @@ test('Twilight body scale matches Athletic without changing pose scale, foot or 
   assert.equal(batterFrameHeight(300,id,null),300);
  }
  assert.equal(batterFrameHeight(300,'futbol_rojo',OUTFIT_WEAPON_POSES.futbol_rojo.ready),300);
+});
+
+
+test('all 47 characters follow the Athletic scale standard, with grounded soles and normalized preview files',()=>{
+ const report=JSON.parse(readFileSync(abs('./assets/baked/outfit-scale.json'),'utf8'));
+ const manifest=JSON.parse(readFileSync(abs('./assets/baked/manifest.json'),'utf8'));
+ assert.equal(report.reference,'futbol_rojo');assert.equal(report.poseTolerance,.03);
+ assert.equal(Object.keys(report.characters).length,OUTFIT_CATALOG.length);
+ assert.equal(Object.keys(OUTFIT_RENDER_SCALE).length,OUTFIT_CATALOG.length);
+ assert.equal(Object.keys(OUTFIT_FRAME_LAYOUT).length,OUTFIT_CATALOG.length);
+ assert.equal(manifest.counts.previewFrames,OUTFIT_CATALOG.length);
+ assert.equal(manifest.counts.totalWithPreviews,BAKED_ASSET_COUNT+OUTFIT_CATALOG.length);
+ const hashes=new Set();let frames=0;
+ for(const item of OUTFIT_CATALOG){
+  const id=item.id,entry=report.characters[id];assert.ok(entry);
+  assert.ok(Math.abs(entry.poses.ready.finalRatio-1)<1e-9,id);
+  assert.equal(OUTFIT_RENDER_SCALE[id],entry.baseScale);
+  const poses=id==='cricket'?[...OUTFIT_POSES,'sweep']:OUTFIT_POSES;
+  for(const pose of poses){
+   frames++;const m=entry.poses[pose],layout=OUTFIT_FRAME_LAYOUT[id][pose];assert.ok(m&&layout);
+   assert.ok(Math.abs(m.finalRatio-1)<=.03+1e-8,id+' '+pose);
+   assert.equal(layout.scale,m.scale);
+   const a=batterRegistration(id,pose,true),h=batterFrameHeight(300,id,a,pose),w=h*m.size[0]/m.size[1];
+   const y=batterOriginY(500,h,a);assert.ok(Math.abs(y+h*m.bbox[3]/m.size[1]-500)<1e-8,id+' '+pose);
+   assert.ok(Math.abs(h*m.height-300*report.referenceHeights[pose]*m.finalRatio)<1e-8);
+   const p=weaponPlacement(pose,0,y,w,h,id,'classic');assert.equal(p.x,w*a.grip[0]);assert.equal(p.y,y+h*a.grip[1]);
+   for(const bat of ['classic','microfono']){
+    const size=weaponRenderScale(p,h,bat,pose,id,undefined,300,a.footY);
+    assert.ok(size.x>0&&size.x<=300*(bat==='classic'?.64:.50)/292+1e-8);assert.equal(size.x,size.y);
+   }
+  }
+  assert.equal(batterRegistration(id,'ready',false),null);assert.equal(batterFrameHeight(300,id,null),300);
+  const preview=cosmeticPreviewUrl('outfit',id);assert.match(preview,/preview\.webp\?v=0\.77\.241$/);hashes.add(assertWebP(preview));
+  assert.ok(Math.abs(entry.preview.bodyHeight-report.preview.bodyHeight)<=2);
+  assert.ok(Math.abs(entry.preview.sole-report.preview.baseline)<=2);
+  assert.ok(entry.preview.bounds[0]>=2&&entry.preview.bounds[1]>=2&&entry.preview.bounds[2]<=report.preview.size-2&&entry.preview.bounds[3]<=report.preview.size-2);
+ }
+ assert.equal(frames,OUTFIT_CATALOG.length*5+1);assert.equal(hashes.size,OUTFIT_CATALOG.length);
+ assert.equal(cosmeticPreviewUrl('bat','classic'),bakedAssetUrl('bat','classic'));
+ assert.equal(cosmeticPreviewUrl('ball','classic'),bakedAssetUrl('ball','classic'));
+ const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');assert.match(sw,/normalizedPreviews\.slice/);
 });

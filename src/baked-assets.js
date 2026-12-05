@@ -5,6 +5,8 @@ export const CRICKET_POSES=Object.freeze([...OUTFIT_POSES.slice(0,4),'sweep','fo
 export const BAKED_ASSET_COUNT=551;
 // Generated from measured approved body silhouettes at build time.
 export const OUTFIT_RENDER_SCALE=Object.freeze({"edward_cullen":0.9992067459920675,"bella_swan":1.0115122477899994});
+// Per-pose measurements generated from actual baked silhouettes.
+export const OUTFIT_FRAME_LAYOUT=Object.freeze({});
 export const BASEBALL_SKIN_IDS=new Set(['classic','sky','sun','mint','lilac','negra','dorada','rosa']);
 export function ballRenderMode(item){return item?.design==='baseball'?'baseball':'special'}
 export function bakedAssetUrl(category,id,pose='ready',withoutBat=false){
@@ -19,6 +21,10 @@ export function bakedAssetUrl(category,id,pose='ready',withoutBat=false){
  if(category==='bat')return './assets/baked/bats/'+id+'.webp'+stamp;
  if(category==='ball')return './assets/baked/balls/'+id+'.webp'+stamp;
  throw Error('Unknown cosmetic category');
+}
+export function cosmeticPreviewUrl(category,id){
+ if(!/^[a-z0-9_]+$/.test(String(id)))throw Error('Invalid cosmetic id');
+ return category==='outfit'?'./assets/baked/outfits/'+id+'/preview.webp?v=0.77.241':bakedAssetUrl(category,id);
 }
 export function equippedAssetPaths(outfitId,batId,ballId){
  const files=[];

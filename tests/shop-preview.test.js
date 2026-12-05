@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {BaseballGame} from '../src/game.js';
 import {initialSave,SHOP_SECTIONS} from '../src/logic.js';
-import {bakedAssetUrl} from '../src/baked-assets.js';
+import {cosmeticPreviewUrl} from '../src/baked-assets.js';
 function fixture(run){
  const before=globalThis.document,els=new Map();
  const el=id=>{if(!els.has(id))els.set(id,{hidden:false,scrollTop:0,textContent:'',setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},focus(){this.focused=true}});return els.get(id)};
@@ -18,7 +18,7 @@ test('viewing any discovered category uses the exact asset and leaves the entire
   el('shop-scroll').scrollTop=240;
   const trigger={isConnected:true,focus(){this.focused=true}};
   assert.equal(g.openItemPreview(kind,id,trigger),true);
-  assert.equal(el('item-preview-image').src,bakedAssetUrl(kind,id));
+  assert.equal(el('item-preview-image').src,cosmeticPreviewUrl(kind,id));
   assert.equal(el('item-preview').hidden,false);assert.equal(el('shop').inert,true);
   assert.equal(el('item-preview-title').textContent,SHOP_SECTIONS[kind].items.find(x=>x.id===id).name);
   el('item-preview-image').onload();assert.equal(el('item-preview-image').hidden,false);

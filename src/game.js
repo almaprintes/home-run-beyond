@@ -1,22 +1,22 @@
-import {BALLOON_RADIUS,rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.240';
-import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.240';
+import {BALLOON_RADIUS,rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.241';
+import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.241';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
-import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.240';
-import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBalloonFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.240';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.240';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.240';
-import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.240';
-import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,recordCareerHit,recordCareerStrike,careerSummary,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.240';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.240';
+import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.241';
+import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBalloonFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.241';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.241';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.241';
+import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.241';
+import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,recordCareerHit,recordCareerStrike,careerSummary,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.241';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.241';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
-import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.240';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.240';
-import {bakedAssetUrl} from './baked-assets.js?v=0.77.240';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.240';
+import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.241';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.241';
+import {cosmeticPreviewUrl} from './baked-assets.js?v=0.77.241';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.241';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
-import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.240';
+import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.241';
 import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.88';
 import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.88';
 const el=id=>document.getElementById(id);
@@ -587,7 +587,7 @@ export class BaseballGame{
  loadItemPreview(preview){
   const img=el('item-preview-image'),status=el('item-preview-loading'),retry=el('item-preview-retry');
   const item=SHOP_SECTIONS[preview.kind].items.find(x=>x.id===preview.id);
-  const url=bakedAssetUrl(preview.kind,preview.id);
+  const url=cosmeticPreviewUrl(preview.kind,preview.id);
   const token={};this.itemPreviewLoad=token;
   let fallback=false;
   img.hidden=true;status.hidden=false;status.textContent='Cargando imagen…';retry.hidden=true;
@@ -642,7 +642,7 @@ export class BaseballGame{
    const img=document.createElement('img');
    img.loading='eager';img.decoding='async';
    img.alt='Aspecto real de '+item.name;
-   const url=bakedAssetUrl(this.shopSection,item.id);
+   const url=cosmeticPreviewUrl(this.shopSection,item.id);
    const status=document.createElement('span');status.className='shop-preview-status';status.textContent='Cargando…';
    img.hidden=true;
    let retry=false;
@@ -654,7 +654,7 @@ export class BaseballGame{
    };
    const zoom=document.createElement('span');zoom.className='shop-zoom-icon';zoom.setAttribute('aria-hidden','true');zoom.textContent='⌕';
    preview.append(img,status,zoom);
-   img.src=bakedAssetUrl(this.shopSection,item.id);
+   img.src=cosmeticPreviewUrl(this.shopSection,item.id);
    const detail=document.createElement('div');detail.className='shop-detail';
    const strong=document.createElement('strong');strong.textContent=item.name;
    const small=document.createElement('small');
@@ -694,7 +694,7 @@ export class BaseballGame{
     const text=document.createElement('small');
     const item=cosmeticItem(p.category,p.id);
     if(discovered){
-     const img=document.createElement('img');img.alt='';img.src=bakedAssetUrl(p.category,p.id);piece.append(img);
+     const img=document.createElement('img');img.alt='';img.src=cosmeticPreviewUrl(p.category,p.id);piece.append(img);
      text.textContent=(p.owned?'✓ ':'')+item.name;
     }else{text.textContent='🔒 Por descubrir';}
     piece.append(text);
@@ -743,7 +743,7 @@ export class BaseballGame{
   const rarityClass={'COMÚN':'common','POCO COMÚN':'uncommon','RARO':'rare','ÉPICO':'epic','LEYENDA':'legend'}[item.rarity]||'common';
   const card=document.createElement('div');card.className='discovery-item discovery-'+category+' discovery-'+rarityClass;
   const art=document.createElement('img');art.className='discovery-art';art.alt=item.name;art.decoding='async';
-  const url=bakedAssetUrl(category,item.id);let retried=false;
+  const url=cosmeticPreviewUrl(category,item.id);let retried=false;
   art.onerror=()=>{if(!retried){retried=true;art.src=url.split('?')[0]}else art.hidden=true};
   art.src=url;
   const name=document.createElement('strong');name.className='discovery-name';name.textContent=item.name;

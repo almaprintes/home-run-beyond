@@ -221,7 +221,7 @@ test('celebration uses real dynamic art, exact rarity and bonus for all 126 cosm
    assert.ok(card.className.includes('discovery-'+category));
    assert.ok(card.className.includes('discovery-'+ranks[item.rarity]));
    assert.equal(card.children[0].alt,item.name);
-   assert.match(card.children[0].src,new RegExp('/'+item.id+'(?:/ready)?\\.webp'));
+   assert.match(card.children[0].src,new RegExp('/'+item.id+'(?:/preview)?\\.webp'));
    assert.equal(card.children[1].textContent,item.name);
    assert.equal(card.children[2].textContent,item.rarity);
    const label=card.children[3].children[1];

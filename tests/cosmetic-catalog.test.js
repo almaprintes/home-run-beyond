@@ -157,7 +157,7 @@ test('la tienda enseña los WebP definitivos de la partida, no un rectángulo de
  const game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
  const style=readFileSync(new URL('../style.css',import.meta.url),'utf8');
  const sprites=readFileSync(new URL('../src/sprites.js',import.meta.url),'utf8');
- assert.match(game,/img\.src=bakedAssetUrl\(this\.shopSection,item\.id\)/);
+ assert.match(game,/img\.src=cosmeticPreviewUrl\(this\.shopSection,item\.id\)/);
  assert.match(game,/img\.loading='eager'/);
  assert.match(game,/img\.onload=/);
  assert.match(game,/img\.onerror=/);

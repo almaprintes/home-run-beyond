@@ -1,18 +1,18 @@
-import {BALLOON_HEIGHT,balloonPose} from './balloon-event.js?v=0.77.240';
+import {BALLOON_HEIGHT,balloonPose} from './balloon-event.js?v=0.77.241';
 import {shadeBowling} from './bowling-volume.js?v=0.77.109';
 import {shadeFootball} from './football-volume.js?v=0.77.104';
 import {shadePirateSkull,skullVisibleRadius,skullSupport} from './pirate-skull.js?v=0.77.105';
-import {ballShapeProfile} from './ball-shapes.js?v=0.77.240';
+import {ballShapeProfile} from './ball-shapes.js?v=0.77.241';
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
 import {pitchBallSpin,rotateQuaternion} from './ball-spin.js?v=0.77.88';
-import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.240';
-import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.240';
+import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.241';
+import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.241';
 import {GULL_ATLAS,GULL_CELL,visibleGulls,gullFrame} from './gulls.js?v=0.77.88';
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.240';
-import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes,tunnelSquirrelPose} from './world.js?v=0.77.240';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.241';
+import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes,tunnelSquirrelPose} from './world.js?v=0.77.241';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
-import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.240';
-import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES,OUTFIT_RENDER_SCALE} from './baked-assets.js?v=0.77.240';
+import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.241';
+import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES,OUTFIT_RENDER_SCALE,OUTFIT_FRAME_LAYOUT} from './baked-assets.js?v=0.77.241';
 
 
 // Recortes 2.5D tomados de las tres láminas aprobadas. No hay re-render ni
@@ -27,8 +27,8 @@ export const BATTER_ASSETS=Object.freeze({
  trail:'./assets/swing-trail.webp',
  spark:'./assets/hit-spark.webp',
  gull:GULL_ATLAS,
- squirrel:'./assets/environment/squirrel-premium.webp?v=0.77.240',
- balloon:'./assets/environment/balloon-premium.webp?v=0.77.240'
+ squirrel:'./assets/environment/squirrel-premium.webp?v=0.77.241',
+ balloon:'./assets/environment/balloon-premium.webp?v=0.77.241'
 });
 
 // Six hand-registered, full-body renders from the approved personalized artwork.
@@ -831,7 +831,13 @@ export function drawSpinningBaseball(ctx,image,size,spin,camera=null,target=null
 // El plano se pinta detrás del personaje; los brazos tapan la empuñadura.
 // Register visible soles, rather than the transparent canvas edge.
 export function batterOriginY(groundY,heightPx,registration){return groundY-heightPx*(registration?.footY??1)}
-export function batterFrameHeight(referenceHeight,outfitId,registration){return referenceHeight*(registration?(OUTFIT_RENDER_SCALE[outfitId]??1):1)}
+export function batterFrameHeight(referenceHeight,outfitId,registration,pose='ready'){return referenceHeight*(registration?(OUTFIT_FRAME_LAYOUT[outfitId]?.[pose]?.scale??OUTFIT_RENDER_SCALE[outfitId]??1):1)}
+export function batterRegistration(outfitId,pose,isBaked){
+ if(!isBaked)return null;
+ const anchor=OUTFIT_WEAPON_POSES[outfitId]?.[pose]||WEAPON_POSES[pose]||WEAPON_POSES.ready;
+ const frame=OUTFIT_FRAME_LAYOUT[outfitId]?.[pose];
+ return {...anchor,foot:anchor.foot??.47,footY:frame?.footY??anchor.footY??1};
+}
 // Visual only: scale around the registered hand, not around the canvas center.
 // The registered tip determines direction only. Its distance varies with
 // the artwork crop and must not determine the size of the equipped weapon.
@@ -857,7 +863,7 @@ function measureWeaponBounds(image){
   return weaponAlphaBounds(c.getImageData(0,0,w,h).data,w,h);
  }catch{return WEAPON_REFERENCE_BOUNDS;}
 }
-export function weaponRenderScale(placement,height,batId,pose,outfitId,bounds=WEAPON_REFERENCE_BOUNDS,referenceHeight=height){
+export function weaponRenderScale(placement,height,batId,pose,outfitId,bounds=WEAPON_REFERENCE_BOUNDS,referenceHeight=height,sole){
  const a=OUTFIT_WEAPON_POSES[outfitId]?.[pose]||WEAPON_POSES[pose]||WEAPON_POSES.ready;
  const target=referenceHeight*(WEAPON_LENGTH_RATIO[batId]??.64);
  const reach=Math.max(32,bounds.right-18);
@@ -867,7 +873,7 @@ export function weaponRenderScale(placement,height,batId,pose,outfitId,bounds=WE
  // Downward stances (cricket, goalkeeper) must not put the bat through the floor.
  if(sn>.08){
   const down=Math.max(...[bounds.left-18,bounds.right-18].flatMap(x=>[bounds.top-58,bounds.bottom-58].map(y=>x*sn+y*cs)));
-  const clearance=height*((a.footY??1)-a.grip[1]-.015);
+  const clearance=height*((sole??a.footY??1)-a.grip[1]-.015);
   if(down>0&&clearance>0)scale=Math.min(scale,clearance/down);
  }
  return {x:scale,y:scale};
@@ -1197,9 +1203,9 @@ export class BatterSprites{
    const crown=projectToScreen(camera,target,[-2.3,8.2,-5],width,height,zoom);
    if(foot&&crown){
     const referenceHeight=Math.max(180,Math.min(height*.60,Math.abs(foot.y-crown.y)*.78));
-    const outfitId=game.save?.equippedOutfit;
-    const registration=sprite!==this.images[pose==='sweep'?'follow':pose]?OUTFIT_WEAPON_POSES[outfitId]?.[pose]:null;
-    const heightPx=batterFrameHeight(referenceHeight,outfitId,registration);
+    const outfitId=OUTFITS.find(o=>o.id===game.save?.equippedOutfit)?.id??OUTFITS[0].id;
+    const registration=batterRegistration(outfitId,pose,sprite!==this.images[pose==='sweep'?'follow':pose]);
+    const heightPx=batterFrameHeight(referenceHeight,outfitId,registration,pose);
     const widthPx=heightPx*((sprite.naturalWidth||sprite.width)/(sprite.naturalHeight||sprite.height));
     const originX=foot.x-widthPx*(registration?.foot??.47);
     const originY=batterOriginY(foot.y,heightPx,registration);
@@ -1222,7 +1228,7 @@ export class BatterSprites{
      if(weapon&&withoutBat&&sprite===withoutBat){
       const p=weaponPlacement(pose,originX,originY,widthPx,heightPx,selectedOutfit.id,selectedBat.id);
       ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);
-      const size=weaponRenderScale(p,heightPx,selectedBat.id,pose,selectedOutfit.id,this.weaponBounds.get(bakedAssetUrl('bat',selectedBat.id)),referenceHeight);
+      const size=weaponRenderScale(p,heightPx,selectedBat.id,pose,selectedOutfit.id,this.weaponBounds.get(bakedAssetUrl('bat',selectedBat.id)),referenceHeight,registration?.footY);
       ctx.scale(size.x,size.y);
       ctx.drawImage(weapon,-18,-58);
       ctx.restore();

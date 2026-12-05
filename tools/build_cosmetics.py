@@ -1011,11 +1011,13 @@ def main():
             save(draw_ball(item),path,lossless=True)
         verify_ball(path,item["design"])
         total+=1
+    from normalize_catalog import normalize_catalog
+    previews=normalize_catalog(ROOT,OUT,outfits)
     manifest={
         "version":1,"generator":"tools/build_cosmetics.py",
-        "counts":{"outfits":len(outfits),"outfitFrames":len(outfits)*len(POSES)*2+2,
+        "counts":{"previewFrames":previews["count"],"totalWithPreviews":total+previews["count"],"outfits":len(outfits),"outfitFrames":len(outfits)*len(POSES)*2+2,
                   "uniformAlphaValidated":len(outfits)*len(POSES)*2+2,"bats":len(bats),"balls":len(balls),"ballsValidated":len(balls),"total":total},
-        "poses":list(POSES),"extraOutfitPoses":{"cricket":["sweep"]},
+        "normalizedPreviews":previews,"poses":list(POSES),"extraOutfitPoses":{"cricket":["sweep"]},
         "outfits":[i["id"] for i in outfits],
         "bats":[i["id"] for i in bats],
         "balls":[i["id"] for i in balls],
