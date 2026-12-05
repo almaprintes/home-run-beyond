@@ -133,11 +133,11 @@ test('interfaz: no se crean tarjetas ni imágenes de productos ocultos',()=>{
   game.save=initialSave();game.shopSection='bat';
   game.renderShop();
   assert.equal(els.get('shop-items').children.length,1);
-  assert.equal(els.get('shop-discovery-count').textContent,'BATES: 1/37 DESCUBIERTOS');
+  assert.equal(els.get('shop-discovery-count').textContent,'BATES: 1/39 DESCUBIERTOS');
   assert.ok(els.get('shop-discovery-next').textContent.includes('batazos'));
   game.save.shots=5;game.save.earnedCoins=2000;unlockEligible(game.save);game.renderShop();
   assert.equal(els.get('shop-items').children.length,2);
-  assert.equal(els.get('shop-discovery-count').textContent,'BATES: 2/37 DESCUBIERTOS');
+  assert.equal(els.get('shop-discovery-count').textContent,'BATES: 2/39 DESCUBIERTOS');
   game.showDiscoveries([{category:'bat',item:COLLECTIONS.bat[1]}]);
   assert.equal(els.get('discovery-banner').hidden,false);
   const card=els.get('discovery-items').children[0];
