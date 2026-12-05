@@ -183,3 +183,9 @@ test('Katniss and Peeta display their full names without changing saved IDs or p
   assert.ok(item);assert.equal(item.name,name);assert.equal(item.price,price);
  }
 });
+
+
+test('Lucille de Negan retains the existing bat identity and price',()=>{
+ const item=BAT_CATALOG.find(x=>x.id==='alambre');
+ assert.ok(item);assert.equal(item.name,'Lucille de Negan');assert.equal(item.price,4600);assert.equal(item.design,'wire');
+});

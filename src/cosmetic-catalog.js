@@ -38,7 +38,7 @@ hielo|Bate glaciar|3900|ice|#9be2f6|#e4ffff|❄️
 fuego|Bate volcánico|4200|flame|#fa8437|#ffdc5c|🔥
 escoba|Escoba de barrendero|2600|broom|#c4985e|#ffd366|🧹
 trucha|Trucha gigante|4200|trout|#62a6b8|#d3f3e2|🐟
-alambre|Bate con alambre|4600|wire|#ab8759|#c6c7c9|🪢
+alambre|Lucille de Negan|4600|wire|#ab8759|#c6c7c9|🪢
 baguette|Baguette crujiente|2900|bread|#e9b76e|#fff1bb|🥖
 platano|Plátano de Canarias|3100|banana|#f9d84a|#fff09a|🍌
 remo|Remo de regata|3300|paddle|#bb8555|#e7ce9a|🚣
