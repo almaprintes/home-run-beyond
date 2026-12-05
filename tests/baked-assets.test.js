@@ -1,10 +1,10 @@
-import {batterOriginY,weaponPlacement} from '../src/sprites.js';
+import {batterOriginY,weaponPlacement,batterFrameHeight,weaponRenderScale} from '../src/sprites.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync,statSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG} from '../src/cosmetic-catalog.js';
-import {BAKED_ASSET_COUNT,OUTFIT_POSES,bakedAssetUrl,ballRenderMode,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES} from '../src/baked-assets.js';
+import {BAKED_ASSET_COUNT,OUTFIT_POSES,bakedAssetUrl,ballRenderMode,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES,OUTFIT_RENDER_SCALE} from '../src/baked-assets.js';
 import {BatterSprites} from '../src/sprites.js';
 import {initialSave,calculateShot,coinRewardBreakdown,sanitizeSave,equipCosmetic} from '../src/logic.js';
 
@@ -658,7 +658,7 @@ test('Twilight duo: five unique approved poses per character, all bats and match
  for(const id of ['edward_cullen','bella_swan']){
  const anchors=JSON.parse(readFileSync(new URL('../assets/approved/outfits/'+id+'/anchors.json',import.meta.url),'utf8'));
  assert.deepEqual(OUTFIT_WEAPON_POSES[id],anchors);
- const hashes=new Set();for(const pose of OUTFIT_POSES){const a=anchors[pose];assert.equal(a.footY,.95);assert.ok([...a.grip,...a.tip].every(v=>v>0&&v<1));const uri=bakedAssetUrl('outfit',id,pose,true);assert.match(uri,/v=0\.77\.229$/);hashes.add(assertWebP(uri));assert.notEqual(assertWebP(bakedAssetUrl('outfit',id,pose)),assertWebP(uri));for(const bat of BAT_CATALOG){const p=weaponPlacement(pose,0,0,560,480,id,bat.id);assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}}assert.equal(hashes.size,5);
+ const hashes=new Set();for(const pose of OUTFIT_POSES){const a=anchors[pose];assert.ok(a.footY>0&&a.footY<1);assert.ok([...a.grip,...a.tip].every(v=>v>0&&v<1));const uri=bakedAssetUrl('outfit',id,pose,true);assert.match(uri,/v=0\.77\.240$/);hashes.add(assertWebP(uri));assert.notEqual(assertWebP(bakedAssetUrl('outfit',id,pose)),assertWebP(uri));for(const bat of BAT_CATALOG){const p=weaponPlacement(pose,0,0,560,480,id,bat.id);assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}}assert.equal(hashes.size,5);
  const item=OUTFIT_CATALOG.find(x=>x.id===id);assert.equal(item.rarity,'ÉPICO');assert.equal(item.bonus,15);
  }
 });
@@ -723,4 +723,25 @@ test('Gothic equipment preserves exact independent illustrated assets',()=>{
   assert.deepEqual(readFileSync(abs('./assets/baked/bats/'+id+'.webp')),readFileSync(abs('./assets/approved/bats/'+id+'.webp')));
  }
  assert.notEqual(assertWebP(bakedAssetUrl('bat','baston_dracula')),assertWebP(bakedAssetUrl('bat','estaca_van_helsing')));
+});
+
+
+test('Twilight body scale matches Athletic without changing pose scale, foot or bat reference',()=>{
+ for(const id of ['edward_cullen','bella_swan']){
+  const report=JSON.parse(readFileSync(new URL('../assets/approved/outfits/'+id+'/scale-normalized.json',import.meta.url),'utf8'));
+  assert.equal(report.reference,'futbol_rojo');
+  assert.equal(OUTFIT_RENDER_SCALE[id],report.factor);
+  assert.ok(Math.abs(report.after*report.factor-report.referenceFraction)<1e-9);
+  const heights=new Set(OUTFIT_POSES.map(p=>report.frames[p].size[1]));assert.equal(heights.size,1);
+  for(const pose of OUTFIT_POSES){
+   const a=OUTFIT_WEAPON_POSES[id][pose],frame=report.frames[pose],h=batterFrameHeight(300,id,a),w=h*frame.size[0]/frame.size[1];
+   const origin=batterOriginY(500,h,a);assert.ok(Math.abs(origin+h*a.footY-500)<1e-9);
+   const placement=weaponPlacement(pose,0,origin,w,h,id,'classic');
+   assert.ok(Math.abs(placement.y-(origin+h*a.grip[1]))<1e-9);
+   const size=weaponRenderScale(placement,h,'classic',pose,id,undefined,300);
+   assert.ok(size.x<=300*.64/292+1e-9);assert.equal(size.x,size.y);
+  }
+  assert.equal(batterFrameHeight(300,id,null),300);
+ }
+ assert.equal(batterFrameHeight(300,'futbol_rojo',OUTFIT_WEAPON_POSES.futbol_rojo.ready),300);
 });

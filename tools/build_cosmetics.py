@@ -910,6 +910,8 @@ def champion_rear_finish(red, reference):
 def main():
     from normalize_merengue import normalize_merengue
     normalize_merengue(ROOT)
+    from normalize_twilight import normalize_twilight
+    normalize_twilight(ROOT)
     verify_blaugrana_palette()
     outfits=catalog("outfit");bats=catalog("bat");balls=catalog("ball")
     if (len(outfits),len(bats),len(balls))!=(47,43,36):

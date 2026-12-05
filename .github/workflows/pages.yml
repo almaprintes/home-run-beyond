@@ -52,7 +52,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/baked assets/approved/outfits/futbol_blanco src/baked-assets.js
+          git add assets/baked assets/approved/outfits/futbol_blanco assets/approved/outfits/edward_cullen assets/approved/outfits/bella_swan src/baked-assets.js
           if ! git diff --cached --quiet; then
             git commit -m "build: guardar assets cosméticos generados [skip ci]"
             git push origin HEAD:main
