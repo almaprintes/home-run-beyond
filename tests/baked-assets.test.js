@@ -18,19 +18,19 @@ function assertWebP(uri){
  assert.equal(buffer.toString('ascii',8,12),'WEBP',uri);
  return createHash('sha256').update(buffer).digest('hex');
 }
-test('485 imágenes WebP completas publicables, sin generación al renderizar ni overlays',()=>{
+test('507 imágenes WebP completas publicables, sin generación al renderizar ni overlays',()=>{
  const manifest=JSON.parse(readFileSync(abs('./assets/baked/manifest.json'),'utf8'));
- assert.equal(BAKED_ASSET_COUNT,485);
- assert.equal(manifest.counts.total,485);
- assert.equal(manifest.counts.outfitFrames,412);
- assert.equal(manifest.counts.uniformAlphaValidated,412);
- assert.equal(manifest.counts.bats,37);
+ assert.equal(BAKED_ASSET_COUNT,507);
+ assert.equal(manifest.counts.total,507);
+ assert.equal(manifest.counts.outfitFrames,432);
+ assert.equal(manifest.counts.uniformAlphaValidated,432);
+ assert.equal(manifest.counts.bats,39);
  assert.equal(manifest.counts.balls,36);
  assert.equal(manifest.counts.ballsValidated,36);
  assert.equal(manifest.verified,true);
  assert.deepEqual(manifest.poses,OUTFIT_POSES);
- assert.equal(OUTFIT_CATALOG.length,41);
- assert.equal(BAT_CATALOG.length,37);
+ assert.equal(OUTFIT_CATALOG.length,43);
+ assert.equal(BAT_CATALOG.length,39);
  assert.equal(BALL_CATALOG.length,36);
  for(const item of OUTFIT_CATALOG){
   for(const pose of OUTFIT_POSES){
@@ -123,7 +123,7 @@ test('el código de juego no usa las superposiciones rectangulares anteriores',(
  assert.match(sprite,/bakedAssetUrl\('outfit',outfit\.id,pose/);
  assert.match(game,/img\.src=bakedAssetUrl\(this\.shopSection,item\.id\)/);
  assert.match(wf,/python tools\/build_cosmetics\.py/);
- assert.match(assets,/BAKED_ASSET_COUNT=485/);
+ assert.match(assets,/BAKED_ASSET_COUNT=507/);
 });
 
 test('0.55: las anclas siguen la mano y la punta del bate de las cinco poses originales',()=>{
@@ -133,17 +133,17 @@ test('0.55: las anclas siguen la mano y la punta del bate de las cinco poses ori
  assert.match(generator,/BAT_FRAME_MASKS/);assert.doesNotMatch(generator,/wood_tone=/);
 });
 
-test('las 114 vistas previas son archivos únicos del catálogo, sin emoji sustituto',()=>{
+test('las 118 vistas previas son archivos únicos del catálogo, sin emoji sustituto',()=>{
  const entries=[...BAT_CATALOG.map(item=>['bat',item]),...OUTFIT_CATALOG.map(item=>['outfit',item]),...BALL_CATALOG.map(item=>['ball',item])];
- assert.equal(entries.length,114);
+ assert.equal(entries.length,118);
  const urls=entries.map(([category,item])=>bakedAssetUrl(category,item.id));
- assert.equal(new Set(urls).size,114);
+ assert.equal(new Set(urls).size,118);
  urls.forEach(assertWebP);
  const game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
  assert.match(game,/img\.onload=\(\)=>\{img\.hidden=false;status\.hidden=true\}/);
  assert.doesNotMatch(game,/preview\.textContent=item\.emoji/);
  const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
- assert.match(sw,/previews\.length!==114/);
+ assert.match(sw,/previews\.length!==118/);
  const workflow=readFileSync(new URL('../.github/workflows/pages.yml',import.meta.url),'utf8');
  assert.match(workflow,/git add assets\/baked/);
 });
@@ -670,4 +670,20 @@ test('Time travel duo: five unique approved poses per character, all bats and ma
  const hashes=new Set();for(const pose of OUTFIT_POSES){const a=anchors[pose];assert.equal(a.footY,.95);assert.ok([...a.grip,...a.tip].every(v=>v>0&&v<1));const uri=bakedAssetUrl('outfit',id,pose,true);assert.match(uri,/v=0\.77\.233$/);hashes.add(assertWebP(uri));assert.notEqual(assertWebP(bakedAssetUrl('outfit',id,pose)),assertWebP(uri));for(const bat of BAT_CATALOG){const p=weaponPlacement(pose,0,0,560,480,id,bat.id);assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}}assert.equal(hashes.size,5);
  const item=OUTFIT_CATALOG.find(x=>x.id===id);assert.equal(item.rarity,'ÉPICO');assert.equal(item.bonus,15);
  }
+});
+
+test('Magic academy duo: five unique approved poses per character, all bats and matching registration',()=>{
+ for(const id of ['harry_potter','hermione_granger']){
+ const anchors=JSON.parse(readFileSync(new URL('../assets/approved/outfits/'+id+'/anchors.json',import.meta.url),'utf8'));
+ assert.deepEqual(OUTFIT_WEAPON_POSES[id],anchors);
+ const hashes=new Set();for(const pose of OUTFIT_POSES){const a=anchors[pose];assert.equal(a.footY,.95);assert.ok([...a.grip,...a.tip].every(v=>v>0&&v<1));const uri=bakedAssetUrl('outfit',id,pose,true);assert.match(uri,/v=0\.77\.237$/);hashes.add(assertWebP(uri));assert.notEqual(assertWebP(bakedAssetUrl('outfit',id,pose)),assertWebP(uri));for(const bat of BAT_CATALOG){const p=weaponPlacement(pose,0,0,560,480,id,bat.id);assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}}assert.equal(hashes.size,5);
+ const item=OUTFIT_CATALOG.find(x=>x.id===id);assert.equal(item.rarity,'ÉPICO');assert.equal(item.bonus,15);
+ }
+});
+
+
+test('two distinct school wands are baked and independently equipped',()=>{
+ const ids=['varita_harry','varita_hermione'];
+ const hashes=ids.map(id=>{const item=BAT_CATALOG.find(x=>x.id===id);assert.ok(item);assert.equal(item.design,'wand');const url=bakedAssetUrl('bat',id);assert.match(url,/v=0\.77\.237$/);return assertWebP(url);});
+ assert.notEqual(hashes[0],hashes[1]);assert.notEqual(hashes[0],assertWebP(bakedAssetUrl('bat','varita')));
 });

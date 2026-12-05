@@ -557,7 +557,36 @@ def circus_cane():
     line([(285,42),(290,40),(300,40)],pale,1.1)
     return im.resize((320,116),Image.Resampling.LANCZOS)
 
+def school_wand(item):
+    """Two hand-carved wooden wands; the independent grip stays at (18, 58)."""
+    im=Image.new("RGBA",(640,232));d=ImageDraw.Draw(im)
+    ivy=item["id"]=="varita_hermione"
+    points=[(10,58),(14,48),(28,44),(58,45),(92,49),(137,51),(188,53),(240,55),(307,57),(311,58),(307,60),(240,62),(188,65),(137,68),(92,70),(58,73),(28,73),(14,68)]
+    d.polygon([(2*x,2*y) for x,y in points],fill=(73,44,28,255))
+    for x in range(12,310):
+        t=(x-12)/298
+        half=14*(1-t)**.75+1.5
+        if x<80:half+=1.4*math.sin(x*.26)
+        for y in range(math.ceil(58-half),math.floor(58+half)+1):
+            u=(y-58)/half
+            light=.56+.57*max(0,1-abs(u+.34))+.045*math.sin(x*.19+y*.49)+.03*math.sin(x*.61-y*.92)
+            wood=(153,106,65) if ivy else (112,72,48)
+            col=tuple(max(0,min(255,round(c*light))) for c in wood)
+            d.rectangle((x*2,y*2,x*2+1,y*2+1),fill=(*col,255))
+    if ivy:
+        for x in range(23,188,23):
+            y=58
+            d.line([(2*x,2*(y+8)),(2*(x+9),2*(y-7)),(2*(x+19),2*(y+5))],fill=(82,65,41,255),width=5)
+            d.line([(2*x,2*(y+6)),(2*(x+9),2*(y-9)),(2*(x+19),2*(y+3))],fill=(197,159,93,255),width=2)
+            d.ellipse((2*(x+7),2*(y-8),2*(x+17),2*(y-3)),fill=(154,125,75,255))
+    else:
+        for x in (24,35,48,63,79):
+            d.line([(x*2,94),((x+3)*2,143)],fill=(53,34,25,255),width=6)
+            d.line([((x+3)*2,96),((x+6)*2,141)],fill=(158,114,75,255),width=3)
+    return im.resize((320,116),Image.Resampling.LANCZOS)
+
 def draw_bat(item):
+    if item["id"] in ("varita_harry","varita_hermione"):return school_wand(item)
     if item["id"]=="baston_estelar":return circus_cane()
     if item["id"]=="titanio":return titanium_bat()
     if item["id"]=="pezespada":return swordfish_bat()
@@ -883,7 +912,7 @@ def main():
     normalize_merengue(ROOT)
     verify_blaugrana_palette()
     outfits=catalog("outfit");bats=catalog("bat");balls=catalog("ball")
-    if (len(outfits),len(bats),len(balls))!=(41,37,36):
+    if (len(outfits),len(bats),len(balls))!=(43,39,36):
         raise ValueError("Unexpected cosmetic catalogue size")
     total=0
     classic=Image.open(APPROVED_CLASSIC).convert('RGBA')
