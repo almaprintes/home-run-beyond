@@ -1,4 +1,4 @@
-// Catálogo de 126 cosméticos. Bonificaciones únicamente del equipo activo.
+// Catálogo de 130 cosméticos. Bonificaciones únicamente del equipo activo.
 // Cada entrada tiene un diseño visible y una identidad visual (no etiquetas vacías).
 // Campos: id|nombre|precio|diseño|color principal|acento|emblema
 export const RARITY_BONUSES=Object.freeze({
@@ -69,6 +69,8 @@ lupa_detective|Lupa de Holmes|7900|magnifier|#935d2f|#caa061|🔎
 baston_victoriano|Bastón de Watson|7500|cane|#71502d|#b8bdbd|🦯
 baston_dracula|Bastón de Drácula|8500|cane|#40302f|#a82949|🦇
 estaca_van_helsing|Estaca de Van Helsing|8200|stake|#ad7846|#e6b46e|🪵
+bobina_victor|Bobina de Victor|8700|coil|#b26f36|#67ded9|⚡
+electrodo_criatura|Electrodo de la criatura|8900|electrode|#535f60|#e0ad65|⚡
 `,'bat');
 export const OUTFIT_CATALOG=parse(`
 red|Clásico rojo|0|classic|#bd454c|#fff5e9|👕
@@ -118,6 +120,8 @@ sherlock_holmes|Sherlock Holmes|10200|sherlock_holmes|#765536|#b3925e|🔎
 john_watson|John Watson|9400|john_watson|#53543c|#ad8753|🩺
 count_dracula|Conde Drácula|11000|count_dracula|#332528|#a52c3b|🦇
 abraham_van_helsing|Abraham Van Helsing|10400|abraham_van_helsing|#53543c|#b28a58|🧛
+victor_frankenstein|Victor Frankenstein|11200|victor_frankenstein|#592b38|#b58d50|⚡
+frankenstein_creature|Criatura de Frankenstein|11600|frankenstein_creature|#4b493c|#aeb47a|⚡
 `,'outfit');
 export const BALL_CATALOG=parse(`
 classic|Pelota clásica|0|baseball|#ffffff|#dd3f45|⚾
@@ -158,7 +162,7 @@ tuerca|Tuerca cromada|4800|nut|#c6d6e5|#71899d|🔩
 disco_hockey|Disco de hockey|4400|puck|#30343a|#9aa5ae|🏒
 `,'ball');
 export const ALL_COSMETIC_COUNT=BAT_CATALOG.length+OUTFIT_CATALOG.length+BALL_CATALOG.length;
-if(ALL_COSMETIC_COUNT!==126)throw Error('Se esperaban 126 cosméticos, hay '+ALL_COSMETIC_COUNT);
+if(ALL_COSMETIC_COUNT!==130)throw Error('Se esperaban 130 cosméticos, hay '+ALL_COSMETIC_COUNT);
 export function cosmeticItem(category,id){
  const list=category==='bat'?BAT_CATALOG:category==='outfit'?OUTFIT_CATALOG:category==='ball'?BALL_CATALOG:null;
  return list?.find(x=>x.id===id)||null;
