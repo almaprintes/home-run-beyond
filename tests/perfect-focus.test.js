@@ -105,7 +105,7 @@ test('at 60 and 120 fps a perfect window is visible without slow motion or enlar
    if(focusCue(g).perfect)perfectFrames++;
    g.pitchElapsed=advanceFocusTime(g.pitchElapsed,1/fps);
   }
-  assert.ok(perfectFrames>=1&&perfectFrames<=Math.ceil(.018*fps));
+  assert.ok(perfectFrames>=1&&perfectFrames<=Math.ceil(2*perfectHalfMs(1)*fps/1000));
  }
 });
 test('all target bands stay fixed across the full pitch and legacy phases, with identical scoring',()=>{

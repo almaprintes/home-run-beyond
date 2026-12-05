@@ -1,6 +1,6 @@
 import {TUNNEL_REWARD,sanitizeTunnels} from './tunnel-challenge.js?v=0.77.102';
-import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.243';
-import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.243';
+import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.244';
+import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.244';
 export const SAVE_KEY='hrb-v1-progress';
 export const MAX_LEVEL=10000;
 export const MULTIPLIER_MAX_LEVEL=51;
@@ -139,19 +139,21 @@ export function claimBonus(save,key){
  save.levels[key]++;if(save.pendingLegacyBonuses>0)save.pendingLegacyBonuses--;else save.bonusClaims=(save.bonusClaims||0)+1;return true;
 }
 // Swing improves the perfect contact window, with diminishing returns.
-// Tight early timing makes Swing a meaningful investment. High levels still
-// reward progression without exceeding the excellent timing band.
+// Accessible early timing; balanced skill investment keeps a generous window.
+// High-power deficits retain the established advanced difficulty.
 export function swingPerfectHalfMs(level=1,control='momentum',power=1){
  const n=clamp(Number(level)||1,1,MAX_LEVEL),p=clamp(Number(power)||1,1,MAX_LEVEL);
  const legacy=control==='classic'?Math.min(120,9+10.2*Math.log2(1+(n-1)/5)):Math.min(108,9+9*Math.log2(1+(n-1)/5));
  // Preserve the familiar early game; at higher power both modes converge.
  const blend=clamp((p-50)/100,0,1),base=legacy*(1-blend)+Math.min(108,9+9*Math.log2(1+(n-1)/5))*blend;
+ const beginnerBonus=15*Math.pow(1+(n-1)/25,-.65)*(1-clamp((p-20)/80,0,1));
+ const accessibleBase=base+beginnerBonus;
  const deficit=Math.max(0,p-Math.max(50,2*n));
  const pressure=1+Math.pow(deficit/80,1.55);
  // A highly unbalanced loadout can have a sub-frame timing window.
  // Fade the minimum down only in the advanced game.
  const floor=9-5*clamp((p-60)/140,0,1);
- return Math.max(Math.min(base,floor),base/pressure);
+ return Math.max(Math.min(accessibleBase,floor),accessibleBase/pressure);
 }
 export function perfectHalfMs(level=1,precision=0,control='momentum',power=1){
  return swingPerfectHalfMs(level,control,power)*(1+clamp(Number(precision)||0,0,.25));

@@ -31,7 +31,7 @@ test('la señal verde coincide exactamente con el golpe perfecto, no cambia la d
   for(const ms of [-150,-100,-10,-8,0,8,10,100]){
    const elapsed=center+ms/1000,guide=pitchTimingGuide(elapsed,duration);
    assert.equal(guide.phase==='perfect',calculateShot({power:1,swing:1},pitchTimingDeltaMs(elapsed,duration)).quality==='perfect');
-   assert.equal(guide.phase==='perfect',Math.abs(ms)<9);
+   assert.equal(guide.phase==='perfect',Math.abs(ms)<24);
   }
  }
 });

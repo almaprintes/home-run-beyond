@@ -1,6 +1,6 @@
 // World-space, continuous river terrain. Water stays horizontal; hills
 // rise around it, instead of drawing a blue rectangle on flat ground.
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.243';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.244';
 export const RIVER_HALF_WIDTH=WORLD_HALF_WIDTH,RIVER_START=1604,RIVER_END=1830,RIVER_CENTER=(RIVER_START+RIVER_END)/2;
 export const VALLEY_START=1578,VALLEY_END=1850,RIVER_WATER_Y=0;
 // Keep the already-approved meanders and crest profile inside the former river width.
