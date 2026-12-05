@@ -23,11 +23,11 @@ function recordingContext(){
  return ctx;
 }
 
-test('catálogo cerrado de 130 cosméticos con IDs únicos en cada categoría',()=>{
- assert.equal(BAT_CATALOG.length,45);
- assert.equal(OUTFIT_CATALOG.length,49);
+test('catálogo cerrado de 134 cosméticos con IDs únicos en cada categoría',()=>{
+ assert.equal(BAT_CATALOG.length,47);
+ assert.equal(OUTFIT_CATALOG.length,51);
  assert.equal(BALL_CATALOG.length,36);
- assert.equal(ALL_COSMETIC_COUNT,130);
+ assert.equal(ALL_COSMETIC_COUNT,134);
  assert.deepEqual(COSMETICS,BAT_CATALOG);
  assert.deepEqual(OUTFITS,OUTFIT_CATALOG);
  assert.deepEqual(BALL_STYLES,BALL_CATALOG);

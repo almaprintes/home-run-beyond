@@ -6,10 +6,10 @@ import {COLLECTIONS,DISCOVERY_RULES,DISCOVERY_GROUP_COUNTS,STARTER_DISCOVERIES,
  discoveredCount,isDiscovered,unlockEligible,recordDiscoveryShot,nextDiscoveryHint} from '../src/discoveries.js';
 import {BaseballGame} from '../src/game.js';
 
-test('130 cosméticos: 3 iniciales y 127 reglas únicas con reparto de 4 sistemas',()=>{
+test('134 cosméticos: 3 iniciales y 131 reglas únicas con reparto de 4 sistemas',()=>{
  assert.deepEqual(STARTER_DISCOVERIES,['bat:classic','outfit:red','ball:classic']);
- assert.equal(Object.keys(DISCOVERY_RULES).length,127);
- assert.deepEqual(DISCOVERY_GROUP_COUNTS,{play:59,record:28,skill:28,secret:12});
+ assert.equal(Object.keys(DISCOVERY_RULES).length,131);
+ assert.deepEqual(DISCOVERY_GROUP_COUNTS,{play:61,record:28,skill:30,secret:12});
  for(const [category,items] of Object.entries(COLLECTIONS)){
   for(const item of items){
    const key=category+':'+item.id;
@@ -18,7 +18,7 @@ test('130 cosméticos: 3 iniciales y 127 reglas únicas con reparto de 4 sistema
  }
  const s=initialSave();
  assert.deepEqual(Object.keys(COLLECTIONS).map(k=>discoveredCount(s,k).found),[1,1,1]);
- assert.equal(Object.values(COLLECTIONS).reduce((n,list)=>n+list.length,0),130);
+ assert.equal(Object.values(COLLECTIONS).reduce((n,list)=>n+list.length,0),134);
 });
 test('la tienda impide comprar los ocultos; 3 batazos descubren pelota azul y 5 el bate dorado',()=>{
  const s=initialSave();s.coins=100000;s.earnedCoins=10000;
@@ -108,8 +108,8 @@ test('no hay elementos irrecuperables y los nombres secretos no se revelan en pi
  s.discoveryStats={perfectHits:10000,preciseHits:10000,goodStreak:100,bestGoodStreak:100,recordBreaks:1000};
  s.discoveryFlags=['road','roof','river','water','district','harbor','forest','mountains','orbit','swamp'];
  const items=unlockEligible(s);
- assert.equal(items.length,127);
- assert.deepEqual(Object.keys(COLLECTIONS).map(k=>discoveredCount(s,k).found),[45,49,36]);
+ assert.equal(items.length,131);
+ assert.deepEqual(Object.keys(COLLECTIONS).map(k=>discoveredCount(s,k).found),[47,51,36]);
  assert.equal(unlockEligible(s).length,0);
  const fresh=initialSave(),hint=nextDiscoveryHint(fresh,'ball');
  assert.ok(hint.includes('batazos'));
@@ -133,11 +133,11 @@ test('interfaz: no se crean tarjetas ni imágenes de productos ocultos',()=>{
   game.save=initialSave();game.shopSection='bat';
   game.renderShop();
   assert.equal(els.get('shop-items').children.length,1);
-  assert.equal(els.get('shop-discovery-count').textContent,'BATES: 1/45 DESCUBIERTOS');
+  assert.equal(els.get('shop-discovery-count').textContent,'BATES: 1/47 DESCUBIERTOS');
   assert.ok(els.get('shop-discovery-next').textContent.includes('batazos'));
   game.save.shots=5;game.save.earnedCoins=2000;unlockEligible(game.save);game.renderShop();
   assert.equal(els.get('shop-items').children.length,2);
-  assert.equal(els.get('shop-discovery-count').textContent,'BATES: 2/45 DESCUBIERTOS');
+  assert.equal(els.get('shop-discovery-count').textContent,'BATES: 2/47 DESCUBIERTOS');
   game.showDiscoveries([{category:'bat',item:COLLECTIONS.bat[1]}]);
   assert.equal(els.get('discovery-banner').hidden,false);
   const card=els.get('discovery-items').children[0];
@@ -208,7 +208,7 @@ test('rosa, lavanda y negra se descubren en los primeros 18 batazos y conservan 
 
  test('new pirate peg leg has an independent discovery and does not reallocate existing challenges',()=>{const s=initialSave();s.earnedCoins=1e6;s.furthestZ=1500;s.shots=119;unlockEligible(s);assert.equal(isDiscovered(s,'bat','pata_de_palo'),false);s.shots=120;unlockEligible(s);assert.equal(isDiscovered(s,'bat','pata_de_palo'),true);assert.deepEqual(DISCOVERY_RULES['bat:pata_de_palo'],{group:'play',metric:'shots',target:120});});
 
-test('celebration uses real dynamic art, exact rarity and bonus for all 130 cosmetics',()=>{
+test('celebration uses real dynamic art, exact rarity and bonus for all 134 cosmetics',()=>{
  const original=globalThis.document,els=new Map();
  const node=()=>({children:[],textContent:'',hidden:false,append(...x){this.children.push(...x)},replaceChildren(){this.children=[]},focus(){},setAttribute(){}});
  globalThis.document={getElementById(id){if(!els.has(id))els.set(id,node());return els.get(id)},createElement:node};

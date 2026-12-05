@@ -18,19 +18,19 @@ function assertWebP(uri){
  assert.equal(buffer.toString('ascii',8,12),'WEBP',uri);
  return createHash('sha256').update(buffer).digest('hex');
 }
-test('573 imágenes WebP completas publicables, sin generación al renderizar ni overlays',()=>{
+test('595 imágenes WebP completas publicables, sin generación al renderizar ni overlays',()=>{
  const manifest=JSON.parse(readFileSync(abs('./assets/baked/manifest.json'),'utf8'));
- assert.equal(BAKED_ASSET_COUNT,573);
- assert.equal(manifest.counts.total,573);
- assert.equal(manifest.counts.outfitFrames,492);
- assert.equal(manifest.counts.uniformAlphaValidated,492);
- assert.equal(manifest.counts.bats,45);
+ assert.equal(BAKED_ASSET_COUNT,595);
+ assert.equal(manifest.counts.total,595);
+ assert.equal(manifest.counts.outfitFrames,512);
+ assert.equal(manifest.counts.uniformAlphaValidated,512);
+ assert.equal(manifest.counts.bats,47);
  assert.equal(manifest.counts.balls,36);
  assert.equal(manifest.counts.ballsValidated,36);
  assert.equal(manifest.verified,true);
  assert.deepEqual(manifest.poses,OUTFIT_POSES);
- assert.equal(OUTFIT_CATALOG.length,49);
- assert.equal(BAT_CATALOG.length,45);
+ assert.equal(OUTFIT_CATALOG.length,51);
+ assert.equal(BAT_CATALOG.length,47);
  assert.equal(BALL_CATALOG.length,36);
  for(const item of OUTFIT_CATALOG){
   for(const pose of OUTFIT_POSES){
@@ -123,7 +123,7 @@ test('el código de juego no usa las superposiciones rectangulares anteriores',(
  assert.match(sprite,/bakedAssetUrl\('outfit',outfit\.id,pose/);
  assert.match(game,/img\.src=cosmeticPreviewUrl\(this\.shopSection,item\.id\)/);
  assert.match(wf,/python tools\/build_cosmetics\.py/);
- assert.match(assets,/BAKED_ASSET_COUNT=573/);
+ assert.match(assets,/BAKED_ASSET_COUNT=595/);
 });
 
 test('0.55: las anclas siguen la mano y la punta del bate de las cinco poses originales',()=>{
@@ -133,17 +133,17 @@ test('0.55: las anclas siguen la mano y la punta del bate de las cinco poses ori
  assert.match(generator,/BAT_FRAME_MASKS/);assert.doesNotMatch(generator,/wood_tone=/);
 });
 
-test('las 130 vistas previas son archivos únicos del catálogo, sin emoji sustituto',()=>{
+test('las 134 vistas previas son archivos únicos del catálogo, sin emoji sustituto',()=>{
  const entries=[...BAT_CATALOG.map(item=>['bat',item]),...OUTFIT_CATALOG.map(item=>['outfit',item]),...BALL_CATALOG.map(item=>['ball',item])];
- assert.equal(entries.length,130);
+ assert.equal(entries.length,134);
  const urls=entries.map(([category,item])=>cosmeticPreviewUrl(category,item.id));
- assert.equal(new Set(urls).size,130);
+ assert.equal(new Set(urls).size,134);
  urls.forEach(assertWebP);
  const game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
  assert.match(game,/img\.onload=\(\)=>\{img\.hidden=false;status\.hidden=true\}/);
  assert.doesNotMatch(game,/preview\.textContent=item\.emoji/);
  const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
- assert.match(sw,/previews\.length!==130/);
+ assert.match(sw,/previews\.length!==134/);
  const workflow=readFileSync(new URL('../.github/workflows/pages.yml',import.meta.url),'utf8');
  assert.match(workflow,/git add assets\/baked/);
 });
@@ -747,7 +747,7 @@ test('Twilight body scale matches Athletic without changing pose scale, foot or 
 });
 
 
-test('all 49 characters follow the Athletic scale standard, with grounded soles and normalized preview files',()=>{
+test('all 51 characters follow the Athletic scale standard, with grounded soles and normalized preview files',()=>{
  const report=JSON.parse(readFileSync(abs('./assets/baked/outfit-scale.json'),'utf8'));
  const manifest=JSON.parse(readFileSync(abs('./assets/baked/manifest.json'),'utf8'));
  assert.equal(report.reference,'futbol_rojo');assert.equal(report.poseTolerance,.03);
@@ -776,7 +776,7 @@ test('all 49 characters follow the Athletic scale standard, with grounded soles 
    }
   }
   assert.equal(batterRegistration(id,'ready',false),null);assert.equal(batterFrameHeight(300,id,null),300);
-  const preview=cosmeticPreviewUrl('outfit',id);assert.match(preview,/preview\.webp\?v=0\.77\.242$/);hashes.add(assertWebP(preview));
+  const preview=cosmeticPreviewUrl('outfit',id);assert.match(preview,/preview\.webp\?v=0\.77\.243$/);hashes.add(assertWebP(preview));
   assert.ok(Math.abs(entry.preview.bodyHeight-report.preview.bodyHeight)<=2);
   assert.ok(Math.abs(entry.preview.sole-report.preview.baseline)<=2);
   assert.ok(entry.preview.bounds[0]>=2&&entry.preview.bounds[1]>=2&&entry.preview.bounds[2]<=report.preview.size-2&&entry.preview.bounds[3]<=report.preview.size-2);
@@ -803,4 +803,22 @@ test('Electrical equipment preserves exact independent illustrated assets',()=>{
   assert.deepEqual(readFileSync(abs('./assets/baked/bats/'+id+'.webp')),readFileSync(abs('./assets/approved/bats/'+id+'.webp')));
  }
  assert.notEqual(assertWebP(bakedAssetUrl('bat','bobina_victor')),assertWebP(bakedAssetUrl('bat','electrodo_criatura')));
+});
+
+test('Original fantasy duo: five unique approved poses per character, all bats and matching registration',()=>{
+ for(const id of ['exploradora_fantastica','maestro_del_te']){
+ const anchors=JSON.parse(readFileSync(new URL('../assets/approved/outfits/'+id+'/anchors.json',import.meta.url),'utf8'));
+ assert.deepEqual(OUTFIT_WEAPON_POSES[id],anchors);
+ const hashes=new Set();for(const pose of OUTFIT_POSES){const a=anchors[pose];assert.equal(a.footY,.95);assert.ok([...a.grip,...a.tip].every(v=>v>0&&v<1));const uri=bakedAssetUrl('outfit',id,pose,true);assert.match(uri,/v=0\.77\.243$/);hashes.add(assertWebP(uri));assert.notEqual(assertWebP(bakedAssetUrl('outfit',id,pose)),assertWebP(uri));for(const bat of BAT_CATALOG){const p=weaponPlacement(pose,0,0,560,480,id,bat.id);assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}}assert.equal(hashes.size,5);
+ const item=OUTFIT_CATALOG.find(x=>x.id===id);assert.equal(item.rarity,'ÉPICO');assert.equal(item.bonus,15);
+ }
+});
+
+test('Tea party equipment preserves exact independent illustrated assets',()=>{
+ for(const id of ['mazo_flamenco','baston_tetera']){
+  const item=BAT_CATALOG.find(x=>x.id===id);assert.ok(item);assert.equal(item.bonus,7);
+  const url=bakedAssetUrl('bat',id);assert.match(url,/v=0\.77\.243$/);assertWebP(url);
+  assert.deepEqual(readFileSync(abs('./assets/baked/bats/'+id+'.webp')),readFileSync(abs('./assets/approved/bats/'+id+'.webp')));
+ }
+ assert.notEqual(assertWebP(bakedAssetUrl('bat','mazo_flamenco')),assertWebP(bakedAssetUrl('bat','baston_tetera')));
 });
