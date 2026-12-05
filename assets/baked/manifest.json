@@ -2,18 +2,18 @@
   "version": 1,
   "generator": "tools/build_cosmetics.py",
   "counts": {
-    "previewFrames": 49,
-    "totalWithPreviews": 622,
-    "outfits": 49,
-    "outfitFrames": 492,
-    "uniformAlphaValidated": 492,
-    "bats": 45,
+    "previewFrames": 51,
+    "totalWithPreviews": 646,
+    "outfits": 51,
+    "outfitFrames": 512,
+    "uniformAlphaValidated": 512,
+    "bats": 47,
     "balls": 36,
     "ballsValidated": 36,
-    "total": 573
+    "total": 595
   },
   "normalizedPreviews": {
-    "count": 49,
+    "count": 51,
     "size": 382,
     "bodyHeight": 328,
     "baseline": 370
@@ -79,7 +79,9 @@
     "count_dracula",
     "abraham_van_helsing",
     "victor_frankenstein",
-    "frankenstein_creature"
+    "frankenstein_creature",
+    "exploradora_fantastica",
+    "maestro_del_te"
   ],
   "bats": [
     "classic",
@@ -126,7 +128,9 @@
     "baston_dracula",
     "estaca_van_helsing",
     "bobina_victor",
-    "electrodo_criatura"
+    "electrodo_criatura",
+    "mazo_flamenco",
+    "baston_tetera"
   ],
   "balls": [
     "classic",
