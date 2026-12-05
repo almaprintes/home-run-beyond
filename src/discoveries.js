@@ -1,16 +1,16 @@
-// Colección de 118 cosméticos: los no descubiertos no se exponen en la tienda.
+// Colección de 122 cosméticos: los no descubiertos no se exponen en la tienda.
 // Comprar/equipar es otra acción: el precio orienta cuándo revelar cada objeto,
 // pero gastar en habilidades nunca hace retroceder los descubrimientos.
 // Regla estable por ID para no reordenar lo descubierto al crecer el catálogo.
-import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG} from './cosmetic-catalog.js?v=0.77.237';
+import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG} from './cosmetic-catalog.js?v=0.77.238';
 
-import {BIOMES} from './biomes.js?v=0.77.237';
+import {BIOMES} from './biomes.js?v=0.77.238';
 
 // Theme first: unlock opportunities follow the actual map, independently of purchase price.
 const STAGES=[
  ['stadium','bat:classic bat:gold bat:ocean bat:ruby ball:classic ball:sky ball:sun ball:mint ball:lilac ball:negra ball:rosa outfit:red outfit:blue outfit:green outfit:purple'],
  ['residential','bat:baguette bat:escoba ball:dorada ball:tenis ball:naranja outfit:gold outfit:retro outfit:futbol_rojo outfit:futbol_verde outfit:chef outfit:panadero_rebelde outfit:bella_swan outfit:marty_mcfly'],
- ['city','bat:carbono bat:neon bat:titanio bat:alambre bat:llave bat:microfono bat:guitarra bat:sarten ball:arcoiris ball:billar8 ball:disco ball:bolos ball:futbol ball:tuerca outfit:futbol_azulgrana outfit:futbol_blanco outfit:futbol_amarillo outfit:basket_negro outfit:basket_rojo outfit:basket_lila outfit:atletismo outfit:portero outfit:fontanero'],
+ ['city','bat:carbono bat:neon bat:titanio bat:alambre bat:llave bat:microfono bat:guitarra bat:sarten ball:arcoiris ball:billar8 ball:disco ball:bolos ball:futbol ball:tuerca outfit:futbol_azulgrana outfit:futbol_blanco outfit:futbol_amarillo outfit:basket_negro outfit:basket_rojo outfit:basket_lila outfit:atletismo outfit:portero outfit:fontanero outfit:sherlock_holmes outfit:john_watson bat:lupa_detective bat:baston_victoriano'],
  ['port','bat:trucha bat:remo bat:pezespada bat:pata_de_palo bat:paraguas ball:playa ball:sandia ball:calavera outfit:pescador outfit:pirata'],
  ['hills','bat:pala bat:rastrillo bat:zanahoria bat:platano ball:calabaza outfit:rugby_verde outfit:ciclismo outfit:cricket outfit:tenis_blanco'],
  ['valley','bat:baston_estelar bat:piruleta ball:golf ball:donut ball:caramelo outfit:golfista outfit:boxeo outfit:acrobata'],
@@ -55,7 +55,7 @@ const OVERRIDES=Object.freeze({
  'outfit:astronauta':{group:'secret',metric:'orbit',target:1}
 });
 // Additional explicit challenges do not modify the legacy allocation.
-const EXTRA_RULES=Object.freeze({'outfit:harry_potter':Object.freeze({group:'play',metric:'shots',target:210}),'outfit:hermione_granger':Object.freeze({group:'skill',metric:'perfectHits',target:110}),'bat:varita_harry':Object.freeze({group:'play',metric:'shots',target:180}),'bat:varita_hermione':Object.freeze({group:'skill',metric:'perfectHits',target:95}),'outfit:doc_brown':Object.freeze({group:'skill',metric:'perfectHits',target:100}),'outfit:marty_mcfly':Object.freeze({group:'play',metric:'shots',target:200}),'outfit:edward_cullen':Object.freeze({group:'skill',metric:'perfectHits',target:80}),'outfit:bella_swan':Object.freeze({group:'play',metric:'shots',target:170}),'outfit:arquera_ignea':Object.freeze({group:'skill',metric:'perfectHits',target:70}),'outfit:panadero_rebelde':Object.freeze({group:'play',metric:'shots',target:150}),'bat:baston_estelar':Object.freeze({group:'skill',metric:'perfectHits',target:45}),'outfit:acrobata':Object.freeze({group:'skill',metric:'perfectHits',target:60}),'ball:saltarina':Object.freeze({group:'record',metric:'best',target:12000}),'ball:tuerca':Object.freeze({group:'secret',metric:'district',target:1}),'outfit:fontanero':Object.freeze({group:'secret',metric:'district',target:1}),'bat:pata_de_palo':Object.freeze({group:'play',metric:'shots',target:120}),'ball:calavera':Object.freeze({group:'record',metric:'best',target:1650}),'ball:disco_hockey':Object.freeze({group:'record',metric:'best',target:30000})});
+const EXTRA_RULES=Object.freeze({'outfit:sherlock_holmes':Object.freeze({group:'skill',metric:'perfectHits',target:120}),'outfit:john_watson':Object.freeze({group:'play',metric:'shots',target:220}),'bat:lupa_detective':Object.freeze({group:'skill',metric:'perfectHits',target:105}),'bat:baston_victoriano':Object.freeze({group:'play',metric:'shots',target:190}),'outfit:harry_potter':Object.freeze({group:'play',metric:'shots',target:210}),'outfit:hermione_granger':Object.freeze({group:'skill',metric:'perfectHits',target:110}),'bat:varita_harry':Object.freeze({group:'play',metric:'shots',target:180}),'bat:varita_hermione':Object.freeze({group:'skill',metric:'perfectHits',target:95}),'outfit:doc_brown':Object.freeze({group:'skill',metric:'perfectHits',target:100}),'outfit:marty_mcfly':Object.freeze({group:'play',metric:'shots',target:200}),'outfit:edward_cullen':Object.freeze({group:'skill',metric:'perfectHits',target:80}),'outfit:bella_swan':Object.freeze({group:'play',metric:'shots',target:170}),'outfit:arquera_ignea':Object.freeze({group:'skill',metric:'perfectHits',target:70}),'outfit:panadero_rebelde':Object.freeze({group:'play',metric:'shots',target:150}),'bat:baston_estelar':Object.freeze({group:'skill',metric:'perfectHits',target:45}),'outfit:acrobata':Object.freeze({group:'skill',metric:'perfectHits',target:60}),'ball:saltarina':Object.freeze({group:'record',metric:'best',target:12000}),'ball:tuerca':Object.freeze({group:'secret',metric:'district',target:1}),'outfit:fontanero':Object.freeze({group:'secret',metric:'district',target:1}),'bat:pata_de_palo':Object.freeze({group:'play',metric:'shots',target:120}),'ball:calavera':Object.freeze({group:'record',metric:'best',target:1650}),'ball:disco_hockey':Object.freeze({group:'record',metric:'best',target:30000})});
 const QUOTAS={play:47,record:25,skill:15,secret:10}; // + 3 básicos = 100.
 const GROUP_PATTERN=['play','record','play','skill','play','record','play','secret',
  'play','record','play','skill','play','record','play','secret',
@@ -77,7 +77,7 @@ for(const [category,items] of Object.entries(COLLECTIONS)){
  for(const item of items)ordered.push({category,item,key:category+':'+item.id});
 }
 if(themed.size!==ordered.length||ordered.some(x=>!themed.has(x.key)))throw Error('Incomplete biome assignment: '+ordered.filter(x=>!themed.has(x.key)).map(x=>x.key).join(','));
-if(ordered.length!==118)throw Error('El catálogo de descubrimientos debe tener 118 artículos');
+if(ordered.length!==122)throw Error('El catálogo de descubrimientos debe tener 122 artículos');
 const reserved=Object.fromEntries(Object.keys(QUOTAS).map(g=>[g,0]));
 for(const value of Object.values(OVERRIDES))reserved[value.group]++;
 const remaining=Object.fromEntries(Object.entries(QUOTAS).map(([g,n])=>[g,n-reserved[g]]));
@@ -125,7 +125,7 @@ function alignRule(key,rule){
 }
 export const DISCOVERY_RULES=Object.freeze(Object.fromEntries(ordered.filter(v=>!BASE_KEYS.has(v.key))
  .map(({key})=>[key,Object.freeze(alignRule(key,EXTRA_RULES[key]||OVERRIDES[key]||generated.get(key)))])));
-if(Object.keys(DISCOVERY_RULES).length!==115)throw Error('115 desbloqueos esperados');
+if(Object.keys(DISCOVERY_RULES).length!==119)throw Error('119 desbloqueos esperados');
 export const DISCOVERY_GROUP_COUNTS=Object.freeze(Object.fromEntries(Object.keys(QUOTAS).map(g=>[
  g,Object.values(DISCOVERY_RULES).filter(rule=>rule.group===g).length
 ])));
