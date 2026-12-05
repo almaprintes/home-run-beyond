@@ -121,7 +121,7 @@ test('el código de juego no usa las superposiciones rectangulares anteriores',(
  assert.doesNotMatch(sprite,/composeSpecialPose|overlayOutfit|makeCosmeticCanvas|paintWeapon/);
  assert.match(sprite,/getStyledPose\(pose,save\)/);
  assert.match(sprite,/bakedAssetUrl\('outfit',outfit\.id,pose/);
- assert.match(game,/img\.src=bakedAssetUrl\(this\.shopSection,item\.id\)/);
+ assert.match(game,/img\.src=cosmeticPreviewUrl\(this\.shopSection,item\.id\)/);
  assert.match(wf,/python tools\/build_cosmetics\.py/);
  assert.match(assets,/BAKED_ASSET_COUNT=551/);
 });
