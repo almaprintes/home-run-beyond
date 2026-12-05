@@ -1,18 +1,18 @@
-import {BALLOON_HEIGHT,balloonPose} from './balloon-event.js?v=0.77.244';
+import {BALLOON_HEIGHT,balloonPose} from './balloon-event.js?v=0.77.245';
 import {shadeBowling} from './bowling-volume.js?v=0.77.109';
 import {shadeFootball} from './football-volume.js?v=0.77.104';
 import {shadePirateSkull,skullVisibleRadius,skullSupport} from './pirate-skull.js?v=0.77.105';
-import {ballShapeProfile} from './ball-shapes.js?v=0.77.244';
+import {ballShapeProfile} from './ball-shapes.js?v=0.77.245';
 import {pitcherPose,PITCHER_Z,PITCH_ARM_SECONDS,PITCH_RELEASE_FRAME_SECONDS} from './pitcher.js?v=0.77.88';
 import {pitchBallSpin,rotateQuaternion} from './ball-spin.js?v=0.77.88';
-import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.244';
-import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.244';
+import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.245';
+import {drawCinematicAccents,drawDiscoLight} from './impact-fx.js?v=0.77.245';
 import {GULL_ATLAS,GULL_CELL,visibleGulls,gullFrame} from './gulls.js?v=0.77.88';
-import {lookAt,perspective,mul4} from './engine.js?v=0.77.244';
-import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes,tunnelSquirrelPose} from './world.js?v=0.77.244';
+import {lookAt,perspective,mul4} from './engine.js?v=0.77.245';
+import {surfaceBelowBall,riverValleyObscuresPoint,pitcherBallPosition,traceBuildingCollision,stadiumContainersObscurePoint,stadiumScoreboardObscuresPoint,championStatueObscuresPoint,farSolidObscuresPoint,buildingAt,buildingBoxes,tunnelSquirrelPose} from './world.js?v=0.77.245';
 import {ballSpriteDiameter,ballShadowOpacity,ballShadowGeometry,ballGroundedScreenY,ballBounceCompression} from './ball-visuals.js?v=0.77.88';
-import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.244';
-import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES,OUTFIT_RENDER_SCALE,OUTFIT_FRAME_LAYOUT} from './baked-assets.js?v=0.77.244';
+import {COSMETICS,OUTFITS,BALL_STYLES} from './logic.js?v=0.77.245';
+import {bakedAssetUrl,equippedAssetPaths,WEAPON_POSES,OUTFIT_WEAPON_POSES,OUTFIT_RENDER_SCALE,OUTFIT_FRAME_LAYOUT} from './baked-assets.js?v=0.77.245';
 
 
 // Recortes 2.5D tomados de las tres láminas aprobadas. No hay re-render ni
@@ -27,8 +27,8 @@ export const BATTER_ASSETS=Object.freeze({
  trail:'./assets/swing-trail.webp',
  spark:'./assets/hit-spark.webp',
  gull:GULL_ATLAS,
- squirrel:'./assets/environment/squirrel-premium.webp?v=0.77.244',
- balloon:'./assets/environment/balloon-premium.webp?v=0.77.244'
+ squirrel:'./assets/environment/squirrel-premium.webp?v=0.77.245',
+ balloon:'./assets/environment/balloon-premium.webp?v=0.77.245'
 });
 
 // Six hand-registered, full-body renders from the approved personalized artwork.
@@ -462,7 +462,7 @@ export function shadeDiscoSphere(spin,camera,target,output,size=BALL_SURFACE_SIZ
 // Effects only: do not alter motion, collisions, rewards, or spherical contact.
 export function discoLightAllowed(ball,camera,brokenWindows=null){
  if(!ball||ball.waterState||ball.tunnelEntry||!camera)return false;
- if(riverValleyObscuresPoint(camera,ball)||stadiumContainersObscurePoint(camera,ball)||championStatueObscuresPoint(camera,ball)||farSolidObscuresPoint(camera,ball))return false;
+ if(riverValleyObscuresPoint(camera,ball)||stadiumContainersObscurePoint(camera,ball)||stadiumScoreboardObscuresPoint(camera,ball)||championStatueObscuresPoint(camera,ball)||farSolidObscuresPoint(camera,ball))return false;
  // The camera can reveal an interior via ghost walls; light must still turn off.
  if(ball.z>=220&&ball.z<=1750){
   const i=Math.round(ball.x/60),j=Math.round((ball.z-270)/60);
@@ -1113,7 +1113,7 @@ export class BatterSprites{
   const inside=(p.x-p.edge)*p.side;
   if(inside>-.15)return p.lift>0;
   const point={x:p.x,y:p.y+1.55,z:p.z};
-  if(farSolidObscuresPoint(camera,point)||stadiumContainersObscurePoint(camera,point)||championStatueObscuresPoint(camera,point))return p.lift>0;
+  if(farSolidObscuresPoint(camera,point)||stadiumContainersObscurePoint(camera,point)||stadiumScoreboardObscuresPoint(camera,point)||championStatueObscuresPoint(camera,point))return p.lift>0;
   const hit=traceBuildingCollision({x:camera[0],y:camera[1],z:camera[2]},point,.05,game.brokenWindows);
   if(hit&&hit.t<.98)return p.lift>0;
   const foot=projectToScreen(camera,target,[p.x,p.y,p.z],width,height,zoom),
@@ -1290,7 +1290,7 @@ export class BatterSprites{
      :ballGroundedScreenY(p.y,support.y,diameter,clearance,bounce,visibleRadius);
     const visualY=groundedY(size),drawnY=departureSize===size?visualY:groundedY(departureSize);
     const shadow=projectToScreen(camera,target,[b.x,surface.y+.08,b.z],width,height,zoom);
-    if(shadow&&!b.waterState&&!riverValleyObscuresPoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&!farSolidObscuresPoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&!championStatueObscuresPoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&!stadiumContainersObscurePoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&shadow.x>-80&&shadow.x<width+80&&shadow.y>-80&&shadow.y<height+80){
+    if(shadow&&!b.waterState&&!riverValleyObscuresPoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&!farSolidObscuresPoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&!championStatueObscuresPoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&!stadiumContainersObscurePoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&!stadiumScoreboardObscuresPoint(camera,{x:b.x,y:surface.y+.08,z:b.z})&&shadow.x>-80&&shadow.x<width+80&&shadow.y>-80&&shadow.y<height+80){
      const altitude=item.design==='nut'?Math.max(0,clearance):Math.max(0,b.y-surface.y);
      ctx.save();
      ctx.globalAlpha=ballShadowOpacity(altitude);
@@ -1301,7 +1301,7 @@ export class BatterSprites{
      ctx.restore();
     }
     // Containers remain opaque even though the tracked ball is a canvas overlay.
-    if(riverValleyObscuresPoint(camera,b)||stadiumContainersObscurePoint(camera,b)||championStatueObscuresPoint(camera,b)||farSolidObscuresPoint(camera,b))return;
+    if(riverValleyObscuresPoint(camera,b)||stadiumContainersObscurePoint(camera,b)||stadiumScoreboardObscuresPoint(camera,b)||championStatueObscuresPoint(camera,b)||farSolidObscuresPoint(camera,b))return;
     if(game.save?.equippedBall==='sol'&&!b.waterState&&game.state==='flight'&&!game.save?.reducedEffects&&ctx.createRadialGradient){
      const speed=Math.hypot(b.vx||0,b.vy||0,b.vz||0);
      if(speed>.35){

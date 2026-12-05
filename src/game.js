@@ -1,22 +1,22 @@
-import {BALLOON_RADIUS,rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.244';
-import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.244';
+import {BALLOON_RADIUS,rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.245';
+import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.245';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
-import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.244';
-import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBalloonFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.244';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.244';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.244';
-import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.244';
-import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,recordCareerHit,recordCareerStrike,careerSummary,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.244';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.244';
+import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.245';
+import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBalloonFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.245';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.245';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,traceStadiumScoreboardCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.245';
+import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.245';
+import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,recordCareerHit,recordCareerStrike,careerSummary,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.245';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.245';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
-import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.244';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.244';
-import {cosmeticPreviewUrl} from './baked-assets.js?v=0.77.244';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.244';
+import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.245';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.245';
+import {cosmeticPreviewUrl} from './baked-assets.js?v=0.77.245';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.245';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
-import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.244';
+import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.245';
 import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.88';
 import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.88';
 const el=id=>document.getElementById(id);
@@ -1069,11 +1069,12 @@ export class BaseballGame{
   const boundaryHit=portal?portal.entry:traceSideBoundary(prev,next,radius);
   const containerHit=traceStadiumContainerCollision(prev,next,radius);
   const fenceHit=traceStadiumFenceCollision(prev,next,radius);
+   const scoreboardHit=traceStadiumScoreboardCollision(prev,next,radius);
   const carHit=traceTrafficCollision(prev,next,trafficStart,trafficEnd,radius,dt);
   const gullHit=traceAirTraffic(prev,next,trafficStart,trafficEnd,radius,this.gullHits,b.hitGulls);
   // Resolver el primer contacto real de la trayectoria, no un solapamiento
   // del siguiente fotograma: edificios, muros y contenedores compiten por t.
-  const hit=[buildingHit,fountainHit,statueHit,rockHit,boundaryHit,containerHit,fenceHit,carHit,gullHit].filter(Boolean)
+  const hit=[buildingHit,fountainHit,statueHit,rockHit,boundaryHit,containerHit,fenceHit,scoreboardHit,carHit,gullHit].filter(Boolean)
    .reduce((first,candidate)=>!first||candidate.t<first.t?candidate:first,null);
   let touching=false,rollingAcceleration=null;
   if(hit?.kind==='tunnel-entry'){
@@ -1178,6 +1179,7 @@ export class BaseballGame{
    const stadiumHit=hit.kind?.startsWith('stadium-container-');
    b.lastCollision=stadiumHit?(n.y>.5?'REBOTE EN CONTENEDOR':'CHOQUE CON CONTENEDOR'):
     hit.kind?.startsWith('stadium-fence-')?'CHOQUE CON VALLA':
+    hit.kind?.startsWith('stadium-scoreboard-')?'CHOQUE CON MARCADOR':
     hit.kind==='fountain-stone'?'CHOQUE CON FUENTE':
     hit.kind==='champion-statue'?'CHOQUE CON ESTATUA':
     hit.kind==='far-rock'?'CHOQUE CON ROCA':hit.kind==='far-container'?'CHOQUE CON CONTENEDOR':
@@ -1187,7 +1189,7 @@ export class BaseballGame{
     hit.kind==='vent'?'CASETA DE AZOTEA':'CHOQUE CON FACHADA';
    if(!slabRolling&&!wallRolling&&inward>(roofTop?.9:1)){
     if(roofTop||bouncy)b.bounceVisual=1;
-    if(!sideHit&&hit.kind!=='fountain-stone'&&hit.kind!=='champion-statue'&&!hit.kind?.startsWith('far-')&&hit.kind!=='interior-floor'&&!hit.kind?.startsWith('stadium-fence-')&&n.y>.5)(b.encounters??={}).roof=true;
+    if(!sideHit&&hit.kind!=='fountain-stone'&&hit.kind!=='champion-statue'&&!hit.kind?.startsWith('far-')&&hit.kind!=='interior-floor'&&!hit.kind?.startsWith('stadium-fence-')&&!hit.kind?.startsWith('stadium-scoreboard-')&&n.y>.5)(b.encounters??={}).roof=true;
     b.impactAge=0;b.impactMaterial=mat;
     b.bounces++;
     onSpinImpact(b,n,mat);

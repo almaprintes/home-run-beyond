@@ -1,13 +1,13 @@
-import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.244';
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralLaneBounds,ruralLaneSurface,RURAL_TAPER_START,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,PINE_GROUND_END,PINE_GROUND_START,PINE_GROUND_BANDS,pineGroundHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.244';
+import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.245';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralLaneBounds,ruralLaneSurface,RURAL_TAPER_START,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,PINE_GROUND_END,PINE_GROUND_START,PINE_GROUND_BANDS,pineGroundHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.245';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.244';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.244';
-import {lerp} from './engine.js?v=0.77.244';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.245';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.245';
+import {lerp} from './engine.js?v=0.77.245';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.244';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.245';
 // Mundo entero dibujado con primitivas low-poly, sin ningún asset externo.
 const PI=Math.PI,SHOULDER_CLEARANCE=8;
 export const rand=(a,b=0)=>{let n=Math.sin(a*127.1+b*311.7+26.63)*43758.5453;return n-Math.floor(n)};
@@ -63,7 +63,7 @@ export function drawLandscapeTree(r,x,z,h=7,seed=1,detail=false){
 }
 function tree(r,x,z,h=7,seed=1){drawLandscapeTree(r,x,z,h,seed,false);}
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.244';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.245';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -432,6 +432,73 @@ export function traceStadiumFenceCollision(from,to,radius=1.45){
  }
  return nearest;
 }
+// One solid scoreboard model: visible parts, collision, support and occlusion.
+const STADIUM_SCOREBOARD=Object.freeze([
+ Object.freeze({kind:'stadium-scoreboard-post',material:'metal',x:-87,y:17,z:108,w:2.6,h:35,d:2.6,color:'#e7e6d8'}),
+ Object.freeze({kind:'stadium-scoreboard-body',material:'metal',x:-87,y:30,z:108,w:33,h:18,d:2.8,color:'#e9e3d3'}),
+ Object.freeze({kind:'stadium-scoreboard-screen',material:'metal',x:-87,y:30,z:106.48,w:30.5,h:15.5,d:.20,color:'#173a36'})
+]);
+export function stadiumScoreboardParts(){return STADIUM_SCOREBOARD;}
+function scoreboardBox(p){return {kind:p.kind,material:p.material,min:[p.x-p.w/2,p.y-p.h/2,p.z-p.d/2],max:[p.x+p.w/2,p.y+p.h/2,p.z+p.d/2]};}
+const SCOREBOARD_BOXES=Object.freeze(STADIUM_SCOREBOARD.map(scoreboardBox));
+export function traceStadiumScoreboardCollision(from,to,radius=1.45){
+ if(!from||!to||Math.min(from.x,to.x)-radius>-70.5||Math.max(from.x,to.x)+radius< -103.5||
+    Math.min(from.z,to.z)-radius>109.4||Math.max(from.z,to.z)+radius<106.38||
+    Math.min(from.y,to.y)-radius>39||Math.max(from.y,to.y)+radius<-.5)return null;
+ let first=null;
+ for(const box of SCOREBOARD_BOXES){
+  const broad=sweptSphereBox(from,to,radius,box);
+  const hit=roundedWallContact(from,to,radius,box,broad);
+  if(!hit)continue;
+  const n=hit.normal,dot=(to.x-from.x)*n.x+(to.y-from.y)*n.y+(to.z-from.z)*n.z;
+  if(dot>=0)continue;
+  if(!first||hit.t<first.t)first=hit;
+ }
+ return first;
+}
+export function stadiumScoreboardObscuresPoint(camera,point){
+ return SCOREBOARD_BOXES.some(box=>segmentBlockedByBox(camera,point,box));
+}
+const SCOREBOARD_TIPS=Object.freeze(['POTENCIA Y SWING','BUSCA EL VERDE','APUNTA AL CENTRO','MEJORA EL SWING','AHORRA MONEDAS']);
+export function stadiumScoreboardMessage(save){
+ const best=Number(save?.best),shots=Number(save?.shots);
+ const distance=Number.isFinite(best)?Math.max(0,Math.floor(best)):0;
+ const index=Number.isFinite(shots)?Math.max(0,Math.floor(shots))%SCOREBOARD_TIPS.length:0;
+ return {heading:'RECORD PERSONAL',record:distance+' M',tip:SCOREBOARD_TIPS[index]};
+}
+// Low-cost dot-matrix lettering. Merge adjacent lit pixels into one box;
+// cache the layout per message, so no canvas uploads or font work per frame.
+const SCORE_GLYPHS={
+ A:'010101111101101',B:'110101110101110',C:'111100100100111',D:'110101101101110',
+ E:'111100110100111',F:'111100110100100',G:'111100101101111',H:'101101111101101',
+ I:'111010010010111',J:'001001001101111',K:'101101110101101',L:'100100100100111',
+ M:'101111111101101',N:'101111111111101',O:'111101101101111',P:'111101111100100',
+ Q:'111101101111001',R:'110101110101101',S:'111100111001111',T:'111010010010010',
+ U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',
+ Y:'101101010010010',Z:'111001010100111',
+ '0':'111101101101111','1':'010110010010111','2':'111001111100111','3':'111001111001111',
+ '4':'101101111001001','5':'111100111001111','6':'111100111101111','7':'111001010010010',
+ '8':'111101111101111','9':'111101111001111'
+};
+let scoreLayoutKey='',scoreLayout=[];
+function scoreboardText(save){
+ const message=stadiumScoreboardMessage(save),key=message.heading+'|'+message.record+'|'+message.tip;
+ if(key===scoreLayoutKey)return scoreLayout;
+ scoreLayoutKey=key;scoreLayout=[];
+ for(const [text,cy,preferred,color] of [[message.heading,35.4,.43,'#ffcb64'],[message.record,30.5,.98,'#d7fba0'],[message.tip,24.8,.40,'#d7e9c9']]){
+  const unit=Math.min(preferred,28/Math.max(1,text.length*4-1)),left=-87-(text.length*4-1)*unit/2;
+  for(let i=0;i<text.length;i++){
+   const glyph=SCORE_GLYPHS[text[i]];if(!glyph)continue;
+   for(let row=0;row<5;row++)for(let col=0;col<3;){
+    if(glyph[row*3+col]!=='1'){col++;continue;}
+    const start=col;while(col<3&&glyph[row*3+col]==='1')col++;
+    scoreLayout.push([left+(i*4+(start+col)/2)*unit,cy+(2-row)*unit,106.34,(col-start)*unit*.94,unit*.85,.06,color]);
+   }
+  }
+ }
+ return scoreLayout;
+}
+
 const STADIUM_CONTAINER_PARTS=Object.freeze([
  Object.freeze({kind:'stadium-container-body',material:'metal',y:4.2,w:13,h:7,d:10,color:'#315b71'}),
  Object.freeze({kind:'stadium-container-trim',material:'metal',y:7.9,w:14,h:1.2,d:11,color:'#e6a95c'}),
@@ -606,6 +673,10 @@ export function surfaceBelowBall(ball){
   if(x>=box.min[0]&&x<=box.max[0]&&z>=box.min[2]&&z<=box.max[2]&&box.max[1]<=y+1.5&&box.max[1]>floor.y)floor={y:box.max[1],type:box.material};
  }
  if(z>=1440)for(const p of farPropsNear({x,y:0,z},{x,y:0,z})){const q=farLocal(p,{x,y,z}),top=p.y+p.h/2;if(Math.abs(q.x)<=p.w/2&&Math.abs(q.z)<=p.d/2&&top<=y+1.5&&top>floor.y)floor={y:top,type:p.material};}
+ for(const p of STADIUM_SCOREBOARD){
+  const top=p.y+p.h/2;
+  if(Math.abs(x-p.x)<=p.w/2&&Math.abs(z-p.z)<=p.d/2&&top<=y+1.5&&top>floor.y)floor={y:top,type:'stadium-scoreboard'};
+ }
  // Las cubiertas de estos contenedores reciben las sombras a su altura.
  if(z>-15&&z<155)for(const container of STADIUM_CONTAINERS){
   if(Math.abs(x-container.x)>11||Math.abs(z-container.z)>11)continue;
@@ -1711,7 +1782,7 @@ function stadiumMiniTree(r,x,z,h,seed,detail){
   r.box(x,y,z,w,h*(detail?.23:.31),w,colors[Math.min(3,Math.round(t*3))],turn);
  }
 }
-export function drawStadium(r,cam=[0,20,0]){
+export function drawStadium(r,cam=[0,20,0],save=null){
  const near=(x,z)=>Math.hypot(x-cam[0],z-cam[2])<235&&cam[1]<170;
  // Exact original footprint and elevations, with a warmer miniature palette.
  r.field(0,-.02,38,285,290,'#448e60');
@@ -1781,14 +1852,14 @@ export function drawStadium(r,cam=[0,20,0]){
    }
   }
  }
- // Marcador y focos.
- r.pole(-87,17,108,1.3,35,'#e7e6d8');r.box(-87,30,108,33,18,2.8,'#e9e3d3');
- r.box(-87,30,106.48,30.5,15.5,.20,'#253d42');
- r.box(-87,29,106.32,28,11,.20,'#17493b');r.box(-89,34,106.16,14,2,.16,'#ffcb64');
- if(near(-87,108)){
-  for(let i=0;i<5;i++)r.box(-97+i*5,28,106.15,3.5,4,.12,'#9cc96c');
-  r.box(-87,24,106.10,23,.32,.12,'#f5e7aa');
+ // Solid scoreboard, with its record and per-shot tip in the actual screen plane.
+ r.setLayer?.('solid');
+ for(const p of STADIUM_SCOREBOARD)r.box(p.x,p.y,p.z,p.w,p.h,p.d,p.color);
+ if(save&&near(-87,108)&&cam[2]<106.38){
+  for(const glyph of scoreboardText(save))r.box(...glyph);
  }
+ r.setLayer?.('opaque');
+ // Focos.
  for(const [x,z] of [[-116,32],[116,32],[-75,-65],[75,-65]]){
   r.pole(x,18,z,1.35,36,'#d5ddda');r.box(x,36,z,13,4,3,'#eae6d8');
   r.box(x,36,z-1.51,12.2,3.5,.12,'#5b6d6c');
@@ -2126,13 +2197,13 @@ export function drawWorld(r,cam,game){
  if(game.state==='squirrel'&&game.ball?.squirrelPlan&&!game.sprites?.images?.squirrel)drawTunnelSquirrel(r,tunnelSquirrelPose(game.ball.squirrelPlan));
  if(!game.worldStudio&&!game.save?.reducedEffects)game.impactFX?.drawGlassShards?.(r,cam);
  // Tráfico volumétrico: misma matriz, misma profundidad, 4 ruedas por coche.
- if(game.state!=='menu')drawProceduralTraffic(r,visibleRoadTraffic(z,game.clock||0,410),cam);if(z<460&&(game.worldStudio||cam[1]<340)){drawStadium(r,cam);if(!game.worldStudio){if(game.state==='flight'&&game.launchView)drawActors(r,(game.pitchElapsed||0)/(game.pitchDuration||1.52),game.swing||0,game.batColor,!!game.spriteReady,true,game.ballStyleColor||'#fffefa',pitcherPose(game),!!(game.sprites?.images?.pitcher&&game.sprites?.ctx));
+ if(game.state!=='menu')drawProceduralTraffic(r,visibleRoadTraffic(z,game.clock||0,410),cam);if(z<460&&(game.worldStudio||cam[1]<340)){drawStadium(r,cam,game.worldStudio?null:game.save);if(!game.worldStudio){if(game.state==='flight'&&game.launchView)drawActors(r,(game.pitchElapsed||0)/(game.pitchDuration||1.52),game.swing||0,game.batColor,!!game.spriteReady,true,game.ballStyleColor||'#fffefa',pitcherPose(game),!!(game.sprites?.images?.pitcher&&game.sprites?.ctx));
  else if(game.state!=='flight'&&game.state!=='landing'&&game.state!=='orbit'&&game.state!=='squirrel'&&game.state!=='balloon'&&!(game.state==='rest'&&game.ball))drawActors(r,(game.pitchElapsed||0)/(game.pitchDuration||1.52),game.swing||0,game.batColor,!!game.spriteReady,
   !!(game.sprites?.ballLoaded&&game.sprites?.ctx),game.ballStyleColor||'#fffefa',pitcherPose(game),!!(game.sprites?.images?.pitcher&&game.sprites?.ctx));
  else if(!(game.sprites?.images?.pitcher&&game.sprites?.ctx))drawPitcher(r,pitcherPose(game));}
  // El apuntado se dibuja en la brújula del HUD: no hay flechas en el estadio.
  }
  if(game.ball&&['flight','landing','rest'].includes(game.state)||game.ball&&['orbit','squirrel','balloon'].includes(game.state)){const b=game.ball;
-  if(!b.tunnelEntry&&!game.sprites?.ballLoaded&&!stadiumContainersObscurePoint(cam,b)&&!championStatueObscuresPoint(cam,b)&&!farSolidObscuresPoint(cam,b)&&!b.waterState?.submerged)drawBaseball(r,b.x,b.y,b.z,b.spin?.angle||0);
+  if(!b.tunnelEntry&&!game.sprites?.ballLoaded&&!stadiumContainersObscurePoint(cam,b)&&!stadiumScoreboardObscuresPoint(cam,b)&&!championStatueObscuresPoint(cam,b)&&!farSolidObscuresPoint(cam,b)&&!b.waterState?.submerged)drawBaseball(r,b.x,b.y,b.z,b.spin?.angle||0);
  }
 }

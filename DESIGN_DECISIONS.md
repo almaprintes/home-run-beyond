@@ -67,3 +67,6 @@ La calidad del golpe se fija con el reloj del último fotograma de lanzamiento d
 - Hasta el km 2, el terreno conserva los 600 m originales y no se mueven carreteras ni túneles.
 - Entre los km 2 y 3 se abre suavemente. Luego crece 50 m por lado por cada kilómetro, sin cambiar la dirección elegida en la brújula.
 - Terreno, paredes, rebotes y cámara comparten el perfil de anchura. Un tiro claramente lateral sigue pudiendo chocar; uno con 3° de desvío no toca el borde solo por llegar a 40 km.
+
+## Marcador del estadio (0.77.245)
+El marcador físico es opaco y sólido por delante, detrás, laterales, cubierta y soporte. Render y colisión usan los mismos prismas, con contacto esférico redondeado. La pantalla muestra el récord personal guardado y un consejo estable durante cada batazo. El texto usa geometría instanciada y caché de disposición, sin texturas dinámicas; no modifica recompensas ni la partida.
