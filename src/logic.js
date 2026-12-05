@@ -171,7 +171,10 @@ export const qualityNames={perfect:'¡PERFECTO!',excellent:'¡EXCELENTE!',good:'
 export const qualityFactor={perfect:1.24,excellent:1.06,good:.87,weak:.61,miss:.38};
 export function batSpeedMs(){return 165}
 // El indicador y la calidad consultan exactamente el mismo reloj de contacto.
-export function pitchTimingDeltaMs(elapsed,duration){return (elapsed+batSpeedMs()/1000-.91*duration)*1000}
+export function pitchTimingDeltaMs(elapsed,duration){
+ // Canonicalize floating point noise at the shared visual/scoring boundary.
+ return Math.round((elapsed+batSpeedMs()/1000-.91*duration)*1e12)/1e9;
+}
 export function pitchTimingGuide(elapsed,duration,precision=0,swingLevel=1,control='momentum',power=1){
  precision=clamp(precision||0,0,.25);
  const deltaMs=pitchTimingDeltaMs(elapsed,duration),quality=timingQuality(deltaMs,{precision,swingLevel,control,power});
