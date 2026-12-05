@@ -1,0 +1,94 @@
+{
+  "reference": "futbol_rojo",
+  "referenceFraction": 0.8986301369863013,
+  "before": 0.85625,
+  "after": 0.899343544857768,
+  "factor": 0.9992067459920675,
+  "frames": {
+    "ready": {
+      "size": [
+        264,
+        457
+      ],
+      "originalSize": [
+        560,
+        480
+      ],
+      "crop": [
+        148,
+        4,
+        412,
+        461
+      ],
+      "bodyHeight": 411
+    },
+    "watch": {
+      "size": [
+        264,
+        457
+      ],
+      "originalSize": [
+        560,
+        480
+      ],
+      "crop": [
+        148,
+        4,
+        412,
+        461
+      ],
+      "bodyHeight": 410
+    },
+    "loaded": {
+      "size": [
+        264,
+        457
+      ],
+      "originalSize": [
+        560,
+        480
+      ],
+      "crop": [
+        148,
+        4,
+        412,
+        461
+      ],
+      "bodyHeight": 412
+    },
+    "contact": {
+      "size": [
+        345,
+        457
+      ],
+      "originalSize": [
+        560,
+        480
+      ],
+      "crop": [
+        159,
+        22,
+        504,
+        479
+      ],
+      "bodyHeight": 411
+    },
+    "follow": {
+      "size": [
+        264,
+        457
+      ],
+      "originalSize": [
+        560,
+        480
+      ],
+      "crop": [
+        148,
+        3,
+        412,
+        460
+      ],
+      "bodyHeight": 417
+    }
+  }
+}
