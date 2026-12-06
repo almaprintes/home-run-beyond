@@ -82,3 +82,6 @@ El diálogo y el PNG de todas las estadísticas comparten la dirección visual a
 
 ## Don Quijote y Sancho Panza (0.77.250)
 Dos personajes originales aprobados, cinco poses independientes sin bate por personaje, lanza y cucharón intercambiables. Transferencia PTAB y normalización Athletic con silueta, suela, escala por pose y miniatura común; no alterar la complexión ni los desbloqueos existentes. Catálogo de 138 cosméticos, 53 personajes, 49 bates y 36 pelotas.
+
+## Robin Hood y Pequeño Juan (0.77.251)
+Diseños originales de la leyenda medieval: cinco poses sin bate por personaje, flecha gigante ornamentada y bastón de madera independientes. Transferencia PTAB y normalización respecto al Athletic, sin deformar la complexión; miniaturas y anclajes de suelo comunes. Catálogo de 142 cosméticos: 55 personajes, 51 bates y 36 pelotas. Se mantienen los desbloqueos anteriores.
