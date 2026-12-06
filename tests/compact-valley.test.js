@@ -80,6 +80,8 @@ test('snow freezes only the visible cascade and lake, including inclined tiles',
  for(const tile of ball.iceTiles.values()){
   assert.equal(groundAt(tile.x,tile.z).type,'water');
   assert.ok(Math.abs(tile.y-valleyWaterY(tile.z))<1e-8);
-  assert.ok(Math.abs(tile.slope||0)<=1);
+  const expectedSlope=tile.z>=CASCADE_LIP&&tile.z<=CASCADE_FOOT?-1:0;
+  assert.equal(tile.slope||0,expectedSlope);
+  assert.ok(Math.abs((tile.slope||0)*tile.d-(valleyWaterY(tile.z+tile.d/2)-valleyWaterY(tile.z-tile.d/2)))<1e-9);
  }
 });

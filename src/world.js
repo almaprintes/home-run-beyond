@@ -262,7 +262,8 @@ export function freezeWaterAt(ball){
    const cuts=creek?[c,...[CASCADE_LIP,CASCADE_FOOT].filter(v=>v>c&&v<d),d]:[c,d];
    for(let k=1;k<cuts.length;k++){
     const z0=cuts[k-1],z1=cuts[k],mid=(z0+z1)/2;
-    const slope=creek?(valleyWaterY(z1)-valleyWaterY(z0))/(z1-z0):0;
+    // Cuts already split the linear ramp at its lip and foot. Use its exact grade.
+    const slope=creek&&z0>=CASCADE_LIP&&z1<=CASCADE_FOOT?(LAKE_Y-valleyWaterY(CASCADE_LIP))/(CASCADE_FOOT-CASCADE_LIP):0;
     tiles.set(k===1?key:key+':'+k,{x:tx,z:mid,y:groundAt(tx,mid).y,w:b-a,d:z1-z0,slope,seed:i*73+j*129});
    }
   }
