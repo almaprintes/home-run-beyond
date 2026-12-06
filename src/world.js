@@ -1,13 +1,13 @@
-import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.252';
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralLaneBounds,ruralLaneSurface,RURAL_TAPER_START,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,PINE_GROUND_END,PINE_GROUND_START,PINE_GROUND_BANDS,pineGroundHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.252';
+import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.253';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralLaneBounds,ruralLaneSurface,RURAL_TAPER_START,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,PINE_GROUND_END,PINE_GROUND_START,PINE_GROUND_BANDS,pineGroundHeight,valleyCreekBounds,valleyCreekAt,valleyWaterY,CREEK_START,CREEK_END,CASCADE_LIP,CASCADE_FOOT,LAKE_Y} from './rural-roads.js?v=0.77.253';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.252';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.252';
-import {lerp} from './engine.js?v=0.77.252';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.253';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.253';
+import {lerp} from './engine.js?v=0.77.253';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.252';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.253';
 // Mundo entero dibujado con primitivas low-poly, sin ningún asset externo.
 const PI=Math.PI,SHOULDER_CLEARANCE=8;
 export const rand=(a,b=0)=>{let n=Math.sin(a*127.1+b*311.7+26.63)*43758.5453;return n-Math.floor(n)};
@@ -63,7 +63,7 @@ export function drawLandscapeTree(r,x,z,h=7,seed=1,detail=false){
 }
 function tree(r,x,z,h=7,seed=1){drawLandscapeTree(r,x,z,h,seed,false);}
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.252';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.253';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -229,7 +229,7 @@ export function drawFountain(renderer,time=0){
 export function groundAt(x,z){
  if(fountainWaterAt(x,z))return {y:FOUNTAIN.waterY,type:'water'};
  if(riverAt(z,x))return {y:RIVER_WATER_Y,type:'water'};
- if(valleyCreekAt(x,z))return {y:CREEK_Y,type:'water'};
+ if(valleyCreekAt(x,z))return {y:valleyWaterY(z),type:'water'};
  // The existing transverse road crosses the river on its flat deck.
  if(!roadAt(z)&&ruralBranchAt(x,z))return {y:RIVER_WATER_Y,type:'water'};
  if(roadAt(z))return {y:0,type:'road'};
@@ -258,7 +258,14 @@ export function freezeWaterAt(ball){
   if(river&&![[a,c],[a,d],[b,c],[b,d]].every(([u,v])=>riverAt(v,u)||(!roadAt(v)&&ruralBranchAt(u,v))))continue;
   if(creek&&![[a,c],[a,d],[b,c],[b,d]].every(([u,v])=>valleyCreekAt(u,v)))continue;
   const key=id+':'+i+':'+j;
-  if(!tiles.has(key))tiles.set(key,{x:tx,z:tz,y:groundAt(tx,tz).y,w:b-a,d:d-c,seed:i*73+j*129});
+  if(!tiles.has(key)){
+   const cuts=creek?[c,...[CASCADE_LIP,CASCADE_FOOT].filter(v=>v>c&&v<d),d]:[c,d];
+   for(let k=1;k<cuts.length;k++){
+    const z0=cuts[k-1],z1=cuts[k],mid=(z0+z1)/2;
+    const slope=creek?(valleyWaterY(z1)-valleyWaterY(z0))/(z1-z0):0;
+    tiles.set(k===1?key:key+':'+k,{x:tx,z:mid,y:groundAt(tx,mid).y,w:b-a,d:z1-z0,slope,seed:i*73+j*129});
+   }
+  }
  }
  return first;
 }
@@ -268,8 +275,9 @@ export function drawFrozenWater(r,ball,cam){
  for(const p of ball.iceTiles.values()){
   if(Math.abs(p.z-cam[2])>550||Math.abs(p.x-cam[0])>450)continue;
   const color=choose(p.seed,['#c3e8ef','#c8edf2','#bde4ec','#d0eff3']);
-  r.field(p.x,p.y+.035,p.z,p.w+.005,p.d+.005,color,0,'plain');
-  if(rand(p.seed,5)<.42){
+  if(p.slope)r.add('field',p.x,p.y+.055,p.z,p.w+.005,1,p.d*Math.hypot(1,p.slope)+.005,color,0,-Math.atan(p.slope),0,'plain');
+  else r.field(p.x,p.y+.035,p.z,p.w+.005,p.d+.005,color,0,'plain');
+  if(!p.slope&&rand(p.seed,5)<.42){
    const a=p.x-p.w*.41,b=p.z-p.d*.39,c=p.x+p.w*.28,d=p.z+p.d*.30;
    line(r,a,b,c,d,p.y+.076,.065,'#76b8cb');
    line(r,c,d,p.x+p.w*.44,p.z-p.d*.16,p.y+.076,.045,'#efffff');
@@ -1640,7 +1648,10 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
  }
  if(viewZ+coverage.ahead>=HIGHLAND_START&&viewZ-coverage.behind<=HIGHLAND_END){
   for(const band of HIGHLAND_BANDS)if(band.z1>=viewZ-coverage.behind&&band.z0<=viewZ+coverage.ahead)r.add(band.name,0,0,0,1,1,1,terrainBaseColor((band.z0+band.z1)/2),0,0,0,'grass');
-  if(viewZ+coverage.ahead>=CREEK_START&&viewZ-coverage.behind<=CREEK_END)r.add('valleyCreek',0,0,0,1,1,1,'#5897ae',0,0,0,'water');
+  if(viewZ+coverage.ahead>=CREEK_START&&viewZ-coverage.behind<=CREEK_END){
+   r.add('valleyCreek',0,0,0,1,1,1,'#5897ae',0,0,0,'water');
+   if(viewZ+coverage.ahead>=CASCADE_LIP&&viewZ-coverage.behind<=CASCADE_FOOT+15)r.add('valleyCascadeFoam',0,0,0,1,1,1,'#e1f6fa',0,0,0,'plain');
+  }
  }
  if(viewZ+coverage.ahead>=PINE_GROUND_START&&viewZ-coverage.behind<=PINE_GROUND_END){
   for(const band of PINE_GROUND_BANDS)if(band.z1>=viewZ-coverage.behind&&band.z0<=viewZ+coverage.ahead)
@@ -1653,7 +1664,9 @@ export function drawTerrain(r,viewZ,viewX=0,viewY=0,time=0,focusBall=null,broken
  const end=Math.floor((viewZ+coverage.ahead)/200)+1;
  // Una sola capa verde de seguridad debajo de todas las calles y edificios:
  // nunca debe verse el color cian del framebuffer como si fuera suelo.
- r.field(WORLD_CENTER_X,-.60,viewZ+500,WORLD_WIDTH,9000,terrainBaseColor(viewZ),0,'grass');
+ // Do not let the emergency flat underlay cover the real lowered lake.
+ const lakeInView=viewZ+coverage.ahead>=CASCADE_LIP&&viewZ-coverage.behind<=CREEK_END;
+ r.field(WORLD_CENTER_X,lakeInView?LAKE_Y-2:-.60,viewZ+500,WORLD_WIDTH,9000,terrainBaseColor(viewZ),0,'grass');
  for(let chunk=start;chunk<=end;chunk++){
    const mid=chunk*200+100;
    if(mid>0){

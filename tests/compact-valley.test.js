@@ -20,3 +20,66 @@ test('varied continuous terrain shares collision heights and contains a real str
  const names=[],r={setLayer(){},setMaterial(){},field(){},box(){},ball(){},pole(){},cone(){},add(n){names.push(n);}};
  drawTerrain(r,4300,0,60);assert.ok(names.includes('valleyCreek'));assert.ok(names.some(n=>n.startsWith('highlandGround')));
 });
+import {CASCADE_LIP,CASCADE_FOOT,CREEK_START,CREEK_END,LAKE_Y,valleyWaterY} from '../src/rural-roads.js';
+import {BaseballGame} from '../src/game.js';
+import {WORLD_RENDER_ORDER} from '../src/engine.js';
+import {ImpactEffects} from '../src/impact-fx.js';
+
+test('cascade descends into a real lake with water geometry and collision sharing the same height',()=>{
+ const mesh=highlandMeshes(),water=mesh.valleyCreek;
+ assert.equal(valleyWaterY(CASCADE_LIP),CREEK_Y);
+ assert.equal(valleyWaterY(CASCADE_FOOT),LAKE_Y);
+ assert.equal(CREEK_Y-LAKE_Y,10);
+ assert.ok(mesh.valleyCascadeFoam.length>0&&WORLD_RENDER_ORDER.includes('valleyCascadeFoam'));
+ for(let z=CREEK_START+.25;z<CREEK_END;z+=.75){
+  const [l,r]=valleyCreekBounds(z),y=valleyWaterY(z);
+  for(const t of [.02,.2,.5,.8,.98]){
+   const x=l+(r-l)*t;
+   assert.deepEqual(groundAt(x,z),{y,type:'water'});
+   assert.ok(Math.abs(highlandHeight(x,z)-y)<1e-6,'grass above water at '+x+'/'+z);
+  }
+  for(const x of [l-.02,r+.02])assert.equal(groundAt(x,z).type,'grass');
+ }
+ for(let i=0;i<water.length;i+=6){
+  const [x,y,z]=water.slice(i,i+3);
+  assert.ok(Math.abs(y-valleyWaterY(z))<1e-5);
+  assert.ok(Math.abs(highlandHeight(x,z)-y)<.001);
+ }
+ const w=z=>{const b=valleyCreekBounds(z);return b[1]-b[0]};
+ assert.ok(w(4810)>65);assert.ok(w(4810)>w(4700)*3);assert.equal(w(CREEK_END),0);
+ const end=valleyCreekBounds(CREEK_END)[0];
+ for(let z=CREEK_END;z<CREEK_END+150;z+=.5){
+  assert.equal(groundAt(end,z).type,'grass');
+  assert.ok(Math.abs(highlandHeight(end,z+.1)-highlandHeight(end,z))<.2);
+ }
+ const fields=[],names=[],r={setLayer(){},setMaterial(){},field(...a){fields.push(a)},box(){},ball(){},pole(){},cone(){},add(n){names.push(n);}};
+ drawTerrain(r,4800,0,60);
+ assert.ok(names.includes('valleyCascadeFoam')&&names.includes('valleyCreek'));
+ assert.ok(fields.find(a=>a[4]===9000)[1]<LAKE_Y);
+});
+
+test('dry continuation beyond lake supports every ball and clears stale water state',()=>{
+ const x=valleyCreekBounds(CREEK_END)[0],z=CREEK_END+12,ground=groundAt(x,z);
+ assert.equal(ground.type,'grass');assert.equal(freezeWaterAt({x,z}),false);
+ for(const id of ['classic','playa','nieve','golf','tuerca']){
+  const g=Object.create(BaseballGame.prototype);
+  g.state='flight';g.save={equippedBall:id};g.simElapsed=0;g.audio={impact(){}};g.impactFX=new ImpactEffects();g.finishShot=()=>{g.state='rest'};
+  g.ball={x,z,y:LAKE_Y-1,vx:0,vy:0,vz:0,bounces:0,maxZ:z,waterState:{mode:'sink',surface:LAKE_Y,age:1,submerged:false}};
+  g.advanceWaterBall(1/120);
+  assert.equal(g.ball.waterState,null);assert.ok(g.ball.y>=ground.y+1.45-1e-9);
+  for(let i=0;i<240&&g.state==='flight';i++)g.simulateStep(1/120);
+  assert.ok(!g.ball.waterState,'dry ball submerged: '+id);
+  assert.equal(groundAt(g.ball.x,g.ball.z).type,'grass');
+ }
+});
+
+test('snow freezes only the visible cascade and lake, including inclined tiles',()=>{
+ const z=(CASCADE_LIP+CASCADE_FOOT)/2,b=valleyCreekBounds(z),x=(b[0]+b[1])/2,ball={x,z};
+ assert.ok(freezeWaterAt(ball));assert.ok(ball.iceTiles.size>0);
+ assert.ok([...ball.iceTiles.values()].some(t=>t.slope<0));
+ for(const tile of ball.iceTiles.values()){
+  assert.equal(groundAt(tile.x,tile.z).type,'water');
+  assert.ok(Math.abs(tile.y-valleyWaterY(tile.z))<1e-8);
+  assert.ok(Math.abs(tile.slope||0)<=1);
+ }
+});

@@ -88,3 +88,6 @@ Diseños originales de la leyenda medieval: cinco poses sin bate por personaje, 
 
 ## Rey Arturo y Merlín (0.77.252)
 Diseños originales de la leyenda artúrica: cinco poses sin bate por personaje, Excalibur y bastón mágico independientes. Transferencia PTAB y normalización respecto al Athletic, sin deformar la complexión; miniaturas y anclajes de suelo comunes. Catálogo de 146 cosméticos: 57 personajes, 53 bates y 36 pelotas. Se mantienen los desbloqueos anteriores.
+
+## Gran Valle: cascada y lago (0.77.253)
+El arroyo termina en una caída de 10 m entre z=4740 y 4750, seguida de un lago irregular de 130 m de longitud y una salida de hierba suavizada hasta z=4940. La malla de terreno fija los bordes de agua y la altura física interpola sus mismos triángulos. La capa de emergencia queda debajo del lago, la espuma es decorativa y el hielo respeta la inclinación. Se mantienen los biomas, el catálogo y las partidas.

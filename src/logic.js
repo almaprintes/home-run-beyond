@@ -1,7 +1,7 @@
-import {swingImbalance} from './aiming.js?v=0.77.252';
+import {swingImbalance} from './aiming.js?v=0.77.253';
 import {TUNNEL_REWARD,sanitizeTunnels} from './tunnel-challenge.js?v=0.77.102';
-import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.252';
-import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.252';
+import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.253';
+import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.253';
 export const SAVE_KEY='hrb-v1-progress';
 export const MAX_LEVEL=10000;
 export const MULTIPLIER_MAX_LEVEL=51;

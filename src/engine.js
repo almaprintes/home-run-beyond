@@ -1,8 +1,8 @@
-import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS,pineGroundMeshes,PINE_GROUND_BANDS} from './rural-roads.js?v=0.77.252';
-import {riverValleyMeshes} from './river-valley.js?v=0.77.252';
+import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS,pineGroundMeshes,PINE_GROUND_BANDS} from './rural-roads.js?v=0.77.253';
+import {riverValleyMeshes} from './river-valley.js?v=0.77.253';
 import {championFigureMesh} from './champion-figure.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.252';
+import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.253';
 import {pitcherPose} from './pitcher.js?v=0.77.88';
 // Motor 3D propio WebGL2: sin modelos, texturas, fuentes externas ni dependencias.
 const VERT=`#version 300 es
@@ -323,7 +323,7 @@ function matrix(x,y,z,sx,sy,sz,ry=0,rx=0,rz=0){
  return [a00*sx,a10*sx,a20*sx,0,a01*sy,a11*sy,a21*sy,0,a02*sz,a12*sz,a22*sz,0,x,y,z,1]
 }
 // Include every registered terrain band in the actual GPU submission order.
-export const WORLD_RENDER_ORDER=Object.freeze(['field',...RURAL_BANDS.map(b=>b.name),...HIGHLAND_BANDS.map(b=>b.name),...PINE_GROUND_BANDS.map(b=>b.name),'valleyCreek','ruralRiver','ruralAsphalt','ruralGravel','ruralDirt','riverValley','riverShore','riverWater','box','ruralGableRoof','monumentRing','championFigure','fountainBowl','glassShard','windowShard','hex','cone','ball','baseball','pole','carBody_hatch','carBody_sedan','carBody_suv','carBody_pickup','carGlass_hatch','carGlass_sedan','carGlass_suv','carGlass_pickup','carRoof_hatch','carRoof_sedan','carRoof_suv','carRoof_pickup','carTire','carRim','carArch']);
+export const WORLD_RENDER_ORDER=Object.freeze(['field',...RURAL_BANDS.map(b=>b.name),...HIGHLAND_BANDS.map(b=>b.name),...PINE_GROUND_BANDS.map(b=>b.name),'valleyCreek','valleyCascadeFoam','ruralRiver','ruralAsphalt','ruralGravel','ruralDirt','riverValley','riverShore','riverWater','box','ruralGableRoof','monumentRing','championFigure','fountainBowl','glassShard','windowShard','hex','cone','ball','baseball','pole','carBody_hatch','carBody_sedan','carBody_suv','carBody_pickup','carGlass_hatch','carGlass_sedan','carGlass_suv','carGlass_pickup','carRoof_hatch','carRoof_sedan','carRoof_suv','carRoof_pickup','carTire','carRim','carArch']);
 export const MATERIAL_IDS=Object.freeze({plain:0,grass:1,brick:2,asphalt:3,roof:4,wood:5,concrete:6,water:7,dirt:8,plaster:9,metal:10,paving:11,rubber:12,glass:13,champion:14,wornRoad:15});
 export const GLASS_OPACITY=.75;
 // Instanced panes blend from far to near in camera depth, not world order.
@@ -399,7 +399,7 @@ export class Renderer{
    const img=new Image();
    img.onload=()=>{originals.set(layer,img);remaining--;uploadMaterials();};
    img.onerror=()=>{remaining--;uploadMaterials();};
-   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.252';
+   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.253';
   }
   atlas.src='./assets/materials-atlas-v2.png?v=0.77.0';
  }

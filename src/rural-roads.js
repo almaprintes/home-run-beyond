@@ -1,5 +1,5 @@
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,worldEdgeAt,worldHalfWidthAt} from './biomes.js?v=0.77.252';
-import {RIVER_MOUTH_LEFT,RIVER_MOUTH_RIGHT} from './river-valley.js?v=0.77.252';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,worldEdgeAt,worldHalfWidthAt} from './biomes.js?v=0.77.253';
+import {RIVER_MOUTH_LEFT,RIVER_MOUTH_RIGHT} from './river-valley.js?v=0.77.253';
 import {ROAD_CENTERS} from './traffic.js?v=0.77.88';
 export const RURAL_START=1850,RURAL_END=3210,RURAL_STEP=2,SHOULDER=8;
 export const RURAL_TAPER_START=3110,RURAL_GRAVEL_START=3150,RURAL_DIRT_START=3180;
@@ -132,7 +132,7 @@ export function ruralRoadMeshes(){
  return meshes;
 }
 
-export const HIGHLAND_START=RURAL_END,HIGHLAND_END=5350,CREEK_START=3800,CREEK_END=4780,CREEK_Y=.12;
+export const HIGHLAND_START=RURAL_END,HIGHLAND_END=5350,CREEK_START=3800,CASCADE_LIP=4740,CASCADE_FOOT=4750,CREEK_END=4880,CREEK_Y=.12,LAKE_Y=CREEK_Y-10;
 const VX=15,VZ=10,LEFT=WORLD_CENTER_X-WORLD_HALF_WIDTH;
 const WING_DX=36,HIGHLAND_EXTRA_COLUMNS=Math.ceil((worldHalfWidthAt(HIGHLAND_END)-WORLD_HALF_WIDTH)/WING_DX);
 const HIGHLAND_X=Array.from({length:41+HIGHLAND_EXTRA_COLUMNS*2},(_,i)=>{
@@ -144,13 +144,26 @@ function highlandColumn(x){
  return Math.max(0,Math.min(HIGHLAND_X.length-1,local+HIGHLAND_EXTRA_COLUMNS));
 }
 function creekRaw(z){const t=z-CREEK_START;return [84+43*Math.sin(t*.009)+17*Math.sin(t*.018),9.5+2*Math.sin(t*.022)];}
+function waterRow(z){
+ let [x,w]=creekRaw(z);
+ if(z>=CASCADE_FOOT){
+  const t=Math.max(0,Math.min(1,(z-CASCADE_FOOT)/(CREEK_END-CASCADE_FOOT))),[c,h]=creekRaw(CASCADE_FOOT);
+  x=c+13*Math.sin(t*Math.PI/2);
+  w=h*(1-smooth(t))+43*Math.pow(Math.sin(Math.PI*t),1.25);
+ }
+ w*=smooth((z-CREEK_START)/40);
+ if(z===CREEK_END)w=0;
+ return [x-w,x+w];
+}
 export function valleyCreekBounds(z){
  if(z<CREEK_START||z>CREEK_END)return null;
  const a=CREEK_START+Math.floor((z-CREEK_START)/VZ)*VZ,b=Math.min(CREEK_END,a+VZ),u=b===a?0:(z-a)/(b-a);
- const row=q=>{const [x,w]=creekRaw(q),t=smooth((q-CREEK_START)/40)*smooth((CREEK_END-q)/40);return [x-w*t,x+w*t];};
- const p=row(a),q=row(b);return p.map((v,i)=>v+(q[i]-v)*u);
+ const p=waterRow(a),q=waterRow(b);return p.map((v,i)=>v+(q[i]-v)*u);
 }
 export function valleyCreekAt(x,z){const b=valleyCreekBounds(z);return !!b&&x>b[0]&&x<b[1];}
+export function valleyWaterY(z){
+ return CREEK_Y-10*Math.max(0,Math.min(1,(z-CASCADE_LIP)/(CASCADE_FOOT-CASCADE_LIP)));
+}
 function highlandRaw(x,z){
  const edge=smooth((z-HIGHLAND_START)/85)*smooth((HIGHLAND_END-z)/130);
  const ridge=mound(x,z,-115,3340,115,120,23)+mound(x,z,130,3530,105,145,30)
@@ -158,35 +171,71 @@ function highlandRaw(x,z){
  +mound(x,z,-125,4350,130,165,25)+mound(x,z,212,4540,110,190,43)
  +mound(x,z,-130,4860,125,175,27)+mound(x,z,120,5130,120,155,15);
  const base=Math.max(0,Math.sin(x*.008+z*.008)*2+Math.cos(z*.012-x*.009)*1.5);
- const creek=valleyCreekBounds(z);
- const clearance=creek?smooth((Math.max(creek[0]-x,x-creek[1],0)-23)/55):1;
- const fade=creek?smooth((z-CREEK_START)/55)*smooth((CREEK_END-z)/55):0;
- return (ridge+base)*edge*(1-fade*(1-clearance));
+ const natural=(ridge+base)*edge;
+ const q=Math.max(CREEK_START,Math.min(CREEK_END,z)),fade=1-smooth(Math.abs(z-q)/60);
+ if(fade<=0)return natural;
+ const [l,r]=waterRow(q),d=Math.max(l-x,x-r,0),y=valleyWaterY(q);
+ // A real depression at the foot of the falls. The banks meet the
+ // waterline exactly and gently rejoin the original hills beyond it.
+ const bank=y+1.4*smooth(d/12);
+ const carved=bank+(natural-bank)*smooth(d/45);
+ return natural+(carved-natural)*fade;
 }
+// Pin two columns to the exact water edges. Rendering and height queries
+// interpolate the very same triangles, including the tapered lake tip.
+const PIN=[-62,53,113,233].map(x=>Math.round(highlandColumn(x)));
+function highlandRow(z){
+ const xs=HIGHLAND_X.slice(),b=valleyCreekBounds(z);
+ if(b){
+  const values=[xs[PIN[0]],b[0],b[1],xs[PIN[3]]];
+  for(let k=0;k<3;k++)for(let i=PIN[k];i<=PIN[k+1];i++){
+   const t=(i-PIN[k])/(PIN[k+1]-PIN[k]);xs[i]=values[k]+(values[k+1]-values[k])*t;
+  }
+ }
+ return xs.map(x=>[x,highlandRaw(x,z),z]);
+}
+const highlandRows=Array.from({length:Math.round((HIGHLAND_END-HIGHLAND_START)/VZ)+1},(_,i)=>highlandRow(HIGHLAND_START+i*VZ));
 export function highlandHeight(x,z){
  if(z<HIGHLAND_START||z>HIGHLAND_END)return 0;
- const gx=highlandColumn(x),gz=(z-HIGHLAND_START)/VZ;
- const ix=Math.min(HIGHLAND_X.length-2,Math.floor(gx)),iz=Math.min((HIGHLAND_END-HIGHLAND_START)/VZ-1,Math.floor(gz)),u=gx-ix,v=gz-iz;
- const x0=HIGHLAND_X[ix],x1=HIGHLAND_X[ix+1],z0=HIGHLAND_START+iz*VZ;
- const a=highlandRaw(x0,z0),b=highlandRaw(x1,z0),c=highlandRaw(x1,z0+VZ),d=highlandRaw(x0,z0+VZ);
- return u>=v?a+(b-a)*u+(c-b)*v:a+(c-d)*u+(d-a)*v;
+ const gz=(z-HIGHLAND_START)/VZ,iz=Math.min(highlandRows.length-2,Math.floor(gz)),t=gz-iz,a=highlandRows[iz],b=highlandRows[iz+1];
+ const at=(p,q,k)=>p[k]+(q[k]-p[k])*t;
+ let lo=0,hi=a.length-1;
+ while(hi-lo>1){const m=(lo+hi)>>1;if(at(a[m],b[m],0)<=x)lo=m;else hi=m;}
+ const lx=at(a[lo],b[lo],0),rx=at(a[hi],b[hi],0),dx=at(a[lo],b[hi],0);
+ const ly=at(a[lo],b[lo],1),ry=at(a[hi],b[hi],1),dy=at(a[lo],b[hi],1);
+ x=Math.max(lx,Math.min(rx,x));
+ if(x<=dx&&dx-lx>1e-9)return ly+(dy-ly)*(x-lx)/(dx-lx);
+ if(rx-dx>1e-9)return dy+(ry-dy)*(x-dx)/(rx-dx);
+ return ry;
 }
 export const HIGHLAND_BANDS=Object.freeze(Array.from({length:Math.ceil((HIGHLAND_END-HIGHLAND_START)/50)},(_,i)=>{
  const z0=HIGHLAND_START+i*50;return Object.freeze({name:'highlandGround'+i,z0,z1:Math.min(HIGHLAND_END,z0+50)});
 }));
 export function highlandMeshes(){
- const meshes={},water=[];
+ const meshes={},water=[],foam=[];
  for(const band of HIGHLAND_BANDS){
   const out=[];
   for(let z=band.z0;z<band.z1;z+=VZ){
+   const iz=Math.round((z-HIGHLAND_START)/VZ),a=highlandRows[iz],b=highlandRows[iz+1];
    const half=worldHalfWidthAt(z+VZ),low=Math.floor(highlandColumn(WORLD_CENTER_X-half)),high=Math.ceil(highlandColumn(WORLD_CENTER_X+half));
-   for(let i=low;i<high;i++){const x=HIGHLAND_X[i],x1=HIGHLAND_X[i+1],p=(a,b)=>[a,highlandRaw(a,b)-.06,b];quad(out,p(x,z),p(x1,z),p(x1,z+VZ),p(x,z+VZ));}
-   const a=valleyCreekBounds(z),b=valleyCreekBounds(z+VZ);
-   if(a&&b)quad(water,[a[0],CREEK_Y,z],[a[1],CREEK_Y,z],[b[1],CREEK_Y,z+VZ],[b[0],CREEK_Y,z+VZ]);
+   const p=v=>[v[0],v[1]-.06,v[2]];
+   for(let i=low;i<high;i++)quad(out,p(a[i]),p(a[i+1]),p(b[i+1]),p(b[i]));
+   const l=valleyCreekBounds(z),r=valleyCreekBounds(z+VZ);
+   if(l&&r)quad(water,[l[0],valleyWaterY(z),z],[l[1],valleyWaterY(z),z],[r[1],valleyWaterY(z+VZ),z+VZ],[r[0],valleyWaterY(z+VZ),z+VZ]);
   }
   meshes[band.name]=new Float32Array(out);
  }
- meshes.valleyCreek=new Float32Array(water);return meshes;
+ // White ribbons and broken foam at the base read as falling water.
+ // Non-colliding decoration follows the same water surface.
+ for(let i=0;i<9;i++){
+  const t=(i+.45)/9,w=.018+(i%3)*.008,z0=CASCADE_LIP+(i%3)*.65,z1=CASCADE_FOOT+(i%4)*1.15;
+  for(let z=z0;z<z1;){
+   const e=Math.min(z1,z<CASCADE_FOOT?CASCADE_FOOT:z+2),a=valleyCreekBounds(z),b=valleyCreekBounds(e);
+   const p=(r,q,u)=>[r[0]+(r[1]-r[0])*u,valleyWaterY(q)+.09,q];
+   quad(foam,p(a,z,t),p(a,z,t+w),p(b,e,t+w),p(b,e,t));z=e;
+  }
+ }
+ meshes.valleyCreek=new Float32Array(water);meshes.valleyCascadeFoam=new Float32Array(foam);return meshes;
 }
 
 
