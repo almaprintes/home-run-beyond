@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=0.77.0"/>
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png?v=0.77.0"/>
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=0.77.0"/>
-<link rel="stylesheet" href="./style.css?v=0.77.248"/>
+<link rel="stylesheet" href="./style.css?v=0.77.249"/>
 <title>Home Run Beyond ⚾</title>
 </head>
 <body>
@@ -43,7 +43,7 @@
         <div class="menu-stats"><span>RÉCORD <strong id="menu-best">0 m</strong></span><span>GOLPES <strong id="menu-shots">0</strong></span><span>REGIÓN <strong id="menu-region">ESTADIO</strong></span></div>
         <div class="menu-equipment" id="menu-equipment">🏏 Clásico · 👕 Rojo · ⚾ Blanca</div>
         <small>Sin registro · Partidas rápidas · Guardado local</small>
-        <small class="menu-version">VERSIÓN 0.77.248</small>
+        <small class="menu-version">VERSIÓN 0.77.249</small>
       </div>
     </div>
   </section>
@@ -209,11 +209,43 @@
   </section>
   <section class="layer modal-shell career-share-shell" id="career-share" hidden>
     <div class="modal career-share-modal" role="dialog" aria-modal="true" aria-labelledby="career-share-title">
-      <div class="modal-head"><div><small>HOME RUN BEYOND</small><h2 id="career-share-title">Comparte tu historia</h2></div><button type="button" class="x" id="career-share-close" aria-label="Cerrar tarjeta">×</button></div>
+      <svg class="discovery-stadium" viewBox="0 0 400 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="share-disc-sky" x2="0" y2="1"><stop stop-color="#062342"/><stop offset=".48" stop-color="#0872b6"/><stop offset=".73" stop-color="#39b2d6"/><stop offset="1" stop-color="#0e3c39"/></linearGradient>
+          <radialGradient id="share-disc-halo"><stop stop-color="#9ef7ff" stop-opacity=".85"/><stop offset=".45" stop-color="#26bfff" stop-opacity=".38"/><stop offset="1" stop-color="#0c6ac0" stop-opacity="0"/></radialGradient>
+          <linearGradient id="share-disc-grass" x2="0" y2="1"><stop stop-color="#82bd35"/><stop offset=".23" stop-color="#3d741b"/><stop offset=".75" stop-color="#194532"/><stop offset="1" stop-color="#437e14"/></linearGradient>
+          <linearGradient id="share-disc-dark" x2="0" y2="1"><stop stop-color="#102d4a" stop-opacity="0"/><stop offset=".5" stop-color="#071e34" stop-opacity=".93"/><stop offset="1" stop-color="#082536" stop-opacity=".36"/></linearGradient>
+          <radialGradient id="share-disc-lamp"><stop stop-color="#fff" stop-opacity=".9"/><stop offset=".25" stop-color="#d5faff" stop-opacity=".4"/><stop offset="1" stop-color="#c1f7ff" stop-opacity="0"/></radialGradient>
+          <pattern id="share-disc-field-stripe" width="56" height="56" patternUnits="userSpaceOnUse" patternTransform="skewX(-19)"><path d="M0 0H28V56H0Z" fill="#d2ed73" opacity=".065"/></pattern>
+          <pattern id="share-disc-crowd" width="9" height="6" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#7facbf"/><circle cx="6" cy="4" r="1" fill="#e2c482"/></pattern>
+          <g id="share-disc-floodlight"><path d="M0 31L3 123" stroke="#647c88" stroke-width="4"/><ellipse cx="0" cy="0" rx="45" ry="38" fill="url(#share-disc-lamp)"/><g transform="rotate(-13)" fill="#fffdf0" stroke="#bce9f7" stroke-width="1.5"><rect x="-18" y="-13" width="10" height="10" rx="2"/><rect x="-5" y="-13" width="10" height="10" rx="2"/><rect x="8" y="-13" width="10" height="10" rx="2"/><rect x="-18" y="0" width="10" height="10" rx="2"/><rect x="-5" y="0" width="10" height="10" rx="2"/><rect x="8" y="0" width="10" height="10" rx="2"/></g></g>
+          <g id="share-disc-laurel"><path d="M0 100Q-56 59-33 0" fill="none" stroke="currentColor" stroke-width="2.5"/><g fill="currentColor"><path d="M-31 16Q-52 2-38-16Q-23-1-31 16Z"/><path d="M-37 33Q-61 19-58 4Q-39 9-37 33Z"/><path d="M-35 33Q-11 13-9 5Q-4 30-35 33Z"/><path d="M-35 53Q-62 49-64 28Q-43 31-35 53Z"/><path d="M-33 53Q-10 37-8 22Q1 48-33 53Z"/><path d="M-24 74Q-55 71-55 50Q-36 52-24 74Z"/><path d="M-24 74Q0 58-3 43Q12 66-24 74Z"/><path d="M-8 93Q-42 96-45 75Q-23 74-8 93Z"/><path d="M-9 91Q15 80 10 61Q25 84-9 91Z"/></g></g>
+        </defs>
+        <rect width="400" height="620" fill="url(#share-disc-sky)"/>
+        <g fill="#b9eaff" opacity=".07"><path d="M200 225L-90 0H13Z M200 225L89 0H140Z M200 225L185 0H225Z M200 225L281 0H326Z M200 225L405 0H490Z M200 225L400 114V170Z M200 225L0 110V170Z M200 225L0 260V310Z M200 225L400 260V310Z"/></g>
+        <ellipse cx="200" cy="215" rx="195" ry="195" fill="url(#share-disc-halo)"/>
+        <g color="#dbf2ed" opacity=".18"><use href="#share-disc-laurel" transform="translate(145 149) scale(1.05)"/><use href="#share-disc-laurel" transform="translate(255 149) scale(-1.05 1.05)"/></g>
+        <g fill="#d9f4fd" opacity=".28"><path d="M-15 245Q2 223 18 235Q30 218 46 237Q62 236 70 250H-15Z"/><path d="M331 252Q345 229 360 242Q375 217 390 240Q403 237 417 253Z"/></g>
+        <path d="M0 310Q30 274 64 291Q98 268 135 306Q175 282 200 303Q254 263 293 300Q333 267 400 308V365H0Z" fill="#245c59"/>
+        <g fill="#34526a" stroke="#788796" stroke-width="1.5" opacity=".78"><path d="M0 295L24 278L47 289V331H0Z"/><path d="M48 298L70 284L88 297V331H48Z"/><path d="M316 298L338 280L361 291V331H316Z"/><path d="M363 292L388 273L410 292V331H363Z"/></g>
+        <g fill="#ffd88b" opacity=".5"><path d="M7 298h8v9H7zM29 298h8v9h-8zM58 303h7v8h-7zM327 303h8v9h-8zM346 303h8v9h-8zM375 294h8v10h-8z"/></g>
+        <use href="#share-disc-floodlight" transform="translate(45 157)"/><use href="#share-disc-floodlight" transform="translate(355 157) scale(-1 1)"/>
+        <path d="M0 320Q200 361 400 320V362Q200 397 0 362Z" fill="#163d45"/><path d="M0 327Q200 366 400 327V348Q200 387 0 348Z" fill="url(#share-disc-crowd)" opacity=".8"/><path d="M0 356Q200 391 400 356" fill="none" stroke="#e0b75b" stroke-width="4"/>
+        <path d="M0 364Q200 339 400 364V620H0Z" fill="url(#share-disc-grass)"/><path d="M0 364Q200 339 400 364V620H0Z" fill="url(#share-disc-field-stripe)"/><ellipse cx="200" cy="370" rx="112" ry="8" fill="#e3e9a1" opacity=".13"/>
+        <rect y="380" width="400" height="226" fill="url(#share-disc-dark)"/>
+      </svg>
+      <svg class="discovery-crest" viewBox="0 0 120 62" aria-hidden="true" focusable="false">
+        <defs><linearGradient id="share-disc-gold" x2=".8" y2="1"><stop stop-color="#fff3a7"/><stop offset=".4" stop-color="#edb437"/><stop offset="1" stop-color="#a56310"/></linearGradient><radialGradient id="share-disc-ball" cx=".35" cy=".25"><stop stop-color="#fffef5"/><stop offset=".8" stop-color="#eee4ce"/><stop offset="1" stop-color="#bca77d"/></radialGradient><g id="share-disc-crest-leaves" fill="url(#share-disc-gold)" stroke="#ffdc72" stroke-width=".6"><path d="M29 49Q8 31 16 6" fill="none" stroke="#e5ad39" stroke-width="2"/><path d="M15 17Q5 7 17 1Q22 10 15 17ZM15 29Q0 23 3 12Q14 15 15 29ZM16 29Q28 20 24 11Q16 15 16 29ZM21 41Q5 40 4 28Q15 29 21 41ZM21 41Q34 34 31 24Q22 28 21 41ZM29 50Q13 52 10 40Q22 39 29 50Z"/></g></defs>
+        <use href="#share-disc-crest-leaves"/><use href="#share-disc-crest-leaves" transform="translate(120 0) scale(-1 1)"/>
+        <circle cx="60" cy="31" r="27" fill="url(#share-disc-ball)" stroke="#ffe0a2" stroke-width="2"/>
+        <g fill="none" stroke="#ab3032" stroke-width="1.5"><path d="M45 9Q61 31 45 53M75 9Q59 31 75 53"/><path d="M43 13l8 3m-6 3l8 3m-6 3l8 3m-8 3l8 3m-9 3l8 3m-10 3l8 3M77 13l-8 3m6 3l-8 3m6 3l-8 3m8 3l-8 3m9 3l-8 3m10 3l-8 3"/></g>
+      </svg>
+      <button type="button" class="x discovery-x" id="career-share-close" aria-label="Cerrar tarjeta">×</button>
+      <div class="discovery-ribbon"><h2 id="career-share-title" class="discovery-caption">COMPARTE TU HISTORIA</h2></div>
       <canvas id="career-share-canvas" width="1080" height="1080" aria-label="Vista previa de la tarjeta"></canvas>
       <p id="career-share-description"></p>
-      <button type="button" class="main-button" id="career-share-send">COMPARTIR</button>
-      <div class="career-share-actions"><button type="button" id="career-share-save">GUARDAR IMAGEN</button><button type="button" id="career-share-copy">COPIAR TEXTO</button></div>
+      <button type="button" class="discovery-shop" id="career-share-send">COMPARTIR</button>
+      <div class="career-share-actions discovery-actions"><button type="button" class="discovery-dismiss" id="career-share-save">GUARDAR IMAGEN</button><button type="button" class="discovery-dismiss" id="career-share-copy">COPIAR TEXTO</button></div>
       <textarea id="career-share-text" readonly hidden aria-label="Texto para copiar"></textarea>
       <p id="career-share-status" role="status" aria-live="polite"></p>
     </div>
@@ -259,7 +291,7 @@
         <button id="settings-reset" class="setting-action setting-danger">Restablecer todos los datos de este dispositivo</button>
         <p class="settings-explain">Sin registro. Monedas, mejoras y cosméticos solo en este dispositivo. Borrar datos es irreversible.</p>
       </div>
-      <div class="foot-note">Home Run Beyond · CraftRace Studio · Versión 0.77.248</div>
+      <div class="foot-note">Home Run Beyond · CraftRace Studio · Versión 0.77.249</div>
     </div>
   </section>
   <section class="layer modal-shell" id="welcome" hidden>
@@ -275,6 +307,6 @@
   </section>
   <div id="quality" class="quality low"><span>CALIDAD</span> <strong id="fps">— FPS</strong></div>
 </div>
-<script type="module" src="./src/main.js?v=0.77.248"></script>
+<script type="module" src="./src/main.js?v=0.77.249"></script>
 </body>
 </html>

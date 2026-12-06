@@ -76,3 +76,6 @@ El jugador comienza con 140 ms de ventana perfecta y brújula de 3,2 s (clásico
 
 ## Marcador de doble cara (0.77.247)
 Ambas caras muestran el mismo récord y consejo, con orientación de glifos propia según el eje horizontal real de la cámara. Solo se dibuja el texto de la cara visible; el panel trasero tiene colisión y oclusión coherentes. No cambia la física del rebote ni el progreso.
+
+## Tarjetas de estadísticas compartidas (0.77.249)
+El diálogo y el PNG de todas las estadísticas comparten la dirección visual aprobada de Nuevo desbloqueo: estadio, laureles, cinta roja, marco dorado y placa verde. Se conserva el formato PNG cuadrado, la estadística seleccionada, su contexto, las acciones de compartir/guardar/copiar y el enlace público. Sin dependencias externas.

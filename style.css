@@ -558,3 +558,41 @@
 #career-share-status:empty{display:none}
 .career-share-actions{display:flex;gap:8px}.career-share-actions button{flex:1;background:#17394d;border:1px solid #6b8fa1;border-radius:10px;min-height:44px;font-size:11px;font-weight:900;padding:6px}
 #career-share-text{width:100%;min-height:86px;background:#0a2335;border:1px solid #6b8fa1;color:white;padding:8px;user-select:text;-webkit-user-select:text;touch-action:pan-y}
+
+/* Career share uses the approved unlock presentation, including its exported card. */
+#career-share.career-share-shell{background:rgba(3,15,27,.78);backdrop-filter:blur(7px);touch-action:pan-y}
+#career-share .career-share-modal{
+ position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+ width:min(100%,440px);max-width:440px;max-height:100%;min-height:0;
+ overflow-y:auto;overflow-x:hidden;text-align:center;gap:8px;
+ padding:clamp(28px,5vh,48px) 15px 19px;
+ border:3px solid #e6ad42;border-radius:26px;
+ background:#092e4c;box-shadow:0 0 0 1px #fff0a5,inset 0 0 0 1px #fff4ad,0 16px 70px #000b;
+ animation:discovery-appear .26s ease-out;overscroll-behavior:contain;touch-action:pan-y;
+}
+#career-share .discovery-x{
+ position:absolute;top:7px;right:7px;width:40px;height:40px;z-index:3;display:grid;place-items:center;
+ padding:0;border:2px solid #ffdc80;border-radius:50%;font-size:30px;font-weight:900;line-height:1;
+ color:#f8fcff;background:linear-gradient(155deg,#426b91,#09253f 73%);box-shadow:0 3px 4px #0009,inset 0 0 0 1px #ffe3a2;
+ text-shadow:0 2px 2px #000;
+}
+#career-share .discovery-caption{
+ position:relative;margin:0;padding:12px 4px 11px;color:#fff4c9;font-size:clamp(15px,4.7vw,22px);
+ font-style:italic;font-weight:1000;letter-spacing:-.65px;line-height:1.04;
+ border:2px solid #ffcf69;border-radius:48% 48% 10px 10px / 18% 18% 10px 10px;
+ background:linear-gradient(#ff5737 0%,#d51217 35%,#9f0814 84%,#ed3620);
+ box-shadow:0 4px 0 #873812,0 6px 6px #0009,inset 0 1px 0 #fff0a1;
+ text-shadow:0 2px 0 #7f2c0f,0 3px 3px #37090c;
+}
+#career-share .career-share-modal{padding:42px 15px 19px;gap:8px}
+#career-share .discovery-crest{width:76px}
+#career-share-canvas{width:100%;height:auto;max-height:46dvh;object-fit:contain;display:block;flex-shrink:0;border-radius:12px;filter:drop-shadow(0 4px 8px #0008)}
+#career-share-description,#career-share-status{width:100%;color:#fff6e3;font-weight:800;font-style:italic;text-shadow:0 2px 3px #000}
+#career-share-send{width:100%;flex:none;min-height:44px}
+#career-share .career-share-actions{margin-top:0;gap:8px}
+#career-share .career-share-actions button{background:linear-gradient(#42c7ff,#0877c5 45%,#064c91 92%);border:2px solid #b1edff;border-radius:15px;min-height:44px;font-size:clamp(11px,3.3vw,15px)}
+#career-share button:disabled{opacity:.45;cursor:default}
+#career-share [hidden]{display:none!important}
+@media(max-height:620px){#career-share .career-share-modal{padding:34px 12px 14px;gap:5px}#career-share .discovery-crest{width:60px}#career-share-canvas{max-height:38dvh}}
+@media(orientation:landscape) and (max-height:520px){#career-share .career-share-modal{max-width:620px;width:min(100%,620px);padding-top:27px}#career-share-canvas{max-height:43dvh}#career-share .discovery-crest{width:50px}}
+@media(prefers-reduced-motion:reduce){#career-share .career-share-modal{animation:none}}

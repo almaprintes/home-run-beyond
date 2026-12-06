@@ -57,3 +57,16 @@ test('share card keeps every line in safe bounds, including the actual ISS scree
   for(const [lines,original] of [[label,stat.label],[value,stat.value],[note,stat.note]])assert.equal(lines.map(d=>d.t).join('').replace(/\s/g,''),original.replace(/\s/g,''));
  }
 });
+
+test('share dialog reuses the unlock stadium, crest, ribbon and action styling; PNG contains the game link',()=>{
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),css=readFileSync(new URL('../style.css',import.meta.url),'utf8');
+ const modal=html.slice(html.indexOf('id="career-share"'),html.indexOf('id="settings"'));
+ for(const c of ['discovery-stadium','discovery-crest','discovery-ribbon','discovery-caption','discovery-shop','discovery-dismiss'])assert.ok(modal.includes(c),c);
+ assert.ok(modal.includes('id="share-disc-sky"')&&modal.includes('url(#share-disc-sky)'));
+ const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);
+ assert.match(css,/#career-share \.career-share-modal\{/);
+ const drawn=[],gradient={addColorStop(){}};
+ const ctx={createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,fillRect(){},strokeRect(){},beginPath(){},arc(){},fill(){},stroke(){},save(){},restore(){},translate(){},ellipse(){},moveTo(){},lineTo(){},quadraticCurveTo(){},measureText:t=>({width:t.length*10}),fillText:t=>drawn.push(t)};
+ paintCareerShareCard({getContext:()=>ctx},{label:'Récord personal',value:'298 m',note:'Mi trayectoria'});
+ assert.ok(drawn.includes('almaprintes.github.io/home-run-beyond/'));
+});

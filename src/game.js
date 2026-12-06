@@ -1,22 +1,22 @@
-import {BALLOON_RADIUS,rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.248';
-import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.248';
+import {BALLOON_RADIUS,rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.249';
+import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.249';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
-import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.248';
-import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBalloonFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.248';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.248';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,traceStadiumScoreboardCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.248';
-import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.248';
-import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,recordCareerHit,recordCareerStrike,careerSummary,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.248';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.248';
+import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.249';
+import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBalloonFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.249';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.249';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,traceStadiumScoreboardCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.249';
+import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.249';
+import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,recordCareerHit,recordCareerStrike,careerSummary,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.249';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.249';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
-import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.248';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.248';
-import {cosmeticPreviewUrl} from './baked-assets.js?v=0.77.248';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.248';
+import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.249';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.249';
+import {cosmeticPreviewUrl} from './baked-assets.js?v=0.77.249';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.249';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
-import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.248';
+import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.249';
 import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.88';
 import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.88';
 const el=id=>document.getElementById(id);
@@ -28,10 +28,45 @@ export function paintCareerShareCard(canvas,stat){
  canvas.width=1080;canvas.height=1080;
  const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
  const space=stat.theme==='space';
- const bg=ctx.createLinearGradient(0,0,1080,1080);bg.addColorStop(0,space?'#1f2758':'#173e58');bg.addColorStop(.55,'#0c2940');bg.addColorStop(1,'#071522');ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1080);
- const halo=ctx.createRadialGradient(540,480,0,540,480,610);halo.addColorStop(0,space?'#8a6ce84d':'#3eaece55');halo.addColorStop(1,'#00000000');ctx.fillStyle=halo;ctx.fillRect(0,0,1080,1080);
- ctx.strokeStyle='#e7b958';ctx.lineWidth=5;ctx.strokeRect(32,32,1016,1016);ctx.strokeStyle='#ffedb16b';ctx.lineWidth=1;ctx.strokeRect(44,44,992,992);
- for(let i=0;i<56;i++){const x=65+((i*149+91)%950),y=72+((i*199+27)%920);ctx.fillStyle=i%4===0?'#ffe6a590':'#d6edff44';ctx.beginPath();ctx.arc(x,y,i%4===0?2.8:1.6,0,Math.PI*2);ctx.fill()}
+ // The exported PNG uses the same stadium, gold border and red ribbon as
+ // the approved unlock dialog; Canvas keeps the image available offline.
+ const gradient=(x0,y0,x1,y1,stops)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);for(const [at,color] of stops)g.addColorStop(at,color);return g};
+ const poly=(points,color)=>{ctx.fillStyle=color;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.lineTo(...points[0]);ctx.fill()};
+ const rect=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
+ const medal=(x,y,rx,ry,color)=>{ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()};
+ rect(0,0,1080,1080,gradient(0,0,0,1080,[[0,'#062342'],[.46,'#0872b6'],[.72,'#39b2d6'],[1,'#0e3c39']]));
+ const halo=ctx.createRadialGradient(540,370,0,540,370,500);halo.addColorStop(0,'#9ef7ffbd');halo.addColorStop(.45,'#26bfff60');halo.addColorStop(1,'#0c6ac000');rect(0,0,1080,1080,halo);
+ for(let i=0;i<9;i++){const x=-130+i*160;poly([[540,350],[x,0],[x+65,0]],'#b9eaff12')}
+ poly([[0,560],[90,510],[180,550],[300,490],[430,557],[590,515],[740,550],[875,500],[1080,555],[1080,710],[0,710]],'#245c59');
+ for(const [x,y] of [[85,445],[995,445]]){
+  const light=ctx.createRadialGradient(x,y,0,x,y,120);light.addColorStop(0,'#faffffda');light.addColorStop(1,'#c1f7ff00');rect(x-120,y-120,240,240,light);
+  rect(x-4,y,8,210,'#647c88');for(let j=0;j<2;j++)for(let k=0;k<3;k++)rect(x-39+k*27,y-22+j*26,22,22,'#fffdf0');
+ }
+ rect(0,600,1080,88,'#163d45');
+ for(let i=0;i<180;i++){const x=(i*113)%1080,y=607+(i*29)%65;medal(x,y,3,3,i%4?'#7facbf':'#e2c482')}
+ rect(0,681,1080,9,'#e0b75b');
+ rect(0,690,1080,390,gradient(0,690,0,1080,[[0,'#82bd35'],[.26,'#3d741b'],[.76,'#194532'],[1,'#437e14']]));
+ for(let i=0;i<12;i++)poly([[i*112-220,690],[i*112-164,690],[i*112+40,1080],[i*112-16,1080]],'#d2ed7311');
+ rect(0,688,1080,392,gradient(0,688,0,1080,[[0,'#071e3400'],[.42,'#071e34dd'],[1,'#082536b0']]));
+ // Ribbons and plaques have the same red/gold and dark green palette.
+ const gold=gradient(0,75,0,230,[[0,'#fff0a3'],[.45,'#d7952a'],[.85,'#ffdd7d'],[1,'#a96914']]);
+ const red=gradient(0,82,0,235,[[0,'#ff5737'],[.35,'#d51217'],[.84,'#9f0814'],[1,'#ed3620']]);
+ poly([[80,98],[270,116],[270,226],[80,245],[115,172]],gold);
+ poly([[810,116],[1000,98],[965,172],[1000,245],[810,226]],gold);
+ poly([[86,104],[264,122],[264,220],[88,237],[123,172]],red);
+ poly([[816,122],[994,104],[957,172],[994,237],[816,220]],red);
+ rect(150,76,780,157,gold);rect(157,83,766,143,red);
+ const plaque=(top,bottom)=>{poly([[151,top],[929,top],[975,(top+bottom)/2],[929,bottom],[151,bottom],[105,(top+bottom)/2]],gradient(0,top,0,bottom,[[0,'#fff0a3'],[.45,'#d7952a'],[.85,'#ffdd7d'],[1,'#a96914']]));poly([[155,top+7],[925,top+7],[965,(top+bottom)/2],[925,bottom-7],[155,bottom-7],[115,(top+bottom)/2]],gradient(0,top,0,bottom,[[0,'#23605a'],[.65,'#0a3538'],[1,'#0b4541']]))};
+ plaque(395,555);
+ // Large value remains the main visual focus.
+ rect(104,568,872,185,gradient(0,568,0,753,[[0,'#092e4cbb'],[1,'#07182be8']]));
+ rect(105,761,870,137,gradient(0,761,0,898,[[0,'#173d66dd'],[1,'#172441ee']]));
+ // Gold laurels frame the original baseball / astronomical emblem.
+ for(const sign of [-1,1]){
+  ctx.strokeStyle='#e5ad39';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(540+sign*50,383);ctx.quadraticCurveTo(540+sign*160,327,540+sign*110,258);ctx.stroke();
+  for(let i=0;i<6;i++){const y=270+i*19,x=540+sign*(116+Math.sin(i*.65)*16-i*5);ctx.fillStyle=gold;ctx.beginPath();ctx.ellipse(x+sign*13,y,8,20,sign*.67,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(x-sign*13,y+8,7,17,-sign*.74,0,Math.PI*2);ctx.fill()}
+ }
+ ctx.strokeStyle='#e6ad42';ctx.lineWidth=12;ctx.strokeRect(12,12,1056,1056);ctx.strokeStyle='#fff0a5';ctx.lineWidth=2;ctx.strokeRect(24,24,1032,1032);
  // Explicit left-origin positioning avoids WebKit's mixed emoji/text centering
  // inconsistency. Every line is independently measured and constrained.
  ctx.textAlign='left';ctx.textBaseline='middle';ctx.direction='ltr';
@@ -75,17 +110,18 @@ export function paintCareerShareCard(canvas,stat){
   const a=wrap(t,size,maxWidth,maxHeight,maxLines);
   a.lines.forEach((v,i)=>line(v,y+(i-(a.lines.length-1)/2)*a.size*1.25,a.size,color,900,maxWidth));
  };
- line('HOME RUN',125,70,'#f8fcff');line('B E Y O N D',199,46,'#ffcb74');
+ line('HOME RUN',125,70,'#fff4c9');line('B E Y O N D',199,46,'#ffdc80');
  // Original baseball emblem, no external art or network dependency.
  ctx.save();ctx.translate(540,330);
  if(space){ctx.strokeStyle='#c1c6f599';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,0,125,39,-.42,0,Math.PI*2);ctx.stroke();const planet=ctx.createRadialGradient(-22,-25,2,0,0,63);planet.addColorStop(0,'#e1edff');planet.addColorStop(.42,'#789ce3');planet.addColorStop(1,'#263f92');ctx.fillStyle=planet;ctx.beginPath();ctx.arc(0,0,62,0,Math.PI*2);ctx.fill();}
  else {const ball=ctx.createRadialGradient(-20,-25,0,0,0,58);ball.addColorStop(0,'#fffdf2');ball.addColorStop(1,'#c7c0ad');ctx.fillStyle=ball;ctx.beginPath();ctx.arc(0,0,58,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#b63232';ctx.lineWidth=4;for(const sign of [-1,1]){ctx.beginPath();ctx.moveTo(sign*31,-43);ctx.quadraticCurveTo(sign*4,0,sign*31,43);ctx.stroke();for(let j=-3;j<=3;j++){const y=j*11,x=sign*(17+Math.abs(j)*3);ctx.beginPath();ctx.moveTo(x-6,y-3);ctx.lineTo(x+6,y+3);ctx.stroke()}}}
  ctx.restore();
- block(stat.label,478,48,'#d7e8f4',840,130,3);
- block(stat.value,655,112,'#ffdc91',860,172,3);
- if(stat.note)block(stat.note,834,30,'#c0d5e7',850,120,4);
+ block(stat.label,478,48,'#fff6e3',840,130,3);
+ block(stat.value,655,112,'#ffdc80',860,172,3);
+ if(stat.note)block(stat.note,834,30,'#fff6e3',850,120,4);
  ctx.fillStyle='#e7b958';ctx.fillRect(210,925,660,2);
- line('¿PUEDES SUPERARME?',972,34,'#f5f7fb');
+ line('¿PUEDES SUPERARME?',958,34,'#fff4c9');
+ line('almaprintes.github.io/home-run-beyond/',1000,23,'#d4e4ee',800,860);
  return canvas;
 }
 export function careerSharePayload(stat,file,nav){
