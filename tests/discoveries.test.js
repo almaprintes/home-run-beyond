@@ -140,6 +140,7 @@ test('interfaz: no se crean tarjetas ni imágenes de productos ocultos',()=>{
   assert.equal(els.get('shop-discovery-count').textContent,'BATES: 2/47 DESCUBIERTOS');
   game.showDiscoveries([{category:'bat',item:COLLECTIONS.bat[1]}]);
   assert.equal(els.get('discovery-banner').hidden,false);
+   assert.equal(els.get('discovery-caption').textContent,'¡NUEVO DESBLOQUEO!');
   const card=els.get('discovery-items').children[0];
   assert.equal(card.children[1].textContent,'Bate dorado');
   assert.match(card.children[0].src,/assets\/baked\/bats\/gold\.webp/);
@@ -161,6 +162,9 @@ test('interfaz: no se crean tarjetas ni imágenes de productos ocultos',()=>{
  }
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  assert.match(html,/id="discovery-banner"/);
+  assert.match(html,/id="discovery-banner" hidden aria-label="Nuevo desbloqueo"/);
+  assert.match(html,/id="discovery-caption"[^>]*>¡NUEVO DESBLOQUEO!</);
+  assert.doesNotMatch(html,/¡NUEVO DESCUBRIMIENTO!/);
  assert.match(html,/id="shop-discovery-count"/);
  assert.match(html,/id="shop-discovery-next"/);
 });
