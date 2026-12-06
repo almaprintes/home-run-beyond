@@ -2,18 +2,18 @@
   "version": 1,
   "generator": "tools/build_cosmetics.py",
   "counts": {
-    "previewFrames": 55,
-    "totalWithPreviews": 694,
-    "outfits": 55,
-    "outfitFrames": 552,
-    "uniformAlphaValidated": 552,
-    "bats": 51,
+    "previewFrames": 57,
+    "totalWithPreviews": 718,
+    "outfits": 57,
+    "outfitFrames": 572,
+    "uniformAlphaValidated": 572,
+    "bats": 53,
     "balls": 36,
     "ballsValidated": 36,
-    "total": 639
+    "total": 661
   },
   "normalizedPreviews": {
-    "count": 55,
+    "count": 57,
     "size": 382,
     "bodyHeight": 328,
     "baseline": 370
@@ -85,7 +85,9 @@
     "don_quijote",
     "sancho_panza",
     "robin_hood",
-    "little_john"
+    "little_john",
+    "rey_arturo",
+    "merlin"
   ],
   "bats": [
     "classic",
@@ -138,7 +140,9 @@
     "lanza_quijote",
     "cucharon_sancho",
     "flecha_robin",
-    "baston_little_john"
+    "baston_little_john",
+    "excalibur",
+    "baston_merlin"
   ],
   "balls": [
     "classic",
