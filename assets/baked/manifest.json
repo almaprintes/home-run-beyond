@@ -2,18 +2,18 @@
   "version": 1,
   "generator": "tools/build_cosmetics.py",
   "counts": {
-    "previewFrames": 53,
-    "totalWithPreviews": 670,
-    "outfits": 53,
-    "outfitFrames": 532,
-    "uniformAlphaValidated": 532,
-    "bats": 49,
+    "previewFrames": 55,
+    "totalWithPreviews": 694,
+    "outfits": 55,
+    "outfitFrames": 552,
+    "uniformAlphaValidated": 552,
+    "bats": 51,
     "balls": 36,
     "ballsValidated": 36,
-    "total": 617
+    "total": 639
   },
   "normalizedPreviews": {
-    "count": 53,
+    "count": 55,
     "size": 382,
     "bodyHeight": 328,
     "baseline": 370
@@ -83,7 +83,9 @@
     "exploradora_fantastica",
     "maestro_del_te",
     "don_quijote",
-    "sancho_panza"
+    "sancho_panza",
+    "robin_hood",
+    "little_john"
   ],
   "bats": [
     "classic",
@@ -134,7 +136,9 @@
     "mazo_flamenco",
     "baston_tetera",
     "lanza_quijote",
-    "cucharon_sancho"
+    "cucharon_sancho",
+    "flecha_robin",
+    "baston_little_john"
   ],
   "balls": [
     "classic",
