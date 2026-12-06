@@ -776,7 +776,7 @@ test('all 57 characters follow the Athletic scale standard, with grounded soles 
    }
   }
   assert.equal(batterRegistration(id,'ready',false),null);assert.equal(batterFrameHeight(300,id,null),300);
-  const preview=cosmeticPreviewUrl('outfit',id);assert.match(preview,/preview\.webp\?v=0\.77\.253$/);hashes.add(assertWebP(preview));
+  const preview=cosmeticPreviewUrl('outfit',id);assert.equal(preview,'./assets/baked/outfits/'+id+'/preview.webp?v='+JSON.parse(readFileSync(abs('./package.json'),'utf8')).version);hashes.add(assertWebP(preview));
   assert.ok(Math.abs(entry.preview.bodyHeight-report.preview.bodyHeight)<=2);
   assert.ok(Math.abs(entry.preview.sole-report.preview.baseline)<=2);
   assert.ok(entry.preview.bounds[0]>=2&&entry.preview.bounds[1]>=2&&entry.preview.bounds[2]<=report.preview.size-2&&entry.preview.bounds[3]<=report.preview.size-2);
