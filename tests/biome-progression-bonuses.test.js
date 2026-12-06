@@ -31,8 +31,8 @@ test('equipped and owned rarity bonuses are independent, not inventory stacking'
  s.equipped='maza';s.equippedOutfit='robot';s.equippedBall='cristal';
  const b=equipmentBonuses(s);assert.deepEqual(b,{power:.10,precision:.25,coins:.35});
  assert.ok(Math.abs(calculateShot(levels,0,b).initialSpeed/base.initialSpeed-1.10)<1e-10);
- assert.equal(calculateShot(levels,27).quality,'excellent');
- assert.equal(calculateShot(levels,27,b).quality,'perfect');
+ assert.equal(calculateShot(levels,80).quality,'excellent');
+ assert.equal(calculateShot(levels,80,b).quality,'perfect');
  // Outfit precision still improves batting timing (above), not the selected heading.
  for(let i=0;i<=104;i++){
   const t=aimSweepPeriod(levels.swing)*i/208;

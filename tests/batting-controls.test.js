@@ -24,7 +24,7 @@ test('classic cue, contact quality and restored difficulty use the same fixed cl
  }
  assert.equal(classicFocusSlowEnabled(g),true);
  assert.ok(advanceClassicFocusTime(w.start,.01,1.52,0,true,20)<w.start+.01);
- assert.equal(aimSweepPeriod(1,'classic'),2.1);assert.equal(aimSweepPeriod(1),1.7);
+ assert.equal(aimSweepPeriod(1,'classic'),3.5);assert.equal(aimSweepPeriod(1),3.2);
  assert.ok(swingPerfectHalfMs(20,'classic')>swingPerfectHalfMs(20));
  save.battingControl='momentum';assert.equal(classicFocusCue(g),null);assert.ok(focusCue(g));assert.equal(classicFocusSlowEnabled(g),false);
 });

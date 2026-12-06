@@ -28,10 +28,10 @@ test('choque con valla invierte velocidad y usa el mismo audio metálico',()=>{
 test('la señal verde coincide exactamente con el golpe perfecto, no cambia la dificultad',()=>{
  for(const duration of [1.2,1.52,2]){
   const center=.91*duration-batSpeedMs()/1000;
-  for(const ms of [-150,-100,-10,-8,0,8,10,100]){
+  for(const ms of [-150,-100,-71,-69,0,69,71,100]){
    const elapsed=center+ms/1000,guide=pitchTimingGuide(elapsed,duration);
    assert.equal(guide.phase==='perfect',calculateShot({power:1,swing:1},pitchTimingDeltaMs(elapsed,duration)).quality==='perfect');
-   assert.equal(guide.phase==='perfect',Math.abs(ms)<24);
+   assert.equal(guide.phase==='perfect',Math.abs(ms)<70);
   }
  }
 });

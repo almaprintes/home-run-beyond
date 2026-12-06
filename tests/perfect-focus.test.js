@@ -246,12 +246,12 @@ test('every visible color represents the actual scored hit at all reachable inst
  }
 });
 
-test('exact 48 ms beginner window includes both edges and excludes just outside',()=>{
+test('exact 140 ms beginner window includes both edges and excludes just outside',()=>{
  const save=initialSave(),duration=1.52,center=focusWindow(duration).center;
- for(const delta of [-24.001,-24,24,24.001]){
+ for(const delta of [-70.001,-70,70,70.001]){
   const pitchElapsed=center+delta/1000;
   const cue=focusCue({state:'pitching',save,pitchDuration:duration,pitchElapsed});
-  const expected=Math.abs(delta)<=24;
+  const expected=Math.abs(delta)<=70;
   assert.equal(cue.perfect,expected);
   assert.equal(cue.position>=cue.greenStart&&cue.position<=cue.greenEnd,expected);
   assert.equal(pitchTimingGuide(pitchElapsed,duration).quality==='perfect',expected);

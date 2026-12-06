@@ -7,7 +7,7 @@ import {equipmentBonuses} from '../src/cosmetic-catalog.js';
 test('the 333 power / 37 swing playtest has a roughly 10 ms base window instead of 73-80 ms',()=>{
  for(const control of ['classic','momentum']){
   const half=swingPerfectHalfMs(37,control,333);
-  assert.ok(half>4.9&&half<5.2);
+  assert.ok(half>4.8&&half<5.2);
   assert.ok(swingPerfectHalfMs(100,control,333)>half*1.5);
   assert.ok(swingPerfectHalfMs(167,control,333)>half*2);
   assert.ok(swingPerfectHalfMs(37,control,246)>half);

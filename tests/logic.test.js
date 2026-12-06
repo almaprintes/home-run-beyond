@@ -26,10 +26,10 @@ test('los precios aumentan claramente a niveles altos y guardan saldo',()=>{
 test('Swing widens perfect timing without raising maximum power or coin multiplier',()=>{
  const a={power:20,swing:1,multiplier:1},b={power:20,swing:1000,multiplier:1};
  assert.equal(batSpeedMs(1),batSpeedMs(100));
- assert.equal(swingPerfectHalfMs(1),24);
+ assert.equal(swingPerfectHalfMs(1),70);
  assert.equal(timingQuality(95,{swingLevel:1}),'excellent');
  assert.equal(timingQuality(75,{swingLevel:1000}),'perfect');
- assert.equal(timingQuality(85,{swingLevel:1000}),'excellent');
+ assert.equal(timingQuality(115,{swingLevel:1000}),'excellent');
  assert.equal(calculateShot(a,70).quality,'excellent');
  assert.equal(calculateShot(b,70).quality,'perfect');
  assert.deepEqual(calculateShot(a,0),calculateShot(b,0));

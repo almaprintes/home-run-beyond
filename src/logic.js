@@ -1,6 +1,7 @@
+import {swingImbalance} from './aiming.js?v=0.77.246';
 import {TUNNEL_REWARD,sanitizeTunnels} from './tunnel-challenge.js?v=0.77.102';
-import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.245';
-import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.245';
+import {BAT_CATALOG,OUTFIT_CATALOG,BALL_CATALOG,equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack} from './cosmetic-catalog.js?v=0.77.246';
+import {STARTER_DISCOVERIES,INITIAL_DISCOVERY_STATS,sanitizeDiscovery,isDiscovered} from './discoveries.js?v=0.77.246';
 export const SAVE_KEY='hrb-v1-progress';
 export const MAX_LEVEL=10000;
 export const MULTIPLIER_MAX_LEVEL=51;
@@ -138,22 +139,12 @@ export function claimBonus(save,key){
  if(!(key in save.levels)||save.levels[key]>=skillMaxLevel(key)||bonusCredits(save)<1)return false;
  save.levels[key]++;if(save.pendingLegacyBonuses>0)save.pendingLegacyBonuses--;else save.bonusClaims=(save.bonusClaims||0)+1;return true;
 }
-// Swing improves the perfect contact window, with diminishing returns.
-// Accessible early timing; balanced skill investment keeps a generous window.
-// High-power deficits retain the established advanced difficulty.
+// Balanced equipment starts with a forgiving 140 ms full window and never
+// gets harder with career level. Only excess Power creates timing pressure.
 export function swingPerfectHalfMs(level=1,control='momentum',power=1){
- const n=clamp(Number(level)||1,1,MAX_LEVEL),p=clamp(Number(power)||1,1,MAX_LEVEL);
- const legacy=control==='classic'?Math.min(120,9+10.2*Math.log2(1+(n-1)/5)):Math.min(108,9+9*Math.log2(1+(n-1)/5));
- // Preserve the familiar early game; at higher power both modes converge.
- const blend=clamp((p-50)/100,0,1),base=legacy*(1-blend)+Math.min(108,9+9*Math.log2(1+(n-1)/5))*blend;
- const beginnerBonus=15*Math.pow(1+(n-1)/25,-.65)*(1-clamp((p-20)/80,0,1));
- const accessibleBase=base+beginnerBonus;
- const deficit=Math.max(0,p-Math.max(50,2*n));
- const pressure=1+Math.pow(deficit/80,1.55);
- // A highly unbalanced loadout can have a sub-frame timing window.
- // Fade the minimum down only in the advanced game.
- const floor=9-5*clamp((p-60)/140,0,1);
- return Math.max(Math.min(accessibleBase,floor),accessibleBase/pressure);
+ const n=clamp(Number(level)||1,1,MAX_LEVEL);
+ const base=Math.min(108,70+(control==='classic'?4.4:4)*Math.log2(n));
+ return Math.max(4,base/(1+Math.pow(swingImbalance(n,power),1.15)));
 }
 export function perfectHalfMs(level=1,precision=0,control='momentum',power=1){
  return swingPerfectHalfMs(level,control,power)*(1+clamp(Number(precision)||0,0,.25));

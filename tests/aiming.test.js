@@ -22,9 +22,9 @@ test('la aguja recorre todo el sector angular a velocidad constante',()=>{
 
 test('Swing slows the compass uniformly without privileging any heading',()=>{
  assert.ok(aimSweepPeriod(14)>aimSweepPeriod(1));
- assert.equal(aimSweepPeriod(1),1.7);
+ assert.equal(aimSweepPeriod(1),3.2);
  assert.ok(aimSweepPeriod(10000)>aimSweepPeriod(1000));
- for(const n of [1,5,20,60,1000,10000])assert.ok(Math.abs((4*SWEEP_MAX_RAD/aimSweepPeriod(n))*aimSwingFactor(n)-4*SWEEP_MAX_RAD/1.7)<1e-12);
+ for(const n of [1,5,20,60,1000,10000])assert.ok(Math.abs((4*SWEEP_MAX_RAD/aimSweepPeriod(n))*aimSwingFactor(n)-4*SWEEP_MAX_RAD/3.2)<1e-12);
  for(const level of [1,14,10000]){
   const period=aimSweepPeriod(level);
   for(let i=0;i<=104;i++){
@@ -145,9 +145,9 @@ test('el reloj conserva fracciones de fotograma de la entrada',()=>{
  test('power far above Swing accelerates the compass without changing its angular sector or applying center assistance',()=>{
  for(const control of ['classic','momentum']){
   const period=aimSweepPeriod(37,control,333);
-  assert.ok(period>.40&&period<.44);
+  assert.ok(period>.40&&period<.50);
   assert.ok(aimSweepPeriod(100,control,333)>period*2);
-  assert.ok(aimSweepPeriod(167,control,333)>3);
+  assert.ok(aimSweepPeriod(167,control,333)>2.5);
   assert.ok(aimSweepPeriod(37,control,500)<period);
   assert.ok(Math.abs(preciseAim(period/4,37,control,333))<1e-12);
   assert.ok(Math.abs(preciseAim(period/2,37,control,333)+SWEEP_MAX_RAD)<1e-12);
@@ -166,4 +166,16 @@ test('advanced compass uses power pressure on release and preserves golf pack be
    assert.ok(Math.abs(g.pendingShot.direction)<1e-12);
   }
  }finally{if(old===undefined)delete globalThis.document;else globalThis.document=old}
+});
+
+test('balanced aim never accelerates with career level; only excess Power speeds it up',()=>{
+ for(const control of ['momentum','classic']){
+  let prev=0;
+  for(let n=1;n<=10000;n++){
+   const period=aimSweepPeriod(n,control,n);assert.ok(period>=prev);prev=period;
+   assert.equal(aimSweepPeriod(n,control,Math.min(10000,n+Math.floor(Math.max(3,.15*n)))),period);
+  }
+  assert.ok(aimSweepPeriod(1,control,10)<aimSweepPeriod(1,control,1));
+  assert.ok(aimSweepPeriod(10,control,10)>=aimSweepPeriod(1,control,1));
+ }
 });

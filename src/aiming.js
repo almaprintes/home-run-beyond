@@ -1,13 +1,15 @@
 export const SWEEP_MAX_RAD=52*Math.PI/180;
 // Angular velocity is inversely proportional to effective Swing, with diminishing returns.
 export function aimSwingFactor(swingLevel=1){return 1+.12*Math.log2(Math.max(1,Math.min(10000,Number(swingLevel)||1)))}
-export function aimSweepPeriod(swingLevel=1,control='momentum',power=1){
+// A three-level minimum buffer allows alternating purchases, and a 15%
+// relative buffer protects balanced advanced builds. Both controls share it.
+export function swingImbalance(swingLevel=1,power=1){
  const n=Math.max(1,Math.min(10000,Number(swingLevel)||1)),p=Math.max(1,Math.min(10000,Number(power)||1));
- const normal=1.7*aimSwingFactor(n),classic=2.1+Math.min(1.1,Math.log2(n)*.13);
- const blend=Math.max(0,Math.min(1,(p-50)/100));
- const base=control==='classic'?classic*(1-blend)+normal*blend:normal;
- const deficit=Math.max(0,p-Math.max(50,2*n));
- return Math.max(.30,base/(1+Math.pow(deficit/85,1.55)));
+ return Math.max(0,p-n-Math.max(3,.15*n))/Math.max(12,.65*n);
+}
+export function aimSweepPeriod(swingLevel=1,control='momentum',power=1){
+ const base=(control==='classic'?3.5:3.2)*aimSwingFactor(swingLevel);
+ return Math.max(.30,base/(1+Math.pow(swingImbalance(swingLevel,power),.95)));
 }
 export function aimBarPosition(elapsedSeconds,swingLevel=1,control='momentum',power=1){
  if(!Number.isFinite(elapsedSeconds))return -1;
