@@ -207,7 +207,7 @@ export const EQUIPMENT_PACKS=Object.freeze([
  {id:'robot',name:'Robótico',icon:'🤖',outfit:'robot',bat:'titanio',ball:'tuerca',bonus:.05,scope:'power'},
  {id:'fisher',name:'Pescador',icon:'🎣',outfit:'pescador',bat:'trucha',ball:'playa',bonus:.50,scope:'gull'},
  {id:'gold',name:'Campeón dorado',icon:'🏆',outfit:'gold',bat:'gold',ball:'dorada',bonus:.20,scope:'record'},
- {id:'balloon-hunter',name:'Cazaglobos',icon:'🎈',outfit:'vaquero',bat:'paraguas',ball:'playa',bonus:.50,scope:'balloon'},
+ {id:'balloon-hunter',name:'Cazaglobos',icon:'🎈',outfit:'vaquero',bat:'paraguas',ball:'playa',bonus:.50,chanceBonus:1,scope:'balloon'},
  {id:'fire',name:'Bombero',icon:'🚒',outfit:'bombero',bat:'fuego',ball:'sol',bonus:.25,scope:'water'}
 ].map(Object.freeze));
 export function packPieces(pack,save){
@@ -220,6 +220,7 @@ export function activeEquipmentPack(save){
 // Pack bonuses are independent of individual item rarity and only active on complete sets.
 export function packAimFactor(save){const p=activeEquipmentPack(save);return p?.scope==='aim'?1+p.bonus:1;}
 export function packBalloonFactor(save){const p=activeEquipmentPack(save);return p?.scope==='balloon'?1+p.bonus:1;}
+export function packBalloonChanceFactor(save){const p=activeEquipmentPack(save);return p?.scope==='balloon'?1+p.chanceBonus:1;}
 export function packBonusLabel(pack){
  const pct=Math.round(pack.bonus*100);
  switch(pack.scope){
@@ -229,7 +230,7 @@ export function packBonusLabel(pack){
   case 'power':return '+'+pct+'% VELOCIDAD DE SALIDA EXTRA';
   case 'gull':return '+'+pct+'% PREMIO POR GAVIOTA';
   case 'record':return '+'+pct+'% MONEDAS DE DISTANCIA AL BATIR RÉCORD';
-  case 'balloon':return '+'+pct+'% RADIO Y PROBABILIDAD DE GLOBOS';
+  case 'balloon':return '+'+pct+'% RADIO · PROBABILIDAD DE GLOBOS ×'+(1+pack.chanceBonus);
   case 'water':return '+'+pct+'% MONEDAS DE DISTANCIA AL TOCAR AGUA';
   default:return '+'+pct+'% MONEDAS POR BATAZO';
  }

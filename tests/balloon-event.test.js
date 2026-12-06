@@ -7,26 +7,29 @@ import {balloonLaunchSites,drawBalloonZone,groundAt,surfaceBelowBall} from '../s
 import {BaseballGame} from '../src/game.js';
 import {BATTER_ASSETS,BatterSprites} from '../src/sprites.js';
 import {initialSave} from '../src/logic.js';
-test('eighteen fixed clear balloon sites in six biomes; active sites are selected before launch',()=>{
- const sites=balloonLaunchSites();assert.equal(sites.length,18);
- for(const biome of new Set(sites.map(s=>s.biome)))assert.equal(sites.filter(s=>s.biome===biome).length,3);
- assert.equal(rollBalloonSites(sites,()=>.25).length,0);
- assert.equal(rollBalloonSites(sites,()=>.249).length,18);
- assert.equal(BALLOON_CHANCE,.25);
- for(const site of sites)for(let radius=0;radius<=15;radius+=5)for(let k=0;k<32;k++){
+test('thirty fixed clear balloon sites in six biomes; active sites are selected before launch',()=>{
+ const sites=balloonLaunchSites();assert.equal(sites.length,30);
+ for(const biome of new Set(sites.map(s=>s.biome)))assert.equal(sites.filter(s=>s.biome===biome).length,5);
+ assert.equal(rollBalloonSites(sites,()=>.50).length,0);
+ assert.equal(rollBalloonSites(sites,()=>.499).length,30);
+ assert.equal(BALLOON_CHANCE,.50);
+ for(const site of sites)for(let radius=0;radius<=25;radius+=5)for(let k=0;k<32;k++){
   const x=site.x+radius*Math.cos(k*Math.PI/16),z=site.z+radius*Math.sin(k*Math.PI/16),g=groundAt(x,z);
   assert.ok(['grass','sand','snow'].includes(g.type));assert.ok(Math.abs(g.y-site.y)<=2.1);
   assert.ok(surfaceBelowBall({x,y:g.y+100,z}).y<=g.y+.1);
  }
 });
-test('magnetic circle has exactly 30m diameter, and landing is guaranteed inside an active circle',()=>{
+test('magnetic circle has exactly 50m diameter, and landing is guaranteed inside an active circle',()=>{
  const site=rollBalloonSites(balloonLaunchSites(),()=>.1)[0],points=balloonZonePoints(site,groundAt);
- assert.equal(BALLOON_RADIUS,15);assert.equal(points.length,41);
- for(const p of points)assert.ok(Math.abs(Math.hypot(p.x-site.x,p.z-site.z)-15)<1e-8);
+ assert.equal(BALLOON_RADIUS,25);assert.equal(points.length,41);
+ for(const p of points)assert.ok(Math.abs(Math.hypot(p.x-site.x,p.z-site.z)-25)<1e-8);
  const calls=[];drawBalloonZone({box(...a){calls.push(a)}},site);assert.equal(calls.length,40);
- for(const d of [0,14.999,15,15.001]){
+ for(const d of [0,24.999,25,25.001]){
   const x=site.x+d,z=site.z,y=groundAt(x,z).y+1.45;
-  assert.equal(!!planBalloon({x,y,z},[site],groundAt),d<=15);
+  assert.equal(!!planBalloon({x,y,z},[site],groundAt),d<=25);
+  assert.equal(!!planBalloon({x,y:y+4.99,z},[site],groundAt),d<=25);
+  assert.equal(!!planBalloon({x,y:y+5,z},[site],groundAt),d<=25);
+  assert.equal(planBalloon({x,y:y+5.01,z},[site],groundAt),null);
   assert.equal(planBalloon({x,y:y+8,z},[site],groundAt),null);
   assert.equal(planBalloon({x,y,z,balloonUsed:true},[site],groundAt),null);
   assert.equal(planBalloon({x,y,z},[],groundAt),null);
@@ -57,14 +60,20 @@ test('original approved transparent balloon art is included and cached',()=>{
  assert.ok(readFileSync(new URL('../sw.js',import.meta.url),'utf8').includes(BATTER_ASSETS.balloon));
 });
 
-test('balloon hunter increases appearance chance and the exact visible capture radius by 50 percent',()=>{
- const sites=balloonLaunchSites(22.5);assert.ok(sites.length>0);
- assert.equal(rollBalloonSites(sites,()=>.374,1.5).length,sites.length);
- assert.equal(rollBalloonSites(sites,()=>.375,1.5).length,0);
- assert.equal(rollBalloonSites(sites,()=>.374).length,0);
- for(const site of sites){assert.equal(site.radius,22.5);const active={...site,tripRoll:.2,distanceRoll:.5,lateralRoll:.5};
-  for(const p of balloonZonePoints(site,groundAt))assert.ok(Math.abs(Math.hypot(p.x-site.x,p.z-site.z)-22.5)<1e-8);
-  for(const d of [15.01,22.49,22.51]){const x=site.x+d,z=site.z,y=groundAt(x,z).y+1.45;assert.equal(!!planBalloon({x,y,z},[active],groundAt),d<=22.5);}
+test('balloon hunter doubles appearance probability and increases exact visible radius by 50 percent',()=>{
+ const sites=balloonLaunchSites(37.5);assert.ok(sites.length>=18);
+ assert.equal(rollBalloonSites(sites,()=>.999,2).length,sites.length);
+ assert.equal(rollBalloonSites(sites,()=>.50,2).length,sites.length);
+ assert.equal(rollBalloonSites(sites,()=>.50).length,0);
+ for(const site of sites){assert.equal(site.radius,37.5);const active={...site,tripRoll:.2,distanceRoll:.5,lateralRoll:.5};
+  for(const p of balloonZonePoints(site,groundAt))assert.ok(Math.abs(Math.hypot(p.x-site.x,p.z-site.z)-37.5)<1e-8);
+  for(const d of [25.01,37.49,37.51]){const x=site.x+d,z=site.z,y=groundAt(x,z).y+1.45;assert.equal(!!planBalloon({x,y,z},[active],groundAt),d<=37.5);}
  }
- assert.equal(balloonLaunchSites().length,18);
+ assert.equal(balloonLaunchSites().length,30);
+});
+
+test('a low airborne pass triggers capture through the actual simulation step',()=>{
+ const site=rollBalloonSites(balloonLaunchSites(),()=>.1)[0],g=Object.create(BaseballGame.prototype);
+ Object.assign(g,{state:'flight',save:initialSave(),clock:1,balloonSites:[site],ball:{x:site.x,y:site.y+1.45+3,z:site.z,vx:0,vy:-2,vz:3,maxZ:site.z,bounces:0},endFlightHold(){},toast(){}});
+ g.simulateStep(1/120);assert.equal(g.state,'balloon');assert.ok(g.ball.balloonPlan);
 });

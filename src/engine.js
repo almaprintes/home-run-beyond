@@ -1,8 +1,8 @@
-import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS,pineGroundMeshes,PINE_GROUND_BANDS} from './rural-roads.js?v=0.77.254';
-import {riverValleyMeshes} from './river-valley.js?v=0.77.254';
+import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS,pineGroundMeshes,PINE_GROUND_BANDS} from './rural-roads.js?v=0.77.255';
+import {riverValleyMeshes} from './river-valley.js?v=0.77.255';
 import {championFigureMesh} from './champion-figure.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.254';
+import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.255';
 import {pitcherPose} from './pitcher.js?v=0.77.88';
 // Motor 3D propio WebGL2: sin modelos, texturas, fuentes externas ni dependencias.
 const VERT=`#version 300 es
@@ -403,7 +403,7 @@ export class Renderer{
    const img=new Image();
    img.onload=()=>{originals.set(layer,img);remaining--;uploadMaterials();};
    img.onerror=()=>{remaining--;uploadMaterials();};
-   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.254';
+   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.255';
   }
   atlas.src='./assets/materials-atlas-v2.png?v=0.77.0';
  }

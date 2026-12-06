@@ -1,13 +1,13 @@
-import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.254';
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralLaneBounds,ruralLaneSurface,RURAL_TAPER_START,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,PINE_GROUND_END,PINE_GROUND_START,PINE_GROUND_BANDS,pineGroundHeight,valleyCreekBounds,valleyCreekAt,valleyWaterY,CREEK_START,CREEK_END,CASCADE_LIP,CASCADE_FOOT,LAKE_Y} from './rural-roads.js?v=0.77.254';
+import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.255';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralLaneBounds,ruralLaneSurface,RURAL_TAPER_START,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,PINE_GROUND_END,PINE_GROUND_START,PINE_GROUND_BANDS,pineGroundHeight,valleyCreekBounds,valleyCreekAt,valleyWaterY,CREEK_START,CREEK_END,CASCADE_LIP,CASCADE_FOOT,LAKE_Y} from './rural-roads.js?v=0.77.255';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.254';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.254';
-import {lerp} from './engine.js?v=0.77.254';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.255';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.255';
+import {lerp} from './engine.js?v=0.77.255';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.254';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.255';
 // Mundo entero dibujado con primitivas low-poly, sin ningún asset externo.
 const PI=Math.PI,SHOULDER_CLEARANCE=8;
 export const rand=(a,b=0)=>{let n=Math.sin(a*127.1+b*311.7+26.63)*43758.5453;return n-Math.floor(n)};
@@ -63,7 +63,7 @@ export function drawLandscapeTree(r,x,z,h=7,seed=1,detail=false){
 }
 function tree(r,x,z,h=7,seed=1){drawLandscapeTree(r,x,z,h,seed,false);}
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.254';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.255';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -2176,13 +2176,13 @@ export function balloonLaunchSites(radius=BALLOON_RADIUS){
  if(balloonSiteCache.has(radius))return balloonSiteCache.get(radius);
  const clearance=radius+6;
  const sites=[],compatible=['port','hills','valley','pines','desert','tundra'];
- for(const biome of BIOMES.filter(b=>compatible.includes(b.id)))for(let i=0;i<3;i++){
-  const nominal=biome.start+(biome.end-biome.start)*(.20+.30*i);
+ for(const biome of BIOMES.filter(b=>compatible.includes(b.id)))for(let i=0;i<5;i++){
+  const nominal=biome.start+(biome.end-biome.start)*[.20,.50,.80,.35,.65][i];
   let selected=null;
-  for(let dz=0;dz<=240&&!selected;dz+=20)for(const sign of [1,-1]){
+  for(let dz=0;dz<=300&&!selected;dz+=10)for(const sign of [1,-1]){
    const z=Math.round(nominal+sign*dz);if(z<biome.start+35||z>biome.end-35||ROAD_CENTERS.some(c=>Math.abs(c-z)<36))continue;
-   for(const x of [(-1)**i*75,-((-1)**i)*75,0,110,-110,205,-205,235,-235,45,-45]){
-    if(sites.some(s=>Math.hypot(x-s.x,z-s.z)<65)||ruralRoadOverlaps(x-clearance,x+clearance,z-clearance,z+clearance,3)||ruralBranchOverlaps(x-clearance,x+clearance,z-clearance,z+clearance,3)||drySites.some(q=>ruralOverlaps(q,x,z,clearance*2,clearance*2,5)))continue;
+   for(const x of [(-1)**i*45,-((-1)**i)*45,0,(-1)**i*75,-((-1)**i)*75,110,-110,145,-145,175,-175,205,-205,235,-235,260,-260]){
+    if(sites.some(s=>Math.hypot(x-s.x,z-s.z)<Math.max(65,2*radius+8))||ruralRoadOverlaps(x-clearance,x+clearance,z-clearance,z+clearance,3)||ruralBranchOverlaps(x-clearance,x+clearance,z-clearance,z+clearance,3)||drySites.some(q=>ruralOverlaps(q,x,z,clearance*2,clearance*2,5)))continue;
     const g=groundAt(x,z);if(!['grass','sand','snow'].includes(g.type))continue;
     let valid=true;
     for(let k=0;k<16;k++){
@@ -2190,7 +2190,13 @@ export function balloonLaunchSites(radius=BALLOON_RADIUS){
      if(gg.type!==g.type||Math.abs(gg.y-g.y)>2.0){valid=false;break;}
     }
     if(!valid)continue;
-    const props=[];for(let j=Math.floor((z-45)/40);j<=Math.floor((z+45)/40);j++)props.push(...farSolidProps(j));
+    // Check the whole capture disk, not just the outer ring, before exposing a larger zone.
+    for(let d=5;d<=radius+1e-8&&valid;d+=5)for(let k=0;k<32;k++){
+     const a=k*Math.PI/16,xx=x+Math.cos(a)*d,zz=z+Math.sin(a)*d,gg=groundAt(xx,zz);
+     if(gg.type!==g.type||Math.abs(gg.y-g.y)>2.0){valid=false;break;}
+    }
+    if(!valid)continue;
+    const props=[];for(let j=Math.floor((z-radius-35)/40);j<=Math.floor((z+radius+35)/40);j++)props.push(...farSolidProps(j));
     if(props.some(q=>Math.abs(x-q.x)<radius+7+Math.hypot(q.w,q.d)/2&&Math.abs(z-q.z)<radius+7+Math.hypot(q.w,q.d)/2))continue;
     selected={id:biome.id+'-'+i,biome:biome.id,x,y:g.y,z,radius};break;
    }

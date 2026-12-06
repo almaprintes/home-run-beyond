@@ -24,7 +24,7 @@ export function bakedAssetUrl(category,id,pose='ready',withoutBat=false){
 }
 export function cosmeticPreviewUrl(category,id){
  if(!/^[a-z0-9_]+$/.test(String(id)))throw Error('Invalid cosmetic id');
- return category==='outfit'?'./assets/baked/outfits/'+id+'/preview.webp?v=0.77.254':bakedAssetUrl(category,id);
+ return category==='outfit'?'./assets/baked/outfits/'+id+'/preview.webp?v=0.77.255':bakedAssetUrl(category,id);
 }
 export function equippedAssetPaths(outfitId,batId,ballId){
  const files=[];

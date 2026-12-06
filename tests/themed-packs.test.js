@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EQUIPMENT_PACKS,activeEquipmentPack,equipmentBonuses,cosmeticItem,packAimFactor,packBalloonFactor,packBonusLabel} from '../src/cosmetic-catalog.js';
+import {EQUIPMENT_PACKS,activeEquipmentPack,equipmentBonuses,cosmeticItem,packAimFactor,packBalloonFactor,packBalloonChanceFactor,packBonusLabel} from '../src/cosmetic-catalog.js';
 import {initialSave,equipPack,calculateShot,coinRewardBreakdown,settleShot,GULL_REWARD} from '../src/logic.js';
 import {BaseballGame} from '../src/game.js';
 const equip=id=>{const p=EQUIPMENT_PACKS.find(x=>x.id===id),s=initialSave();s.owned.push(p.bat);s.ownedOutfits.push(p.outfit);s.ownedBalls.push(p.ball);assert.equal(equipPack(s,id),true);return s;};
@@ -50,8 +50,9 @@ test('gold only rewards a new personal record, fire only rewards actual water co
 });
 
 test('balloon hunter grants the capture factor only with three owned equipped pieces',()=>{
- const s=equip('balloon-hunter');assert.equal(packBalloonFactor(s),1.5);
+ const s=equip('balloon-hunter');assert.equal(packBalloonFactor(s),1.5);assert.equal(packBalloonChanceFactor(s),2);
+ assert.match(packBonusLabel(activeEquipmentPack(s)),/×2/);
  const b=base(s);assert.equal(settleShot(s,1000).coins,b);
- s.equipped='classic';assert.equal(packBalloonFactor(s),1);
- s.equipped='paraguas';s.ownedBalls=['classic'];assert.equal(packBalloonFactor(s),1);
+ s.equipped='classic';assert.equal(packBalloonFactor(s),1);assert.equal(packBalloonChanceFactor(s),1);
+ s.equipped='paraguas';s.ownedBalls=['classic'];assert.equal(packBalloonFactor(s),1);assert.equal(packBalloonChanceFactor(s),1);
 });

@@ -1,22 +1,22 @@
-import {BALLOON_RADIUS,rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.254';
-import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.254';
+import {BALLOON_RADIUS,BALLOON_CAPTURE_HEIGHT,rollBalloonSites,planBalloon,balloonPose} from './balloon-event.js?v=0.77.255';
+import {planBallRest,advanceBallRest,advanceNutGroundRoll,NUT_TIP_SPEED} from './ball-settle.js?v=0.77.255';
 import {traceTunnelPortal,tunnelCameraPose,tunnelCameraX} from './tunnel-challenge.js?v=0.77.102';
-import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.254';
-import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBalloonFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.254';
-import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.254';
-import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,traceStadiumScoreboardCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.254';
-import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.254';
-import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,recordCareerHit,recordCareerStrike,careerSummary,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.254';
-import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.254';
+import {ballShapeProfile,ballSlopeBarrier} from './ball-shapes.js?v=0.77.255';
+import {equipmentBonuses,EQUIPMENT_PACKS,packPieces,activeEquipmentPack,cosmeticItem,packAimFactor,packBalloonFactor,packBalloonChanceFactor,packBonusLabel} from './cosmetic-catalog.js?v=0.77.255';
+import {Renderer,CanvasRenderer,lerp} from './engine.js?v=0.77.255';
+import {drawWorld,groundAt,riverValleyHeight,freezeWaterAt,surfaceBelowBall,areaAt,traceBuildingCollision,traceFountainCollision,traceChampionStatueCollision,traceFarSolidCollision,traceStadiumContainerCollision,traceStadiumFenceCollision,traceStadiumScoreboardCollision,tryTunnelSquirrel,tunnelSquirrelPose,dryDecorAt,balloonLaunchSites} from './world.js?v=0.77.255';
+import {traceSideBoundary,WORLD_CENTER_X,worldHalfWidthAt,worldHalfWidthSlopeAt,clampWorldX} from './biomes.js?v=0.77.255';
+import {CAR_REWARD,GULL_REWARD,GLASS_COST,SAVE_KEY,sanitizeSave,initialSave,createCatalogTestSave,formatInt,upgradeCost,upgrade,bonusCredits,bonusProgress,BONUS_EVERY,claimBonus,skillMaxLevel,calculateShot,pitchTimingDeltaMs,pitchTimingGuide,swingPerfectHalfMs,settleShot,recordCareerHit,recordCareerStrike,careerSummary,forwardDistance,coinMultiplier,MILESTONES,COSMETICS,OUTFITS,BALL_STYLES,SHOP_SECTIONS,equipCosmetic,equipPack,qualityNames,clamp} from './logic.js?v=0.77.255';
+import {recordDiscoveryShot,discoveredCount,nextDiscoveryHint,isDiscovered,discoveryRegion} from './discoveries.js?v=0.77.255';
 import {GameAudio} from './audio.js?v=0.77.88';
 import {hasRewardedAds,showRewardedAd} from './rewarded.js?v=0.77.88';
-import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.254';
-import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.254';
-import {cosmeticPreviewUrl} from './baked-assets.js?v=0.77.254';
-import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.254';
+import {preciseAim,redirectShot,aimDegrees,aimCompassRotation,aimDirection,aimSweepPeriod} from './aiming.js?v=0.77.255';
+import {BatterSprites,equipmentSupport} from './sprites.js?v=0.77.255';
+import {cosmeticPreviewUrl} from './baked-assets.js?v=0.77.255';
+import {ImpactEffects,hitStopDuration} from './impact-fx.js?v=0.77.255';
 import {pitchBallSpin,initBallSpin,onSpinImpact,integratePhysicalSpin,advanceVisualSpin,freezeBallSpin} from './ball-spin.js?v=0.77.88';
 import {traceTrafficCollision,trafficDeflection,registerTrafficHit} from './traffic.js?v=0.77.88';
-import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.254';
+import {advanceFocusTime,focusCue,momentumTimingDeltaMs,preloadMomentumArt,advanceClassicFocusTime,classicFocusWindow,classicFocusSlowEnabled,focusEnabled} from './perfect-focus.js?v=0.77.255';
 import {pitcherReactionPlan,PITCH_WINDUP_SECONDS} from './pitcher.js?v=0.77.88';
 import {traceAirTraffic,gullDeflection} from './gulls.js?v=0.77.88';
 const el=id=>document.getElementById(id);
@@ -903,7 +903,7 @@ export class BaseballGame{
   el('region').hidden=true;this.pitch=0;this.swing=0;this.pitchElapsed=-PITCH_WINDUP_SECONDS;this.momentumPhase=0;this.focusSoundPlayed=false;
   this.ball=null;this.distance=0;this.pendingShot=null;
   const balloonFactor=packBalloonFactor(this.save);
-  this.balloonSites=rollBalloonSites(balloonLaunchSites(BALLOON_RADIUS*balloonFactor),Math.random,balloonFactor);
+  this.balloonSites=rollBalloonSites(balloonLaunchSites(BALLOON_RADIUS*balloonFactor),Math.random,packBalloonChanceFactor(this.save));
   this.updatePitchGuide();
   el('result').hidden=true;el('record-badge').hidden=true;
   el('impact').textContent='';el('distance').textContent='0';el('controls').hidden=true;
@@ -1251,6 +1251,8 @@ export class BaseballGame{
     b.x=x;b.z=z;ground=contact;
    }
   }
+  // The marked circle catches low passes as well as bounces and rolling balls.
+  if(b.y>ground.y+radius&&b.y<=ground.y+radius+BALLOON_CAPTURE_HEIGHT&&this.tryBalloonCapture())return;
   let iceContact=false,slowSlopeContact=false,creepSettled=false,naturalSlopeContact=false;
   if(b.y<=ground.y+radius){
    b.y=ground.y+radius;

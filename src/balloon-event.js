@@ -1,5 +1,5 @@
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.254';
-export const BALLOON_RADIUS=15,BALLOON_HEIGHT=25,BALLOON_CHANCE=.25;
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH} from './biomes.js?v=0.77.255';
+export const BALLOON_RADIUS=25,BALLOON_HEIGHT=25,BALLOON_CHANCE=.50,BALLOON_CAPTURE_HEIGHT=5;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},mix=(a,b,t)=>a+(b-a)*t;
 export function rollBalloonSites(sites,random=Math.random,factor=1){
  const chance=clamp(BALLOON_CHANCE*factor,0,1);
@@ -12,7 +12,8 @@ export function planBalloon(ball,sites,groundAt){
  if(!ball||ball.balloonUsed||ball.tunnelEntry||ball.waterState||!sites?.length||![ball.x,ball.y,ball.z].every(Number.isFinite))return null;
  const site=sites.find(p=>Math.hypot(p.x-ball.x,p.z-ball.z)<=(p.radius??BALLOON_RADIUS)+1e-8);
  if(!site)return null;
- const g=groundAt(ball.x,ball.z);if(g.type==='water'||Math.abs(ball.y-g.y-1.45)>.16)return null;
+ const g=groundAt(ball.x,ball.z),clearance=ball.y-g.y-1.45;
+ if(!['grass','sand','snow'].includes(g.type)||clearance<-.16||clearance>BALLOON_CAPTURE_HEIGHT+1e-8)return null;
  const distance=balloonTravelDistance(site.tripRoll,site.distanceRoll);
  const endZ=ball.z+distance,endX=clamp(site.x+(site.lateralRoll-.5)*140,WORLD_CENTER_X-200,WORLD_CENTER_X+200);
  let peak=Math.max(site.y,groundAt(endX,endZ).y);
