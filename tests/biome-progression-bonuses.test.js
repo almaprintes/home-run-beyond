@@ -15,6 +15,8 @@ test('all 146 cosmetics have a real region or an explicit long-distance goal',()
   total++;
  }
  assert.equal(total,146);
+ assert.equal(discoveryRegion('outfit','rey_arturo').id,'distance');
+ assert.equal(discoveryRegion('outfit','rey_arturo').at,12000);
  assert.equal(discoveryRegion('ball','saltarina').id,'volcano');
  assert.equal(discoveryRegion('ball','saltarina').at,12000);
  assert.equal(discoveryRegion('outfit','pirata').id,'port');

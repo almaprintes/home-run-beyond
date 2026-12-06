@@ -864,7 +864,7 @@ test('Arthurian literary duo: five unique approved poses per character, all bats
  const anchors=JSON.parse(readFileSync(new URL('../assets/approved/outfits/'+id+'/anchors.json',import.meta.url),'utf8'));
  assert.deepEqual(OUTFIT_WEAPON_POSES[id],anchors);
  const hashes=new Set();for(const pose of OUTFIT_POSES){const a=anchors[pose];assert.equal(a.footY,.95);assert.ok([...a.grip,...a.tip].every(v=>v>0&&v<1));const uri=bakedAssetUrl('outfit',id,pose,true);assert.match(uri,/v=0\.77\.252$/);hashes.add(assertWebP(uri));assert.notEqual(assertWebP(bakedAssetUrl('outfit',id,pose)),assertWebP(uri));for(const bat of BAT_CATALOG){const p=weaponPlacement(pose,0,0,560,480,id,bat.id);assert.equal(p.x,a.grip[0]*560);assert.equal(p.y,a.grip[1]*480);assert.ok(p.scale>0);}}assert.equal(hashes.size,5);
- const item=OUTFIT_CATALOG.find(x=>x.id===id);assert.equal(item.rarity,'ÉPICO');assert.equal(item.bonus,15);
+ const item=OUTFIT_CATALOG.find(x=>x.id===id);assert.equal(item.rarity,id==='rey_arturo'?'LEYENDA':'ÉPICO');assert.equal(item.bonus,id==='rey_arturo'?25:15);
  }
 });
 

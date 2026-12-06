@@ -14,7 +14,7 @@ const STAGES=[
  ['port','bat:trucha bat:remo bat:pezespada bat:pata_de_palo bat:paraguas ball:playa ball:sandia ball:calavera outfit:pescador outfit:pirata'],
  ['hills','bat:pala bat:rastrillo bat:zanahoria bat:platano ball:calabaza outfit:rugby_verde outfit:ciclismo outfit:cricket outfit:tenis_blanco'],
  ['valley','bat:baston_estelar bat:piruleta ball:golf ball:donut ball:caramelo outfit:golfista outfit:boxeo outfit:acrobata'],
- ['pines','bat:hueso ball:ojo outfit:ninja outfit:karate outfit:arquera_ignea outfit:edward_cullen outfit:doc_brown outfit:harry_potter outfit:hermione_granger outfit:count_dracula outfit:abraham_van_helsing bat:baston_dracula bat:estaca_van_helsing outfit:victor_frankenstein outfit:frankenstein_creature bat:bobina_victor bat:electrodo_criatura outfit:exploradora_fantastica outfit:maestro_del_te bat:mazo_flamenco bat:baston_tetera outfit:don_quijote outfit:sancho_panza bat:lanza_quijote bat:cucharon_sancho outfit:robin_hood outfit:little_john bat:flecha_robin bat:baston_little_john outfit:rey_arturo outfit:merlin bat:excalibur bat:baston_merlin'],
+ ['pines','bat:hueso ball:ojo outfit:ninja outfit:karate outfit:arquera_ignea outfit:edward_cullen outfit:doc_brown outfit:harry_potter outfit:hermione_granger outfit:count_dracula outfit:abraham_van_helsing bat:baston_dracula bat:estaca_van_helsing outfit:victor_frankenstein outfit:frankenstein_creature bat:bobina_victor bat:electrodo_criatura outfit:exploradora_fantastica outfit:maestro_del_te bat:mazo_flamenco bat:baston_tetera outfit:don_quijote outfit:sancho_panza bat:lanza_quijote bat:cucharon_sancho outfit:robin_hood outfit:little_john bat:flecha_robin bat:baston_little_john outfit:merlin bat:excalibur bat:baston_merlin'],
  ['mountain','bat:varita bat:varita_harry bat:varita_hermione bat:hielo ball:nieve'],
  ['volcano','bat:fuego bat:antorcha ball:bomba ball:saltarina outfit:bombero'],
  ['desert','bat:cactus outfit:vaquero'],
@@ -28,7 +28,7 @@ for(const [id,keys] of STAGES){
  for(const key of keys.split(' ')){if(themed.has(key))throw Error('Duplicate theme '+key);themed.set(key,Object.freeze({id,at:b.start,label:b.name}));}
 }
 // The map has no space biome yet. These are long-distance challenges, not fictitious regions.
-for(const [key,at] of Object.entries({'bat:nova':20000,'bat:tentaculo':40000,'ball:sol':20000,'ball:luna':22000,'ball:tierra':24000,'ball:marte':26000,'ball:saturno':40000,'ball:meteorito':30000,'outfit:astronauta':20000,'outfit:robot':40000})){
+for(const [key,at] of Object.entries({'bat:nova':20000,'bat:tentaculo':40000,'ball:sol':20000,'ball:luna':22000,'ball:tierra':24000,'ball:marte':26000,'ball:saturno':40000,'ball:meteorito':30000,'outfit:astronauta':20000,'outfit:robot':40000,'outfit:rey_arturo':12000})){
  themed.set(key,Object.freeze({id:'distance',at,label:'RETO DE '+at.toLocaleString('es-ES')+' M'}));
 }
 export function discoveryRegion(category,id){return themed.get(category+':'+id)||{id:'stadium',at:0,label:'ESTADIO'}}
