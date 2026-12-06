@@ -2,18 +2,18 @@
   "version": 1,
   "generator": "tools/build_cosmetics.py",
   "counts": {
-    "previewFrames": 51,
-    "totalWithPreviews": 646,
-    "outfits": 51,
-    "outfitFrames": 512,
-    "uniformAlphaValidated": 512,
-    "bats": 47,
+    "previewFrames": 53,
+    "totalWithPreviews": 670,
+    "outfits": 53,
+    "outfitFrames": 532,
+    "uniformAlphaValidated": 532,
+    "bats": 49,
     "balls": 36,
     "ballsValidated": 36,
-    "total": 595
+    "total": 617
   },
   "normalizedPreviews": {
-    "count": 51,
+    "count": 53,
     "size": 382,
     "bodyHeight": 328,
     "baseline": 370
@@ -81,7 +81,9 @@
     "victor_frankenstein",
     "frankenstein_creature",
     "exploradora_fantastica",
-    "maestro_del_te"
+    "maestro_del_te",
+    "don_quijote",
+    "sancho_panza"
   ],
   "bats": [
     "classic",
@@ -130,7 +132,9 @@
     "bobina_victor",
     "electrodo_criatura",
     "mazo_flamenco",
-    "baston_tetera"
+    "baston_tetera",
+    "lanza_quijote",
+    "cucharon_sancho"
   ],
   "balls": [
     "classic",
