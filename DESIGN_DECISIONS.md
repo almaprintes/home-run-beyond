@@ -79,3 +79,6 @@ Ambas caras muestran el mismo récord y consejo, con orientación de glifos prop
 
 ## Tarjetas de estadísticas compartidas (0.77.249)
 El diálogo y el PNG de todas las estadísticas comparten la dirección visual aprobada de Nuevo desbloqueo: estadio, laureles, cinta roja, marco dorado y placa verde. Se conserva el formato PNG cuadrado, la estadística seleccionada, su contexto, las acciones de compartir/guardar/copiar y el enlace público. Sin dependencias externas.
+
+## Don Quijote y Sancho Panza (0.77.250)
+Dos personajes originales aprobados, cinco poses independientes sin bate por personaje, lanza y cucharón intercambiables. Transferencia PTAB y normalización Athletic con silueta, suela, escala por pose y miniatura común; no alterar la complexión ni los desbloqueos existentes. Catálogo de 138 cosméticos, 53 personajes, 49 bates y 36 pelotas.
