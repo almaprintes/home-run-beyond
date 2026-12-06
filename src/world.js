@@ -2175,13 +2175,21 @@ const balloonSiteCache=new Map();
 export function balloonLaunchSites(radius=BALLOON_RADIUS){
  if(balloonSiteCache.has(radius))return balloonSiteCache.get(radius);
  const clearance=radius+6;
- const sites=[],compatible=['port','hills','valley','pines','desert','tundra'];
+ const sites=[],compatible=['port','hills','valley','pines','desert','tundra'],propCache=new Map();
+ const propsAt=j=>{if(!propCache.has(j))propCache.set(j,farSolidProps(j));return propCache.get(j);};
+ // Search the finer grid only if the preferred near-centre positions are blocked.
+ const preferred=i=>[(-1)**i*45,-((-1)**i)*45,0,(-1)**i*75,-((-1)**i)*75,110,-110,145,-145,175,-175,205,-205,235,-235,260,-260];
+ const extra=Array.from({length:80},(_,i)=>(i+1)*5).flatMap(x=>[x,-x]);
  for(const biome of BIOMES.filter(b=>compatible.includes(b.id)))for(let i=0;i<5;i++){
   const nominal=biome.start+(biome.end-biome.start)*[.20,.50,.80,.35,.65][i];
   let selected=null;
-  for(let dz=0;dz<=300&&!selected;dz+=10)for(const sign of [1,-1]){
-   const z=Math.round(nominal+sign*dz);if(z<biome.start+35||z>biome.end-35||ROAD_CENTERS.some(c=>Math.abs(c-z)<36))continue;
-   for(const x of [(-1)**i*45,-((-1)**i)*45,0,(-1)**i*75,-((-1)**i)*75,110,-110,145,-145,175,-175,205,-205,235,-235,260,-260]){
+  for(const fine of [false,true]){
+  if(selected)break;
+  const xs=fine?[...new Set([...preferred(i),...extra])]:preferred(i);
+  for(let dz=0;dz<=(fine?Math.min(1200,biome.end-biome.start):300)&&!selected;dz+=fine?5:10)for(const sign of [1,-1]){
+   const z=Math.round(nominal+sign*dz),margin=Math.max(35,radius+3);if(z<biome.start+margin||z>biome.end-margin||ROAD_CENTERS.some(c=>Math.abs(c-z)<radius+17))continue;
+   for(const x of xs){
+    if(Math.abs(x-WORLD_CENTER_X)+clearance>worldHalfWidthAt(z-radius-3))continue;
     if(sites.some(s=>Math.hypot(x-s.x,z-s.z)<Math.max(65,2*radius+8))||ruralRoadOverlaps(x-clearance,x+clearance,z-clearance,z+clearance,3)||ruralBranchOverlaps(x-clearance,x+clearance,z-clearance,z+clearance,3)||drySites.some(q=>ruralOverlaps(q,x,z,clearance*2,clearance*2,5)))continue;
     const g=groundAt(x,z);if(!['grass','sand','snow'].includes(g.type))continue;
     let valid=true;
@@ -2196,11 +2204,17 @@ export function balloonLaunchSites(radius=BALLOON_RADIUS){
      if(gg.type!==g.type||Math.abs(gg.y-g.y)>2.0){valid=false;break;}
     }
     if(!valid)continue;
-    const props=[];for(let j=Math.floor((z-radius-35)/40);j<=Math.floor((z+radius+35)/40);j++)props.push(...farSolidProps(j));
-    if(props.some(q=>Math.abs(x-q.x)<radius+7+Math.hypot(q.w,q.d)/2&&Math.abs(z-q.z)<radius+7+Math.hypot(q.w,q.d)/2))continue;
+    const props=[];for(let j=Math.floor((z-radius-35)/40);j<=Math.floor((z+radius+35)/40);j++)props.push(...propsAt(j));
+    // True distance to the rotated collision footprint, including the safety margin.
+    if(props.some(q=>{const p=farLocal(q,{x,z,y:g.y});return Math.hypot(Math.max(0,Math.abs(p.x)-q.w/2),Math.max(0,Math.abs(p.z)-q.d/2))<radius+7;}))continue;
+    if(z<1800){for(let d=0;d<=radius&&valid;d+=5)for(let k=0;k<32;k++){
+     const a=k*Math.PI/16,xx=x+Math.cos(a)*d,zz=z+Math.sin(a)*d,gg=groundAt(xx,zz);
+     if(surfaceBelowBall({x:xx,y:gg.y+100,z:zz}).y>gg.y+.1){valid=false;break;}
+    }if(!valid)continue;}
     selected={id:biome.id+'-'+i,biome:biome.id,x,y:g.y,z,radius};break;
    }
    if(selected)break;
+  }
   }
   if(selected)sites.push(Object.freeze(selected));
  }
