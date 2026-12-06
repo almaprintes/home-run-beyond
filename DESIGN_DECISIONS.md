@@ -85,3 +85,6 @@ Dos personajes originales aprobados, cinco poses independientes sin bate por per
 
 ## Robin Hood y Pequeño Juan (0.77.251)
 Diseños originales de la leyenda medieval: cinco poses sin bate por personaje, flecha gigante ornamentada y bastón de madera independientes. Transferencia PTAB y normalización respecto al Athletic, sin deformar la complexión; miniaturas y anclajes de suelo comunes. Catálogo de 142 cosméticos: 55 personajes, 51 bates y 36 pelotas. Se mantienen los desbloqueos anteriores.
+
+## Rey Arturo y Merlín (0.77.252)
+Diseños originales de la leyenda artúrica: cinco poses sin bate por personaje, Excalibur y bastón mágico independientes. Transferencia PTAB y normalización respecto al Athletic, sin deformar la complexión; miniaturas y anclajes de suelo comunes. Catálogo de 146 cosméticos: 57 personajes, 53 bates y 36 pelotas. Se mantienen los desbloqueos anteriores.

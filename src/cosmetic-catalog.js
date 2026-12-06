@@ -1,4 +1,4 @@
-// Catálogo de 142 cosméticos. Bonificaciones únicamente del equipo activo.
+// Catálogo de 146 cosméticos. Bonificaciones únicamente del equipo activo.
 // Cada entrada tiene un diseño visible y una identidad visual (no etiquetas vacías).
 // Campos: id|nombre|precio|diseño|color principal|acento|emblema
 export const RARITY_BONUSES=Object.freeze({
@@ -77,6 +77,8 @@ lanza_quijote|Lanza de Don Quijote|9500|lanza_quijote|#ab5142|#ccaa60|⚔️
 cucharon_sancho|Cucharón de Sancho|9400|cucharon_sancho|#81502e|#c3a05b|🥄
 flecha_robin|Flecha de Robin Hood|9700|flecha_robin|#47643c|#d2ac61|🏹
 baston_little_john|Bastón de Pequeño Juan|9600|baston_little_john|#855231|#b6a076|🌳
+excalibur|Excalibur|9900|excalibur|#b4bcc8|#d9b85b|⚔️
+baston_merlin|Bastón mágico de Merlín|9800|baston_merlin|#544a83|#bba3ff|🔮
 `,'bat');
 export const OUTFIT_CATALOG=parse(`
 red|Clásico rojo|0|classic|#bd454c|#fff5e9|👕
@@ -134,6 +136,8 @@ don_quijote|Don Quijote|11900|don_quijote|#9c473b|#c6ad72|⚔️
 sancho_panza|Sancho Panza|11700|sancho_panza|#8b6036|#bda76c|🥄
 robin_hood|Robin Hood|11900|robin_hood|#45643c|#bc7943|🏹
 little_john|Pequeño Juan|11800|little_john|#735032|#89945c|🌳
+rey_arturo|Rey Arturo|12000|rey_arturo|#31538a|#d6b25b|👑
+merlin|Merlín|11900|merlin|#514581|#c6a567|🧙
 `,'outfit');
 export const BALL_CATALOG=parse(`
 classic|Pelota clásica|0|baseball|#ffffff|#dd3f45|⚾
@@ -174,7 +178,7 @@ tuerca|Tuerca cromada|4800|nut|#c6d6e5|#71899d|🔩
 disco_hockey|Disco de hockey|4400|puck|#30343a|#9aa5ae|🏒
 `,'ball');
 export const ALL_COSMETIC_COUNT=BAT_CATALOG.length+OUTFIT_CATALOG.length+BALL_CATALOG.length;
-if(ALL_COSMETIC_COUNT!==142)throw Error('Se esperaban 142 cosméticos, hay '+ALL_COSMETIC_COUNT);
+if(ALL_COSMETIC_COUNT!==146)throw Error('Se esperaban 146 cosméticos, hay '+ALL_COSMETIC_COUNT);
 export function cosmeticItem(category,id){
  const list=category==='bat'?BAT_CATALOG:category==='outfit'?OUTFIT_CATALOG:category==='ball'?BALL_CATALOG:null;
  return list?.find(x=>x.id===id)||null;
