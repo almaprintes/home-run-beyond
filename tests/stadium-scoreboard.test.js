@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {stadiumScoreboardParts,traceStadiumScoreboardCollision,stadiumScoreboardObscuresPoint,stadiumScoreboardMessage,drawStadium,surfaceBelowBall} from '../src/world.js';
 import {BaseballGame} from '../src/game.js';
+import {projectToScreen} from '../src/sprites.js';
 const R=1.45,point=(x,y,z)=>({x,y,z});
 test('scoreboard body, screen and support are solid and share the drawn geometry',()=>{
  const calls=[],r={setLayer(){},setMaterial(){},field(){},pole(){},add(){},ball(){},cone(){},box(...a){calls.push(a)}};
@@ -36,10 +37,22 @@ test('scoreboard shows the active local career record and stable rotating tips',
  assert.notEqual(stadiumScoreboardMessage({best:298,shots:0}).tip,stadiumScoreboardMessage({best:298,shots:1}).tip);
  assert.deepEqual(stadiumScoreboardMessage({best:298,shots:1}),stadiumScoreboardMessage({best:298,shots:1}));
  assert.equal(stadiumScoreboardMessage({best:NaN}).record,'0 M');
- function glyphs(save,cam=[-87,30,70]){const calls=[],r={setLayer(){},setMaterial(){},field(){},pole(){},add(){},ball(){},cone(){},box(...a){if(a[2]===106.34)calls.push(a)}};drawStadium(r,cam,save);return calls}
+ function glyphs(save,cam=[-87,30,70]){const calls=[],r={setLayer(){},setMaterial(){},field(){},pole(){},add(){},ball(){},cone(){},box(...a){if(a[2]===106.34||a[2]===109.66)calls.push(a)}};drawStadium(r,cam,save);return calls}
  const a=glyphs({best:298,shots:0});assert.ok(a.length>0&&a.length<350);
  assert.deepEqual(a,glyphs({best:298,shots:0}));
  assert.notDeepEqual(a,glyphs({best:299,shots:1}));
- assert.equal(glyphs({best:298,shots:0},[-87,30,140]).length,0);
+ const back=glyphs({best:298,shots:0},[-87,30,140]);
+ assert.equal(back.length,a.length);
+ assert.ok(a.every(p=>p[2]===106.34)&&back.every(p=>p[2]===109.66));
+ for(let i=0;i<a.length;i++){
+  assert.ok(Math.abs(a[i][0]+back[i][0]+174)<1e-8);
+  assert.deepEqual(a[i].slice(3),back[i].slice(3));
+ }
+ // Verify actual on-screen reading order on both faces.
+ for(const [layout,cam] of [[a,[-87,30,70]],[back,[-87,30,140]]]){
+  const record=layout.filter(p=>p[6]==='#d7fba0');
+  const project=p=>projectToScreen(cam,[-87,30,108],p.slice(0,3),800,600);
+  assert.ok(project(record[0]).x<project(record.at(-1)).x);
+ }
  assert.equal(glyphs({best:298,shots:0},[0,240,350]).length,0);
 });

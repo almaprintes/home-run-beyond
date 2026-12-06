@@ -1,5 +1,5 @@
-import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs,TIMING_LIMITS} from './logic.js?v=0.77.246';
-import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.246';
+import {pitchTimingDeltaMs,timingQuality,batSpeedMs,clamp,perfectHalfMs,TIMING_LIMITS} from './logic.js?v=0.77.247';
+import {equipmentBonuses} from './cosmetic-catalog.js?v=0.77.247';
 
 // Momentum: one simulation clock for the visible needle and scored contact.
 // No slow motion or reaction cue: the green zone is the actual scoring window.
@@ -58,7 +58,7 @@ export function momentumArcPoint(path,t){
 // Full silhouette extracted from the approved in-game illustration.
 // No procedural reconstruction or longitudinal stretching: one similarity
 // transform places the intact sculpture beside the pitch in screen space.
-export const MOMENTUM_ATLAS='./assets/environment/momentum-sculpted.webp?v=0.77.246';
+export const MOMENTUM_ATLAS='./assets/environment/momentum-sculpted.webp?v=0.77.247';
 export const MOMENTUM_REGIONS=Object.freeze({
  rail:[0,0,255,545],redEarly:[0,0,255,545],redLate:[0,0,255,545],
  amberEarly:[256,0,255,545],amberLate:[256,0,255,545],

@@ -1,13 +1,13 @@
-import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.246';
-import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralLaneBounds,ruralLaneSurface,RURAL_TAPER_START,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,PINE_GROUND_END,PINE_GROUND_START,PINE_GROUND_BANDS,pineGroundHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.246';
+import {BALLOON_RADIUS,balloonZonePoints,balloonPose} from './balloon-event.js?v=0.77.247';
+import {RURAL_START,RURAL_END,RURAL_BANDS,RURAL_LANES,ruralLaneAt,ruralLaneBounds,ruralLaneSurface,RURAL_TAPER_START,ruralHeight,ruralRoadOverlaps,ruralBranchAt,ruralBranchOverlaps,BRANCH_END_B,HIGHLAND_START,HIGHLAND_END,HIGHLAND_BANDS,highlandHeight,PINE_GROUND_END,PINE_GROUND_START,PINE_GROUND_BANDS,pineGroundHeight,valleyCreekBounds,valleyCreekAt,CREEK_START,CREEK_END,CREEK_Y} from './rural-roads.js?v=0.77.247';
 import {tunnelId,drawTunnelMarker} from './tunnel-challenge.js?v=0.77.102';
-import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.246';
-import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.246';
-import {lerp} from './engine.js?v=0.77.246';
+import {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,VALLEY_START,VALLEY_END,RIVER_WATER_Y} from './river-valley.js?v=0.77.247';
+import {CHAMPION_STATUE,CHAMPION_COLLIDERS,drawChampionStatue} from './champion-statue.js?v=0.77.247';
+import {lerp} from './engine.js?v=0.77.247';
 import {drawGulls} from './gulls.js?v=0.77.88';
 import {pitcherPose,PITCHER_Z} from './pitcher.js?v=0.77.88';
 import {visibleRoadTraffic,drawProceduralTraffic,ROAD_CENTERS,TUNNEL_DEPTH,TUNNEL_HALF_WIDTH,TUNNEL_HEIGHT} from './traffic.js?v=0.77.88';
-import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.246';
+import {WORLD_CENTER_X,WORLD_HALF_WIDTH,WORLD_WIDTH,BIOMES,biomeAt,biomeTransitionAt,biomeColorAt,mixColors,boundaryProfileAt,worldHalfWidthAt,worldEdgeAt,traceSideBoundary} from './biomes.js?v=0.77.247';
 // Mundo entero dibujado con primitivas low-poly, sin ningún asset externo.
 const PI=Math.PI,SHOULDER_CLEARANCE=8;
 export const rand=(a,b=0)=>{let n=Math.sin(a*127.1+b*311.7+26.63)*43758.5453;return n-Math.floor(n)};
@@ -63,7 +63,7 @@ export function drawLandscapeTree(r,x,z,h=7,seed=1,detail=false){
 }
 function tree(r,x,z,h=7,seed=1){drawLandscapeTree(r,x,z,h,seed,false);}
 function bush(r,x,z,s=2){r.ball(x,s*.38,z,s,'#43835e')}
-export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.246';
+export {RIVER_HALF_WIDTH,RIVER_START,RIVER_END,RIVER_CENTER,riverBanks,riverChannels,riverAt,riverValleyHeight,riverValleyGradient,riverValleyObscuresPoint,RIVER_WATER_Y} from './river-valley.js?v=0.77.247';
 export function roadAt(z){return ROAD_CENTERS.some(center=>Math.abs(z-center)<14)}
 export function areaAt(z){return biomeAt(z).name}
 export {RURAL_LANES,ruralLaneAt};
@@ -436,14 +436,15 @@ export function traceStadiumFenceCollision(from,to,radius=1.45){
 const STADIUM_SCOREBOARD=Object.freeze([
  Object.freeze({kind:'stadium-scoreboard-post',material:'metal',x:-87,y:17,z:108,w:2.6,h:35,d:2.6,color:'#e7e6d8'}),
  Object.freeze({kind:'stadium-scoreboard-body',material:'metal',x:-87,y:30,z:108,w:33,h:18,d:2.8,color:'#e9e3d3'}),
- Object.freeze({kind:'stadium-scoreboard-screen',material:'metal',x:-87,y:30,z:106.48,w:30.5,h:15.5,d:.20,color:'#173a36'})
+ Object.freeze({kind:'stadium-scoreboard-screen',material:'metal',x:-87,y:30,z:106.48,w:30.5,h:15.5,d:.20,color:'#173a36'}),
+ Object.freeze({kind:'stadium-scoreboard-screen-back',material:'metal',x:-87,y:30,z:109.52,w:30.5,h:15.5,d:.20,color:'#173a36'})
 ]);
 export function stadiumScoreboardParts(){return STADIUM_SCOREBOARD;}
 function scoreboardBox(p){return {kind:p.kind,material:p.material,min:[p.x-p.w/2,p.y-p.h/2,p.z-p.d/2],max:[p.x+p.w/2,p.y+p.h/2,p.z+p.d/2]};}
 const SCOREBOARD_BOXES=Object.freeze(STADIUM_SCOREBOARD.map(scoreboardBox));
 export function traceStadiumScoreboardCollision(from,to,radius=1.45){
  if(!from||!to||Math.min(from.x,to.x)-radius>-70.5||Math.max(from.x,to.x)+radius< -103.5||
-    Math.min(from.z,to.z)-radius>109.4||Math.max(from.z,to.z)+radius<106.38||
+    Math.min(from.z,to.z)-radius>109.62||Math.max(from.z,to.z)+radius<106.38||
     Math.min(from.y,to.y)-radius>39||Math.max(from.y,to.y)+radius<-.5)return null;
  let first=null;
  for(const box of SCOREBOARD_BOXES){
@@ -481,10 +482,10 @@ const SCORE_GLYPHS={
  '8':'111101111101111','9':'111101111001111'
 };
 let scoreLayoutKey='',scoreLayout=[];
-function scoreboardText(save){
+function scoreboardText(save,front){
  const message=stadiumScoreboardMessage(save),key=message.heading+'|'+message.record+'|'+message.tip;
- if(key===scoreLayoutKey)return scoreLayout;
- scoreLayoutKey=key;scoreLayout=[];
+ if(key===scoreLayoutKey)return scoreLayout[front?0:1];
+ scoreLayoutKey=key;scoreLayout=[[],[]];
  for(const [text,cy,preferred,color] of [[message.heading,35.4,.43,'#ffcb64'],[message.record,30.5,.98,'#d7fba0'],[message.tip,24.8,.40,'#d7e9c9']]){
   const unit=Math.min(preferred,28/Math.max(1,text.length*4-1)),left=-87-(text.length*4-1)*unit/2;
   for(let i=0;i<text.length;i++){
@@ -492,11 +493,14 @@ function scoreboardText(save){
    for(let row=0;row<5;row++)for(let col=0;col<3;){
     if(glyph[row*3+col]!=='1'){col++;continue;}
     const start=col;while(col<3&&glyph[row*3+col]==='1')col++;
-    scoreLayout.push([left+(i*4+(start+col)/2)*unit,cy+(2-row)*unit,106.34,(col-start)*unit*.94,unit*.85,.06,color]);
+    const x=left+(i*4+(start+col)/2)*unit,y=cy+(2-row)*unit,w=(col-start)*unit*.94,h=unit*.85;
+    // Looking toward +Z, screen-right is world -X: reflect each glyph stroke.
+    scoreLayout[0].push([-174-x,y,106.34,w,h,.06,color]);
+    scoreLayout[1].push([x,y,109.66,w,h,.06,color]);
    }
   }
  }
- return scoreLayout;
+ return scoreLayout[front?0:1];
 }
 
 const STADIUM_CONTAINER_PARTS=Object.freeze([
@@ -1855,8 +1859,11 @@ export function drawStadium(r,cam=[0,20,0],save=null){
  // Solid scoreboard, with its record and per-shot tip in the actual screen plane.
  r.setLayer?.('solid');
  for(const p of STADIUM_SCOREBOARD)r.box(p.x,p.y,p.z,p.w,p.h,p.d,p.color);
- if(save&&near(-87,108)&&cam[2]<106.38){
-  for(const glyph of scoreboardText(save))r.box(...glyph);
+ if(save&&near(-87,108)){
+  // Render only the face visible from the camera, with independent orientation.
+  if(cam[2]<106.38||cam[2]>109.62){
+   for(const glyph of scoreboardText(save,cam[2]<106.38))r.box(...glyph);
+  }
  }
  r.setLayer?.('opaque');
  // Focos.

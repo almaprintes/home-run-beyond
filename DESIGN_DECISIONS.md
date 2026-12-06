@@ -73,3 +73,6 @@ El marcador físico es opaco y sólido por delante, detrás, laterales, cubierta
 
 ## Dificultad por equilibrio (0.77.246)
 El jugador comienza con 140 ms de ventana perfecta y brújula de 3,2 s (clásico 3,5 s). Potencia y Swing equilibrados nunca aumentan la dificultad. Un margen de tres niveles o 15% permite alternar compras sin castigo. Solo el exceso de Potencia estrecha la ventana y acelera la brújula, de forma continua; subir Swing recupera el control. Sin asistencia al centro, cambios de economía, partidas, física ni velocidad del lanzamiento.
+
+## Marcador de doble cara (0.77.247)
+Ambas caras muestran el mismo récord y consejo, con orientación de glifos propia según el eje horizontal real de la cámara. Solo se dibuja el texto de la cara visible; el panel trasero tiene colisión y oclusión coherentes. No cambia la física del rebote ni el progreso.
