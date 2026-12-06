@@ -29,7 +29,7 @@ test('cascade descends into a real lake with water geometry and collision sharin
  const mesh=highlandMeshes(),water=mesh.valleyCreek;
  assert.equal(valleyWaterY(CASCADE_LIP),CREEK_Y);
  assert.equal(valleyWaterY(CASCADE_FOOT),LAKE_Y);
- assert.equal(CREEK_Y-LAKE_Y,10);
+ assert.equal(CREEK_Y-LAKE_Y,24);
  assert.ok(mesh.valleyCascadeFoam.length>0&&WORLD_RENDER_ORDER.includes('valleyCascadeFoam'));
  for(let z=CREEK_START+.25;z<CREEK_END;z+=.75){
   const [l,r]=valleyCreekBounds(z),y=valleyWaterY(z);
@@ -80,8 +80,27 @@ test('snow freezes only the visible cascade and lake, including inclined tiles',
  for(const tile of ball.iceTiles.values()){
   assert.equal(groundAt(tile.x,tile.z).type,'water');
   assert.ok(Math.abs(tile.y-valleyWaterY(tile.z))<1e-8);
-  const expectedSlope=tile.z>=CASCADE_LIP&&tile.z<=CASCADE_FOOT?-1:0;
+  const expectedSlope=tile.z>=CASCADE_LIP&&tile.z<=CASCADE_FOOT?(LAKE_Y-CREEK_Y)/(CASCADE_FOOT-CASCADE_LIP):0;
   assert.equal(tile.slope||0,expectedSlope);
   assert.ok(Math.abs((tile.slope||0)*tile.d-(valleyWaterY(tile.z+tile.d/2)-valleyWaterY(tile.z-tile.d/2)))<1e-9);
  }
+});
+
+test('deep basin and broad visible foam are real rendered geometry, not only collision metadata',()=>{
+ const m=highlandMeshes(),z=4810,[l,r]=valleyCreekBounds(z);
+ assert.ok(highlandHeight(l-65,z)-LAKE_Y>20);
+ assert.ok(highlandHeight(r+65,z)-LAKE_Y>20);
+ assert.ok(highlandHeight(l-25,z)-LAKE_Y>8);
+ assert.ok(highlandHeight(r+25,z)-LAKE_Y>8);
+ const mid=(CASCADE_LIP+CASCADE_FOOT)/2,[a,b]=valleyCreekBounds(mid);
+ assert.ok(b-a>25);
+ const foam=m.valleyCascadeFoam;
+ let minY=Infinity,maxY=-Infinity,apron=0;
+ for(let i=0;i<foam.length;i+=6){
+  const y=foam[i+1],q=foam[i+2];
+  assert.ok(Math.abs(y-valleyWaterY(q))<.2);
+  minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+  if(q>CASCADE_FOOT+10)apron++;
+ }
+ assert.ok(maxY-minY>23&&apron>20);
 });

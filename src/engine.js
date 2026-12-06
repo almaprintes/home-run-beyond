@@ -1,8 +1,8 @@
-import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS,pineGroundMeshes,PINE_GROUND_BANDS} from './rural-roads.js?v=0.77.253';
-import {riverValleyMeshes} from './river-valley.js?v=0.77.253';
+import {ruralRoadMeshes,RURAL_BANDS,highlandMeshes,HIGHLAND_BANDS,pineGroundMeshes,PINE_GROUND_BANDS} from './rural-roads.js?v=0.77.254';
+import {riverValleyMeshes} from './river-valley.js?v=0.77.254';
 import {championFigureMesh} from './champion-figure.js?v=0.77.88';
 import {pitchBallSpin} from './ball-spin.js?v=0.77.88';
-import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.253';
+import {drawMomentumArc,drawClassicFocus} from './perfect-focus.js?v=0.77.254';
 import {pitcherPose} from './pitcher.js?v=0.77.88';
 // Motor 3D propio WebGL2: sin modelos, texturas, fuentes externas ni dependencias.
 const VERT=`#version 300 es
@@ -135,6 +135,10 @@ void main(){
    vec3 pine=vec3(95.,142.,102.)/255.;
    vec3 groundTint=mix(vCol,mix(meadow,pine,pineBlend),transitionWindow*smoothstep(.72,.96,n.y));
    base=groundTint*modulation;
+   // Exposed earth and rock on the steep, lowered waterfall and lake banks.
+   float basin=smoothstep(4710.,4740.,z)*(1.-smoothstep(4880.,4940.,z));
+   float bankRock=(1.-smoothstep(.59,.91,n.y))*basin;
+   base=mix(base,vec3(.46,.43,.35)*modulation,bankRock*.86);
    // Forest-floor litter is a broad, world-space colour layer, not new geometry.
    // Restrict it to upward-facing grass in the valley–pine transition.
    float forest=smoothstep(4950.,5450.,vWorld.z)*(1.-smoothstep(8250.,8500.,vWorld.z));
@@ -399,7 +403,7 @@ export class Renderer{
    const img=new Image();
    img.onload=()=>{originals.set(layer,img);remaining--;uploadMaterials();};
    img.onerror=()=>{remaining--;uploadMaterials();};
-   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.253';
+   img.src='./assets/environment/'+name+'-original-v1.png?v=0.77.254';
   }
   atlas.src='./assets/materials-atlas-v2.png?v=0.77.0';
  }
