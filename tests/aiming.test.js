@@ -126,7 +126,9 @@ test('101 sueltas distintas generan 101 rumbos uniformes, sin azar',()=>{
  assert.ok(headings.every((x,i)=>i===0||x<headings[i-1]));
  const t=(1+edge)*period/4;
  assert.ok(Math.abs(preciseAim(t-1e-8)-preciseAim(t+1e-8))<1e-5);
- assert.ok(Math.abs(preciseAim(period/4,1,'momentum',10))<1e-12);
+ assert.ok(Math.abs(preciseAim(period/4,1,'momentum',4))<1e-12);
+ assert.ok(aimSweepPeriod(1,'momentum',10)<period);
+ assert.ok(Math.abs(preciseAim(aimSweepPeriod(1,'momentum',10)/4,1,'momentum',10))<1e-12);
 });
 test('dentro de PERFECTO cambia suavemente velocidad, elevación y contacto milimétrico',()=>{
  const levels={power:10,swing:1,multiplier:1},a=calculateShot(levels,0),b=calculateShot(levels,6),c=calculateShot(levels,-6);
