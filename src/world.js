@@ -2180,8 +2180,9 @@ export function balloonLaunchSites(radius=BALLOON_RADIUS){
  // Search the finer grid only if the preferred near-centre positions are blocked.
  const preferred=i=>[(-1)**i*45,-((-1)**i)*45,0,(-1)**i*75,-((-1)**i)*75,110,-110,145,-145,175,-175,205,-205,235,-235,260,-260];
  const extra=Array.from({length:80},(_,i)=>(i+1)*5).flatMap(x=>[x,-x]);
- for(const biome of BIOMES.filter(b=>compatible.includes(b.id)))for(let i=0;i<5;i++){
-  const nominal=biome.start+(biome.end-biome.start)*[.20,.50,.80,.35,.65][i];
+ const biomes=BIOMES.filter(b=>compatible.includes(b.id));
+ const placeSite=(biome,i,fraction)=>{
+  const nominal=biome.start+(biome.end-biome.start)*fraction;
   let selected=null;
   for(const fine of [false,true]){
   if(selected)break;
@@ -2217,6 +2218,14 @@ export function balloonLaunchSites(radius=BALLOON_RADIUS){
   }
   }
   if(selected)sites.push(Object.freeze(selected));
+ };
+ // Target five sites per biome. If a tight biome cannot safely fit its full
+ // quota, redistribute its missing sites to other clear terrain, prioritising
+ // the earlier biomes instead of silently lowering the total encounter count.
+ for(const biome of biomes)for(let i=0;i<5;i++)placeSite(biome,i,[.20,.50,.80,.35,.65][i]);
+ for(const [j,fraction] of [.10,.90,.27,.43,.57,.73,.15,.85].entries()){
+  if(sites.length>=30)break;
+  for(const biome of biomes){if(sites.length>=30)break;placeSite(biome,5+j,fraction);}
  }
  const result=Object.freeze(sites);balloonSiteCache.set(radius,result);return result;
 }

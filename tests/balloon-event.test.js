@@ -9,7 +9,10 @@ import {BATTER_ASSETS,BatterSprites} from '../src/sprites.js';
 import {initialSave} from '../src/logic.js';
 test('thirty fixed clear balloon sites in six biomes; active sites are selected before launch',()=>{
  const sites=balloonLaunchSites();assert.equal(sites.length,30);
- for(const biome of new Set(sites.map(s=>s.biome)))assert.equal(sites.filter(s=>s.biome===biome).length,5);
+ assert.equal(new Set(sites.map(s=>s.biome)).size,6);
+ assert.equal(new Set(sites.map(s=>s.id)).size,30);
+ for(const biome of new Set(sites.map(s=>s.biome)))assert.ok(sites.filter(s=>s.biome===biome).length>=3,'missing biome coverage: '+biome);
+ for(let i=0;i<sites.length;i++)for(let j=i+1;j<sites.length;j++)assert.ok(Math.hypot(sites[i].x-sites[j].x,sites[i].z-sites[j].z)>=65);
  assert.equal(rollBalloonSites(sites,()=>.50).length,0);
  assert.equal(rollBalloonSites(sites,()=>.499).length,30);
  assert.equal(BALLOON_CHANCE,.50);
@@ -61,7 +64,9 @@ test('original approved transparent balloon art is included and cached',()=>{
 });
 
 test('balloon hunter doubles appearance probability and increases exact visible radius by 50 percent',()=>{
- const sites=balloonLaunchSites(37.5);assert.ok(sites.length>=18);
+ const sites=balloonLaunchSites(37.5);assert.equal(sites.length,30);
+ assert.equal(new Set(sites.map(s=>s.biome)).size,6);
+ assert.equal(new Set(sites.map(s=>s.id)).size,30);
  assert.equal(rollBalloonSites(sites,()=>.999,2).length,sites.length);
  assert.equal(rollBalloonSites(sites,()=>.50,2).length,sites.length);
  assert.equal(rollBalloonSites(sites,()=>.50).length,0);
