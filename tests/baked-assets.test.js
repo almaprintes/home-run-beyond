@@ -799,12 +799,14 @@ test('Frankenstein literary duo: five unique approved poses per character, all b
 test('Electrical equipment preserves exact independent illustrated assets',()=>{
  for(const id of ['bobina_victor','electrodo_criatura']){
   const item=BAT_CATALOG.find(x=>x.id===id);assert.ok(item);assert.equal(item.bonus,7);
-  const url=bakedAssetUrl('bat',id);assert.match(url,id==='bobina_victor'?/v=0\.77\.256$/:/v=0\.77\.242$/);assertWebP(url);
+  const url=bakedAssetUrl('bat',id);assert.match(url,id==='bobina_victor'?/v=0\.77\.256$/:/v=0\.77\.257$/);assertWebP(url);
   assert.deepEqual(readFileSync(abs('./assets/baked/bats/'+id+'.webp')),readFileSync(abs('./assets/approved/bats/'+id+'.webp')));
  }
  assert.notEqual(assertWebP(bakedAssetUrl('bat','bobina_victor')),assertWebP(bakedAssetUrl('bat','electrodo_criatura')));
  const coil=readFileSync(abs('./assets/approved/bats/bobina_victor.webp'));
  assert.equal(createHash('sha1').update('blob '+coil.length+String.fromCharCode(0)).update(coil).digest('hex'),'3b51bd88701607494f9e29765aff93800f92fbc1');
+ const electrode=readFileSync(abs('./assets/approved/bats/electrodo_criatura.webp'));
+ assert.equal(createHash('sha1').update('blob '+electrode.length+String.fromCharCode(0)).update(electrode).digest('hex'),'a5c4c7455a0e6cbe31c03cda464542ecdffcf211');
 });
 
 test('Original fantasy duo: five unique approved poses per character, all bats and matching registration',()=>{
